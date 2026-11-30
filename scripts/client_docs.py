@@ -4,7 +4,7 @@ import json
 
 def write(destination, name, preset):
     capabilities = dict(version=1, name=name, preset=preset, workshop=False, standalone=True,
-                        commands=['status', 'open', 'check', 'backup', 'handover', 'eject'],
+                        commands=['status', 'facts', 'open', 'check', 'backup', 'handover', 'eject'],
                         publication='owner-controlled', approval_inherited=False)
     (destination / 'factory-capabilities.json').write_text(json.dumps(capabilities, indent=2) + '\n')
     intro = f'''# {name}
@@ -15,9 +15,12 @@ Hugo Extended and Dart Sass are required. Run commands from this folder.
 ```sh
 python3 scripts/doctor.py
 python3 scripts/setup.py
+./wf facts
 ./wf status
 ./wf open
 ```
+
+`facts` asks for the confirmed email, address, hours and service area, one question at a time.
 
 `open` builds a checked preview and serves it locally. `status` reports content
 gaps and whether the saved source still matches the last build. No command here

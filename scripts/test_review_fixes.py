@@ -122,6 +122,21 @@ class ReviewFixTests(unittest.TestCase):
             self.assertIn('contact form is off', result.stdout)
             self.assertFalse((root / 'public').exists())
 
+    def test_scaffold_sample_details_block_release_until_facts_fill_them(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = new_site.create(Path(temporary) / 'client', 'Facts Co', 'consultant')
+            gaps = site_state.readiness(root)['placeholders']
+            for line in ('notice:', 'address:', 'email:', 'social:'):
+                number = next(n for n, text in enumerate((root / 'data/site.yaml').read_text().splitlines(), 1) if text.startswith(line))
+                self.assertIn(f'data/site.yaml:{number}', gaps, line)
+            answers = iter(['', '', 'Bentonville, AR', 'nope', 'hi@facts.test', 'Mon–Fri', 'Bentonville, AR', '-', 'Facts Co'])
+            with patch.object(wf, 'ROOT', root), patch('builtins.print'):
+                self.assertEqual(wf.facts(root, ask=lambda _: next(answers)), 0)
+            self.assertEqual([g for g in site_state.readiness(root)['placeholders'] if g.startswith('data/site.yaml')], [])
+            text = (root / 'data/site.yaml').read_text()
+            self.assertIn('email: "hi@facts.test"', text)
+            self.assertIn('notice: ""', text)
+
     def test_creator_contract_does_not_inject_services_or_contact(self):
         registry = json.loads((ROOT / 'data/modules.json').read_text())
         plan = dict(name='Creator', site_type='creator', contact_mode='off', pages=[

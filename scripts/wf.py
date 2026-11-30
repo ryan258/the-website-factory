@@ -4,6 +4,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
@@ -71,9 +72,50 @@ def restore(archive_path, destination):
     return destination
 
 
+FACTS = [('tagline', 'Tagline (one short line)'), ('description', 'One sentence for search results'),
+         ('address', 'Footer address or service area'), ('email', 'Public email address'),
+         ('hours', 'Opening hours'), ('location', 'Where the business works'),
+         ('notice', 'Footer note after the name (usually blank)')]
+
+
+def facts(root, ask=input):
+    """Ask for the business details in data/site.yaml, one at a time. Only confirmed facts belong here."""
+    import factory
+    path = root / 'data/site.yaml'
+    text = path.read_text()
+    print('Business details for data/site.yaml. Type only confirmed facts.\nEnter keeps the current value; a single - clears it.')
+    for key, question in FACTS:
+        match = re.search(rf'^{key}:(.*)$', text, re.M)
+        if not match:
+            continue
+        old = factory.yaml_scalar(match.group(1))
+        for _ in range(5):
+            answer = ask(f'\n{question}\n  now: {old or "(blank)"}\n  > ').strip()
+            value = old if not answer else '' if answer == '-' else answer
+            if key != 'email' or not value or re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', value):
+                break
+            print('  That is not an email address. Try again, or - to leave it blank.')
+        else:
+            raise ValueError(f'No usable {key} given.')
+        text = text[:match.start()] + f'{key}: {json.dumps(value, ensure_ascii=False)}' + text[match.end():]
+    social = re.search(r'^social:\s*(\{.*\})\s*$', text, re.M)
+    if social:  # one-line JSON mapping, as new_site.py writes it
+        card = json.loads(social.group(1))
+        answer = ask(f'\nCaption on the link-preview image\n  now: {card.get("caption") or "(blank)"}\n  > ').strip()
+        card['caption'] = card.get('caption', '') if not answer else '' if answer == '-' else answer
+        text = text[:social.start()] + 'social: ' + json.dumps(card, ensure_ascii=False) + text[social.end():]
+    pending = path.with_suffix('.yaml.tmp')
+    pending.write_text(text)
+    pending.replace(path)
+    errors = factory.validate(root)
+    print('\nSaved data/site.yaml.' + (' Problems:\n' + '\n'.join(errors) if errors else ' Next: ./wf status, then ./wf open.'))
+    return 1 if errors else 0
+
+
 COMMANDS = {
     'status': 'build freshness, open claims and placeholders, and the next step (the default)',
     'new': 'guided client copy, one lettered question at a time',
+    'facts': 'business details (email, address, hours, area), one question at a time',
     'open': 'build and serve the saved source on http://127.0.0.1:1313/',
     'check': 'build, strict claims check, and palette contrast',
     'backup': 'source archive under reports/backups/',
@@ -84,6 +126,18 @@ COMMANDS = {
     'eject': 'NEW_FOLDER: plain Hugo copy with no factory attached',
     'care': 'care-plan check of live sites in care-sites.txt (GET only)',
 }
+
+def summary(status, shown=8):
+    """Short plain-text status; ./wf status --json gives every field."""
+    def listed(label, items):
+        more = f' (+{len(items) - shown} more, see --json)' if len(items) > shown else ''
+        return [f'{label}: {len(items)}{more}'] + [f'  - {item}' for item in items[:shown]]
+    lines = [status['project'], 'Build: ' + ('current' if status['build_current'] else 'out of date')]
+    lines += [f'  - {problem}' for problem in status['build_problems']]
+    lines += listed('Open claims', status['open_claims']) + listed('To be confirmed', status['placeholders'])
+    lines += ['Owner review: current'] if status['content_review_current'] else listed('Changed since owner review', status['changed_fields'])
+    return '\n'.join(lines + [f'Next: {status["next_action"]}'])
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -111,6 +165,12 @@ def main(argv=None):
                 if code:
                     return code
             return 0
+        if args.command == 'facts':
+            try:
+                return facts(ROOT)
+            except (EOFError, KeyboardInterrupt):
+                print('\nCancelled. data/site.yaml is unchanged.')
+                return 1
         if args.command == 'backup':
             print(backup(ROOT))
             return 0
@@ -143,7 +203,10 @@ def main(argv=None):
                       open_claims=state['open_claims'], placeholders=state['placeholders'],
                       changed_fields=state['changed_fields'], content_review_current=state['content_review_current'],
                       next_action='./wf open' if errors else ('Review the listed content fields' if state['changed_fields'] else './wf handover'))
-        print(json.dumps(output, indent=2, ensure_ascii=False))
+        if '--json' in rest:
+            print(json.dumps(output, indent=2, ensure_ascii=False))
+        else:
+            print(summary(output))
         return 0
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         print(f'Cannot complete {args.command}: {error}', file=sys.stderr)

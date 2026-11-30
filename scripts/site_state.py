@@ -74,7 +74,15 @@ def readiness(root, preset=None):
     preset = selected(root) if preset is None else preset
     findings = claims.find(preset, root=root)
     strings = list(claims.rendered_strings(preset)) + list(claims.site_strings(root)) + list(claims.content_strings(preset, root))
-    gaps = sorted({path for path, _, text in strings if re.search(r'(?i)to be confirmed|lorem ipsum|example\.invalid', text)})
+    # The scaffold's sample site.yaml text ("awaiting confirmation/review") counts too, or a client
+    # release ships the preview footer and sample address. Emails are skipped by the claims scan.
+    gaps = {path for path, _, text in strings
+            if re.search(r'(?i)to be confirmed|lorem ipsum|example\.invalid|awaiting (?:confirmation|review)', text)}
+    site = Path(root) / 'data/site.yaml'
+    if site.is_file():
+        gaps |= {f'data/site.yaml:{n}' for n, line in enumerate(site.read_text().splitlines(), 1)
+                 if 'example.invalid' in line and not line.lstrip().startswith('#')}
+    gaps = sorted(gaps)
     fields = {path: hashlib.sha256(text.encode()).hexdigest() for path, _, text in strings}
     # Claims deliberately skip URLs and contact addresses. Review must still be
     # invalidated when those destinations, page order, or assets change.

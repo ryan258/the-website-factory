@@ -101,7 +101,7 @@ def write_deployment(destination, name):
     if not compatibility:
         raise ValueError('Master wrangler.toml has no compatibility_date to carry over.')
     slug = project_slug(name)
-    (destination / 'wrangler.toml').write_text(f"""# Deployment configuration for {name}. Nothing is configured yet, and no resource from
+    (destination / 'wrangler.toml').write_text(f"""# Deployment configuration for {name.rstrip('.')}. Nothing is configured yet, and no resource from
 # the source project is carried over: no bucket, no namespace id, no notification address.
 #
 # /api/contact returns 503 until BOTH of the following are true for this deployment:
