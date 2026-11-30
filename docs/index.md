@@ -7,7 +7,7 @@ Start with the first three. The rest are for a specific job.
 | Doc | Use it to |
 | --- | --- |
 | [Operator guide](operator-guide.md) | Run the factory day to day: `./wf` commands, client copies, review, handover, backup, care checks. |
-| [Happy path](../HAPPY-PATH.md) | Put 258webco.com live, step by step. |
+| [Happy path](../HAPPY-PATH.md) | Put 258webco.com live, and walk every client job from copy to handover. |
 | [Roadmap](../roadmap.md) | See what is open and what waits on a decision. Finished work is in [the changelog](../CHANGELOGS.md). |
 
 ## Making a client site

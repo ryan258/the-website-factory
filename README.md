@@ -5,8 +5,9 @@ are committed (pushed to `main` on 2026-10-03; the live site has not been redepl
 in [the remediation record](docs/remediation-2026-10-03.md).
 
 ```sh
-./wf status       # current source, build freshness and changed review fields
+./wf status       # plain-text summary of build freshness, claims, placeholders, and review (--json for full output)
 ./wf new          # guided creation, with lettered choices
+./wf facts        # guided business details for data/site.yaml, one question at a time
 ./wf open         # build and serve the saved source locally
 ./wf backup       # source archive under reports/backups/
 ./wf care         # care-plan check of live sites in care-sites.txt (GET only)

@@ -32,6 +32,23 @@ owner-only step (step 5).
    npx wrangler kv key list --binding ENQUIRY --remote --prefix enquiry:
    ```
 
+## Every client job
+
+Tested end to end on a throwaway copy (2026-11-30): new → facts → approve → handover → eject.
+
+1. **Make the copy** — `./wf new` (lettered questions). It lands next to this folder.
+2. **Business details** — in the copy, `./wf facts`. Type only what the client confirmed.
+3. **Page copy** — edit `data/presets/<preset>.json` in the copy. Or replace step 1 with
+   `python3 scripts/factory_run.py brief.md ../client` here, which drafts the copy from a brief (paid Claude call).
+4. **See what's left** — `./wf status`. Repeat 2–3 until "To be confirmed: 0".
+5. **Preview** — `./wf open`, then walk it on a phone-width window.
+6. **Owner review** — the client reads it; you record it with `./wf approve --by NAME`.
+7. **Contact choice** (owner) — form on (needs the client's own KV, see the copy's
+   `wrangler.toml`), or set `contact_mode` to `email` or `link` in the preset.
+8. **Hand over** — `./wf handover`, then `./wf eject ../client-delivery` for the plain Hugo copy.
+9. **Go live** (owner only) — follow the copy's `docs/cloudflare-setup.md`, then add the
+   live URL to `care-sites.txt` so `./wf care` watches it.
+
 ## Good to know
 
 - The contact form stores enquiries in Cloudflare KV for 90 days. It does not send email: Cloudflare Pages cannot. For alerts, add a `NOTIFICATION_WEBHOOK` secret on the Pages project.

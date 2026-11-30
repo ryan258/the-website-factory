@@ -11,15 +11,19 @@ tools are installed through the existing requirements and package lockfiles.
 
 ```sh
 ./wf new
+./wf facts
 ./wf status
 ./wf open
 ```
 
 `new` reuses the guided, lettered setup. It creates a separate destination that
 must not exist. Use `./wf new ../my-site --name "My Site" --preset creator-writer`
-when the choices are already known. `open` builds and serves the current source
-on localhost. In the master, use `./wf open --workshop` for the planner.
-These commands perform local work. Nothing publishes or enables intake.
+when the choices are already known. In the client copy, `facts` walks through the
+confirmed business details in `data/site.yaml` (tagline, description, address,
+email, hours, location, footer notice, and social-card caption) one question at a
+time, validating email syntax and saving atomically. `open` builds and serves the
+current source on localhost. In the master, use `./wf open --workshop` for the
+planner. These commands perform local work. Nothing publishes or enables intake.
 
 For a persistent shell shortcut, an optional alias is:
 
@@ -70,10 +74,14 @@ Unknown creator facts remain “To be confirmed.”
 contrast checks. It is not the full regression suite. Draft previews can build
 with open content questions; strict checks tell you what remains.
 
-`status` compares current sources with the last build receipt and lists fields
-that differ from the most recent owner content review. Unchanged field evidence
-is retained. Pattern-based claims checking covers only recognized categories;
-zero matches does not establish that every assertion is true.
+`status` prints a short plain-text summary (pass `--json` for the full JSON
+payload) comparing current sources with the last build receipt and listing open
+claims, unresolved placeholders, and fields that differ from the most recent
+owner content review. Scaffold sample values in `data/site.yaml` (`awaiting
+confirmation`, `awaiting review`, and `example.invalid` email lines) count as
+blocking placeholders until replaced (for example with `./wf facts`). Unchanged
+field evidence is retained. Pattern-based claims checking covers only recognized
+categories; zero matches does not establish that every assertion is true.
 
 ### Final delivery without the factory
 

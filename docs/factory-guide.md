@@ -79,8 +79,9 @@ Client contact pages retain the existing accessible form. Its service choices co
 ## Review and verify
  
 ```sh
+./wf facts          # Fill confirmed business details in data/site.yaml
 ./wf check          # Build, generated output checks, strict claims
-./wf status         # Source freshness and changed content review fields
+./wf status         # Plain-text summary of build freshness, placeholders, and review (--json for full output)
 ./wf approve --by Ryan # Record owner content review approval
 ```
 
