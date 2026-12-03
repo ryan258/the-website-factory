@@ -48,6 +48,7 @@ site is the `258webco` preset (258 Web Co.).
 | Deploy | `.github/workflows/deploy.yml` (manual `workflow_dispatch` only); previews: `preview.yml` |
 | Client staging | `scripts/stage.py` (`./wf stage`): `https://<preset>.258webco.com/`, a static noindex Worker per copy |
 | Schemas (generated; run `scripts/schemas.py` after editing modules or tones) | `schemas/preset.schema.json`, `schemas/plan.schema.json` |
+| 258 Web Co. brand layer (newsprint editions, ☀/☾ toggle, sun/moon hero): gated by `brand` in `data/site.yaml`, which client copies drop. It overrides master selectors, so renaming one needs a check here | `assets/scss/brands/258webco.scss`, `assets/js/edition.js`, `layouts/partials/edition-art.html` |
 | Palettes (contrast-checked by `scripts/contrast.py`) | `data/palettes.json` |
 | Font pairings (self-hosted; each font needs `static/fonts/OFL-<name>.txt`) | `data/fonts.json` |
 

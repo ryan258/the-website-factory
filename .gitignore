@@ -15,3 +15,5 @@ enquiries*.csv
 enquiries*.json
 # Care-plan client list (./wf care); kept in ./wf backup
 care-sites.txt
+
+.superpowers/
