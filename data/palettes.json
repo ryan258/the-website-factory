@@ -118,5 +118,25 @@
       "dark_muted": "#c2c8c0",
       "dark_link": "#f6c266"
     }
+  },
+  "newsprint": {
+    "label": "Newsprint",
+    "use": "Cream paper by day, ink-black by night; the 258 Web Co. editions",
+    "colors": {
+      "ink": "#111111",
+      "paper": "#f4efe3",
+      "mist": "#e9e2d0",
+      "line": "#c9bfa6",
+      "accent": "#ffc400",
+      "accent_text": "#111111",
+      "link": "#7a4a00",
+      "muted": "#5a5346",
+      "dark_ink": "#efe9da",
+      "dark_paper": "#0e0f12",
+      "dark_mist": "#1a1b1f",
+      "dark_line": "#45433b",
+      "dark_muted": "#b8b09c",
+      "dark_link": "#ffd21a"
+    }
   }
 }
