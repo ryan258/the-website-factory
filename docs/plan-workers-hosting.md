@@ -43,7 +43,7 @@ Images ship inside the site.
 | `scripts/check_contact.sh` | `wrangler pages dev` becomes `wrangler dev`. |
 | `scripts/test_contact_endpoint.mjs` | New import path. Add cases for the email step: sent after storage, never before it, and a failed send still returns success. |
 | `scripts/new_site.py`, `scripts/eject.py`, `scripts/smoke.py` | Generated config, printed steps, and example URLs switch from `pages.dev` to `workers.dev`. |
-| Docs | `cloudflare-setup.md`, `guide-to-hosting-on-cloudflare-on-the-cheap.md`, `factory-guide.md`, `starter-guide.md`, `README.md`, `HAPPY-PATH.md`, and the table in `CLAUDE.md`. |
+| Docs | `cloudflare-setup.md`, `guide-to-hosting-on-cloudflare-on-the-cheap.md`, `factory-guide.md`, `starter-guide.md`, `README.md`, `HAPPY-PATH.md`, and the table in `AGENTS.md`. |
 | `data/presets/258webco.json` | The `privacy` section must say that enquiries are also emailed to the owner. |
 
 ## Contact form email
@@ -65,7 +65,7 @@ Images ship inside the site.
    *Done when:* `smoke.py` passes against the `workers.dev` URL with the form off, and
    with the form on a test enquiry lands in the test KV store and in the owner's inbox.
 2. **Factory.** Switch `new_site.py`, `eject.py`, the workflows, tests, and docs.
-   *Done when:* every gate in `CLAUDE.md` passes, including `check_contact.sh` and the
+   *Done when:* every gate in `AGENTS.md` passes, including `check_contact.sh` and the
    browser checks.
 3. **Cutover.** Attach 258webco.com to the Worker and detach it from the Pages project.
    Keep the Pages project for two weeks as the way back, then delete it.
