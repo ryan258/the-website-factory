@@ -22,6 +22,7 @@ def backup(root):
     import site_state
     files = set(site_state.source_inventory(root))
     files.update(p.relative_to(root).as_posix() for p in (root / 'docs').rglob('*') if p.is_file())
+    files.update(p.relative_to(root).as_posix() for p in (root / 'brand').rglob('*') if p.is_file())
     files.update(p.relative_to(root).as_posix() for p in (root / 'schemas').rglob('*') if p.is_file())
     files.update(p.relative_to(root).as_posix() for p in (root / 'evals').rglob('*') if p.is_file())
     files.update(p.relative_to(root).as_posix() for p in (root / '.github').rglob('*') if p.is_file())

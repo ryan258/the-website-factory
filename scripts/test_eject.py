@@ -30,8 +30,9 @@ class EjectTests(unittest.TestCase):
                               env=build.environment(), capture_output=True, text=True)
 
     def test_client_copy_ejects_to_plain_hugo(self):
+        preset = new_site.available_presets()[0]
         with tempfile.TemporaryDirectory() as temporary:
-            client = new_site.create(Path(temporary) / 'client', 'Eject Co', 'consultant')
+            client = new_site.create(Path(temporary) / 'client', 'Eject Co', preset)
             refused = self.eject(client, Path(temporary) / 'out')
             self.assertNotEqual(refused.returncode, 0, 'a new copy still has sample text')
             self.assertIn('To be confirmed', refused.stderr + refused.stdout)
@@ -42,7 +43,7 @@ class EjectTests(unittest.TestCase):
             for name in GONE:
                 self.assertFalse((out / name).exists(), name)
             self.assertNotIn('hugo.Data.modules', (out / 'layouts/partials/factory/module.html').read_text())
-            self.assertEqual([p.name for p in (out / 'data/presets').iterdir()], ['consultant.json'])
+            self.assertEqual([p.name for p in (out / 'data/presets').iterdir()], [f'{preset}.json'])
             self.assertIn('hugo --minify', (out / 'README.md').read_text())
             self.assertNotIn('scripts/', (out / 'docs/cloudflare-setup.md').read_text())
             self.assertFalse((out / 'resources').exists())
