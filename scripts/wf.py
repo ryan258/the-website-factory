@@ -78,12 +78,49 @@ FACTS = [('tagline', 'Tagline (one short line)'), ('description', 'One sentence 
          ('notice', 'Footer note after the name (usually blank)')]
 
 
-def facts(root, ask=input):
-    """Ask for the business details in data/site.yaml, one at a time. Only confirmed facts belong here."""
+EMAIL = re.compile(r'[^@\s]+@[^@\s]+\.[^@\s]+')
+
+
+def write_facts(root, values):
+    """Set confirmed business details in data/site.yaml and return the factory's validation errors.
+
+    values maps FACTS keys, or 'caption' for the link-preview image, to strings; '' clears one.
+    Every value is checked before anything is written, so a bad one changes nothing."""
     import factory
     path = root / 'data/site.yaml'
     text = path.read_text()
+    known = [key for key, _ in FACTS] + ['caption']
+    for key, value in values.items():
+        if key not in known:
+            raise ValueError(f'Unknown fact {key!r}. Use one of: {", ".join(known)}.')
+        if not isinstance(value, str):
+            raise ValueError(f'{key} must be text.')
+        if key == 'email' and value and not EMAIL.fullmatch(value):
+            raise ValueError(f'{value!r} is not an email address.')
+    for key, value in values.items():
+        if key == 'caption':
+            social = re.search(r'^social:\s*(\{.*\})\s*$', text, re.M)
+            if not social:  # one-line JSON mapping, as new_site.py writes it
+                raise ValueError('data/site.yaml has no one-line social mapping to hold a caption.')
+            card = {**json.loads(social.group(1)), 'caption': value}
+            text = text[:social.start()] + 'social: ' + json.dumps(card, ensure_ascii=False) + text[social.end():]
+            continue
+        match = re.search(rf'^{key}:(.*)$', text, re.M)
+        if not match:
+            raise ValueError(f'data/site.yaml has no {key} line.')
+        text = text[:match.start()] + f'{key}: {json.dumps(value, ensure_ascii=False)}' + text[match.end():]
+    pending = path.with_suffix('.yaml.tmp')
+    pending.write_text(text)
+    pending.replace(path)
+    return factory.validate(root)
+
+
+def facts(root, ask=input):
+    """Ask for the business details in data/site.yaml, one at a time. Only confirmed facts belong here."""
+    import factory
+    text = (root / 'data/site.yaml').read_text()
     print('Business details for data/site.yaml. Type only confirmed facts.\nEnter keeps the current value; a single - clears it.')
+    values = {}
     for key, question in FACTS:
         match = re.search(rf'^{key}:(.*)$', text, re.M)
         if not match:
@@ -92,22 +129,18 @@ def facts(root, ask=input):
         for _ in range(5):
             answer = ask(f'\n{question}\n  now: {old or "(blank)"}\n  > ').strip()
             value = old if not answer else '' if answer == '-' else answer
-            if key != 'email' or not value or re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', value):
+            if key != 'email' or not value or EMAIL.fullmatch(value):
                 break
             print('  That is not an email address. Try again, or - to leave it blank.')
         else:
             raise ValueError(f'No usable {key} given.')
-        text = text[:match.start()] + f'{key}: {json.dumps(value, ensure_ascii=False)}' + text[match.end():]
+        values[key] = value
     social = re.search(r'^social:\s*(\{.*\})\s*$', text, re.M)
-    if social:  # one-line JSON mapping, as new_site.py writes it
-        card = json.loads(social.group(1))
-        answer = ask(f'\nCaption on the link-preview image\n  now: {card.get("caption") or "(blank)"}\n  > ').strip()
-        card['caption'] = card.get('caption', '') if not answer else '' if answer == '-' else answer
-        text = text[:social.start()] + 'social: ' + json.dumps(card, ensure_ascii=False) + text[social.end():]
-    pending = path.with_suffix('.yaml.tmp')
-    pending.write_text(text)
-    pending.replace(path)
-    errors = factory.validate(root)
+    if social:
+        old = json.loads(social.group(1)).get('caption', '')
+        answer = ask(f'\nCaption on the link-preview image\n  now: {old or "(blank)"}\n  > ').strip()
+        values['caption'] = old if not answer else '' if answer == '-' else answer
+    errors = write_facts(root, values)
     print('\nSaved data/site.yaml.' + (' Problems:\n' + '\n'.join(errors) if errors else ' Next: ./wf status, then ./wf open.'))
     return 1 if errors else 0
 

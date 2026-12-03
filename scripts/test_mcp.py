@@ -116,6 +116,37 @@ class MCPTests(unittest.TestCase):
             self.assertFalse(result.get('isError'), result)
             self.assertTrue((Path(tmp) / 'copy/data/presets/contractor.json').is_file())
 
+    def test_agent_loop_on_a_client_copy(self):
+        # Preset object in, every item kept; then facts, build, and status on that copy.
+        preset = json.loads((ROOT / 'data/presets/contractor.json').read_text())
+        items = next(s['items'] for s in preset['sections'].values() if len(s.get('items', [])) > 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / 'copy'
+            bad = {**preset, 'pages': {**preset['pages'], 'home': {**preset['pages']['home'], 'sections': []}}}
+            refused = self.session.call('create_client_site', destination=str(copy), name='Agent Co', preset=bad)
+            self.assertTrue(refused['isError'])
+            self.assertFalse(copy.exists())
+            made = self.session.call('create_client_site', destination=str(copy), name='Agent Co', preset=preset)
+            self.assertFalse(made.get('isError'), made)
+            saved = json.loads((copy / 'data/presets/agent-co.json').read_text())
+            self.assertIn(items, [s.get('items') for s in saved['sections'].values()])
+
+            yaml = (copy / 'data/site.yaml').read_text()
+            rejected = self.session.call('set_facts', site=str(copy), facts={'hours': 'Mon–Fri', 'email': 'nope'})
+            self.assertTrue(rejected['isError'])
+            self.assertEqual((copy / 'data/site.yaml').read_text(), yaml, 'a bad value must change nothing')
+            self.assertTrue(self.session.call('set_facts', site=str(copy), facts={'colour': 'red'})['isError'])
+            done = self.session.call('set_facts', site=str(copy), facts={'email': 'hi@agent.test', 'caption': 'Agent Co'})
+            self.assertFalse(done.get('isError'), done)
+            self.assertIn('email: "hi@agent.test"', (copy / 'data/site.yaml').read_text())
+
+            state = self.session.call('status', site=str(copy))['structuredContent']
+            self.assertEqual(state['project'], 'Agent Co')
+            self.assertFalse(state['build_current'], 'facts changed after the build')
+            self.assertFalse(self.session.call('build_site', site=str(copy)).get('isError'))
+            self.assertTrue(self.session.call('status', site=str(copy))['structuredContent']['build_current'])
+            self.assertTrue(self.session.call('status', site=tmp)['isError'])
+
     def test_mcp_config_starts_the_server(self):
         # The configured command (which prefers the project .venv) must start this server and answer.
         config = json.loads((ROOT / '.mcp.json').read_text())['mcpServers']['website-factory']

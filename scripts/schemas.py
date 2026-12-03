@@ -131,8 +131,9 @@ def validate(instance, schema, root=None, path='$'):
     errors = []
     kind = schema.get('type')
     types = {'object': dict, 'array': list, 'string': str, 'boolean': bool}
-    if kind in types and not isinstance(instance, types[kind]):
-        return [f'{path}: expected {kind}']
+    kinds = kind if isinstance(kind, list) else [kind]
+    if all(k in types for k in kinds) and not isinstance(instance, tuple(types[k] for k in kinds)):
+        return [f'{path}: expected {" or ".join(kinds)}']
     if 'const' in schema and instance != schema['const']:
         errors.append(f'{path}: must be {schema["const"]!r}')
     if 'enum' in schema and instance not in schema['enum']:

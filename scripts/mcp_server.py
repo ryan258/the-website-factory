@@ -5,10 +5,12 @@ Claude Code picks it up from .mcp.json in the project root. Any MCP client can r
 
   python3 scripts/mcp_server.py
 
-Tools read the master and its generated output. Three have side effects, and say so:
+Tools read the master and its generated output. Four have side effects, and say so:
 build_site writes public/ (generated output only), create_client_site writes a new folder
-outside the master, and draft_plan makes a paid Claude API call. Nothing commits, pushes,
-deploys, or enables a contact form.
+outside the master, set_facts rewrites data/site.yaml, and draft_plan makes a paid Claude
+API call. build_site, check_site, set_facts, and status take an optional site folder, so one
+session can drive a client copy it created. Nothing commits, pushes, deploys, or enables a
+contact form.
 """
 import contextlib
 import io
@@ -38,9 +40,20 @@ def preset_file(slug):
         raise ValueError(f'No preset named {slug!r}. Use list_presets.')
     return json.loads(path.read_text())
 
-def run_script(*args):
-    result = subprocess.run([sys.executable, str(ROOT / 'scripts' / args[0]), *args[1:]], cwd=ROOT,
-                            capture_output=True, text=True)
+def site_root(site=None):
+    """The master, or a client copy folder (one with its own data/site.yaml and scripts/wf.py)."""
+    if not site:
+        return ROOT
+    root = Path(site).expanduser().resolve()
+    if not (root / 'data/site.yaml').is_file() or not (root / 'scripts/wf.py').is_file():
+        raise ValueError(f'{site} is not a factory site: it needs data/site.yaml and scripts/wf.py.')
+    return root
+
+def run_script(*args, root=ROOT):
+    import build
+    # A client copy has no pinned tools of its own; build.environment() lends it the master's Hugo and Sass.
+    result = subprocess.run([sys.executable, str(root / 'scripts' / args[0]), *args[1:]], cwd=root,
+                            env=build.environment(), capture_output=True, text=True)
     try:
         return json.loads(result.stdout)
     except ValueError:
@@ -95,22 +108,38 @@ def compile_plan(plan, name=None):
     result = validate_preset(preset, slug)
     return {**result, 'slug': slug, 'preset': preset}
 
-def build_site(workshop=False):
-    return run_script('build.py', '--json', *(['--workshop'] if workshop else []))
+def build_site(workshop=False, site=None):
+    return run_script('build.py', '--json', *(['--workshop'] if workshop else []), root=site_root(site))
 
-def check_site(workshop=False):
-    return run_script('check_site.py', str(ROOT / ('public-workshop' if workshop else 'public')), '--json')
+def check_site(workshop=False, site=None):
+    root = site_root(site)
+    return run_script('check_site.py', str(root / ('public-workshop' if workshop else 'public')), '--json', root=root)
+
+def set_facts(facts, site=None):
+    import wf
+    return report.result(wf.write_facts(site_root(site), facts))
+
+def status(site=None):
+    return run_script('wf.py', 'status', '--json', root=site_root(site))
 
 def create_client_site(destination, name, preset=None, plan=None):
     import factory_run
     import new_site
     if bool(preset) == bool(plan):
-        raise ValueError('Give exactly one of preset (a slug) or plan (a planner export).')
+        raise ValueError('Give exactly one of preset (a slug or a preset object) or plan (a planner export).')
     if plan:
         dest, code = factory_run.run(plan, destination, name, 'mcp plan')
         return {'ok': code == 0, 'created': True, 'validated': True, 'built': code == 0, 'checked': code == 0,
                 'destination': str(dest), 'review': (dest / 'docs/plan-review.md').read_text()}
-    dest = new_site.create(destination, name, preset)
+    if isinstance(preset, dict):
+        # A hand-written preset keeps every item; a plan carries one body per section.
+        slug, preset = from_plan.slugify(name), {**preset, 'name': name.strip()}
+        checked = validate_preset(preset, slug)
+        if not checked['ok']:
+            return {**checked, 'created': False}
+        dest = new_site.create(destination, name, slug, profile=preset)
+    else:
+        dest = new_site.create(destination, name, preset)
     import build
     result = subprocess.run([sys.executable, str(dest / 'scripts/build.py'), '--json'],
                             cwd=dest, env=build.environment(), capture_output=True, text=True)
@@ -123,6 +152,9 @@ def draft_plan(brief):
     return drafting.draft(brief, source='mcp brief')
 
 TEXT, OBJECT, BOOL = {'type': 'string'}, {'type': 'object'}, {'type': 'boolean'}
+SITE = {'type': 'string', 'description': 'A client copy folder; omit for this project.'}
+FACTS = {'type': 'object', 'additionalProperties': False,
+         'properties': {key: TEXT for key in ('tagline', 'description', 'address', 'email', 'hours', 'location', 'notice', 'caption')}}
 def schema(required=(), **props):
     return {'type': 'object', 'properties': props, 'required': list(required), 'additionalProperties': False}
 
@@ -137,12 +169,20 @@ TOOLS = {
                      'Pass a preset slug, or a preset object.', schema([], slug=TEXT, preset=OBJECT)),
     'compile_plan': (compile_plan, 'Compile a planner export into a preset and validate it. Writes nothing.',
                      schema(['plan'], plan=OBJECT, name=TEXT)),
-    'build_site': (build_site, 'Build and check this project. Side effect: rewrites generated output in public/ (or public-workshop/).',
-                   schema([], workshop=BOOL)),
-    'check_site': (check_site, 'Check the last build: links, metadata, headings, robots, and size budgets.', schema([], workshop=BOOL)),
-    'create_client_site': (create_client_site, 'Create a separate client copy outside the master from a preset slug or a planner export, '
-                           'then build it. Side effect: writes the destination folder (which must not exist).',
-                           schema(['destination', 'name'], destination=TEXT, name=TEXT, preset=TEXT, plan=OBJECT)),
+    'build_site': (build_site, 'Build and check this project or a client copy. Side effect: rewrites generated output in '
+                   'public/ (or public-workshop/).', schema([], workshop=BOOL, site=SITE)),
+    'check_site': (check_site, 'Check the last build: links, metadata, headings, robots, and size budgets.',
+                   schema([], workshop=BOOL, site=SITE)),
+    'set_facts': (set_facts, 'Set business details in data/site.yaml: tagline, description, address, email, hours, location, '
+                  'notice, and caption (link-preview image). Only facts the business confirmed; never invent them. "" clears one. '
+                  'Side effect: rewrites data/site.yaml; build_site afterwards.', schema(['facts'], facts=FACTS, site=SITE)),
+    'status': (status, 'What is left before handover: build freshness, open claims, "To be confirmed" placeholders, content '
+               'changed since owner review, and the next step.', schema([], site=SITE)),
+    'create_client_site': (create_client_site, 'Create a separate client copy outside the master from a preset slug, a preset '
+                           'object (validated first; keeps every item), or a planner export, then build it. Side effect: writes '
+                           'the destination folder (which must not exist).',
+                           schema(['destination', 'name'], destination=TEXT, name=TEXT, preset={'type': ['string', 'object']},
+                                  plan=OBJECT)),
     'draft_plan': (draft_plan, 'Draft a planner export from a client brief with Claude. Side effect: a paid API call; needs '
                    'ANTHROPIC_API_KEY. The draft marks unknown facts "To be confirmed" and needs human review.',
                    schema(['brief'], brief=TEXT)),
@@ -174,12 +214,14 @@ def handle(message):
                    'capabilities': {'tools': {}},
                    'serverInfo': {'name': 'website-factory', 'version': '1.0.0'},
                    'instructions': 'Tools for the Hugo website factory. Never invent business facts: '
-                                   'use "To be confirmed" and check_claims before anything is published.'})
+                                   'use "To be confirmed" and check_claims before anything is published. '
+                                   'Client loop: list_modules and get_schema("preset"), write a preset, validate_preset, '
+                                   'create_client_site, then set_facts, build_site, and status with site set to the copy.'})
     if method == 'ping':
         return ok({})
     if method == 'tools/list':
         return ok({'tools': [{'name': n, 'description': d, 'inputSchema': s,
-                             'annotations': {'readOnlyHint': n not in ('build_site', 'create_client_site', 'draft_plan'),
+                             'annotations': {'readOnlyHint': n not in ('build_site', 'create_client_site', 'set_facts', 'draft_plan'),
                                              'destructiveHint': False,
                                              'idempotentHint': n not in ('create_client_site', 'draft_plan'),
                                              'openWorldHint': n == 'draft_plan'}} for n, (_, d, s) in TOOLS.items()]})
