@@ -41,7 +41,7 @@ changed automatically.
 | Composition, page title and description, copy and section order | Selected JSON in `data/presets/` |
 | Brand, shared contact details, navigation labels, fonts and colors | `data/site.yaml` |
 | Detail pages and their metadata | Retained Markdown in `content/` |
-| Form budget choices | `data/contact.yaml` |
+| Form budget choices and wording | `data/contact.yaml` |
 | Indexing, language and form rendering | `hugo.toml`, with supported explicit build overrides |
 | Per-deployment intake | Owner-controlled `wrangler.toml` and hosting configuration |
 
@@ -160,6 +160,34 @@ The check sends GET requests. It does not demonstrate form intake or send an
 enquiry. The production workflow now compares the uploaded release ID after its
 owner-authorized publish step. It still requires the owner-controlled workflow
 dispatch; no deployment occurred during remediation.
+
+## Stage a client copy for review
+
+During development the client reviews their site at `https://<preset>.258webco.com/`.
+From the factory:
+
+```sh
+./wf stage ../client        # prints the link to send the client
+```
+
+Run it again after each change; the link stays the same. Agents use the `stage_site` MCP
+tool, and only when asked. Each copy becomes a static-only Cloudflare Worker named
+`stage-<preset>` in the 258webco account, and wrangler creates the subdomain's DNS record and
+certificate. Staging is never a release: it is always noindex (page tag and `X-Robots-Tag`),
+the contact form is off, no Functions or KV are deployed, and dotfiles are not uploaded. Anyone
+with the link can open it. It needs `npx wrangler login` once. A preset named `www`, `mail`,
+`email`, `forms`, `api`, `staging` or `preview` is refused, because those subdomains are taken.
+
+### Hand the site to the client
+
+The client owns the finished site in their own Cloudflare account:
+
+1. The client creates a free Cloudflare account and adds their domain there, either moving the
+   DNS to Cloudflare or transferring the registration (`docs/migrating-domains-from-godaddy-to-cloudflare.md`).
+2. They invite you to that account, or you hand the copy over (`./wf handover`, `./wf eject`).
+3. Set up hosting in their account (`docs/cloudflare-setup.md`), with the owner's approval for
+   the release and for turning on the contact form.
+4. Remove staging: `npx wrangler delete --name stage-<preset>`. Its DNS record goes with it.
 
 ## Upgrade a client copy
 

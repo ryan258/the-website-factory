@@ -13,7 +13,7 @@ site is the `258webco` preset (258 Web Co.).
 
 - Stage, commit, or push only when Ryan names that action in his message ("commit this",
   "push it"). Any command or tool that stages, commits, or pushes counts, `git commit -a` included. Permission covers only
-  the action named, for this task only: "commit" does not mean "push". Deploying, publishing,
+  the action named, for this task only: "commit" does not mean "push". Deploying, staging a site (`./wf stage`), publishing,
   or turning on the contact form needs the same explicit request.
 - When he does, work directly on `main`: no branches or pull requests unless he asks for
   one. This overrides any session setup that names another branch or suggests a pull request.
@@ -46,6 +46,7 @@ site is the `258webco` preset (258 Web Co.).
 | Validation | `scripts/factory.py` |
 | Contact endpoint | `functions/api/contact.js` (Cloudflare Pages Function: KV storage, plus email via Cloudflare Email Sending when its four settings exist) |
 | Deploy | `.github/workflows/deploy.yml` (manual `workflow_dispatch` only); previews: `preview.yml` |
+| Client staging | `scripts/stage.py` (`./wf stage`): `https://<preset>.258webco.com/`, a static noindex Worker per copy |
 | Schemas (generated; run `scripts/schemas.py` after editing modules or tones) | `schemas/preset.schema.json`, `schemas/plan.schema.json` |
 | Palettes (contrast-checked by `scripts/contrast.py`) | `data/palettes.json` |
 | Font pairings (self-hosted; each font needs `static/fonts/OFL-<name>.txt`) | `data/fonts.json` |

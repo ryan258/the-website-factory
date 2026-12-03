@@ -47,6 +47,7 @@ Running without `--write` previews the validated preset JSON to stdout and valid
 - `name`, `label`, and `tone`: the composition identity. Tone is `yellow`, `clay`, `sage`, or `blue`. `name` must match `name` in `data/site.yaml`.
 - `palette` and `font_pairing` (optional): the starting theme for the client copy and workshop example. Construction selects `earthworks` and `editorial` by default; a scaffold command can override either choice.
 - `approved_claims` (optional): claims the business has confirmed. See `scripts/claims.py`.
+- `contact_form` (optional): enquiry form wording for a client copy: `heading`, `type_label`, `type_placeholder`, `budget_label`, `budget_placeholder`, `budgets`, `budget_help`, `message_label`, `message_help`, `submit`. Written to the copy's `data/contact.yaml`; omitted keys keep the default wording. Field names stay fixed for the endpoint.
 - `pages`: page title, description, and ordered section declarations. `home` and `contact` are required, and some page must include a `services` section (the contact form offers its items).
 - `sections`: the editorial content referenced by those declarations.
 
@@ -74,7 +75,7 @@ The helper validates configuration before building and renders into an isolated 
 
 The workshop deliberately demonstrates testimonial, statistic, and pricing layouts with conspicuous sample notices. The default compositions omit testimonial endorsements. Replace or omit sample people, claims, service areas, and offers before using a site as a real business website. A new name does not approve the other text.
 
-Client contact pages retain the existing accessible form. Its service choices come from the selected preset's `services` section, so the form and the Services page can never disagree; budget choices come from `data/contact.yaml`. Keep budgets in step with any prices you publish. A preview never sends a message. The endpoint accepts a submission only when the deployment declares its own storage and sets `ENQUIRY_ENABLED = "true"`, and it acknowledges receipt only after the durable write succeeds; a client copy is scaffolded with neither, so it cannot write into another site's enquiry store. A Cloudflare Pages Function (`functions/api/contact.js`) provides durable enquiry storage in KV with 90-day retention and IP rate limiting, documented in `docs/cloudflare-setup.md`, and actual receipt remains an external acceptance step.
+Client contact pages retain the existing accessible form. Its service choices come from the selected preset's `services` section, so the form and the Services page can never disagree; budget choices and any form wording come from `data/contact.yaml`, which a copy takes from the preset's `contact_form`. Keep budgets in step with any prices you publish. A preview never sends a message. The endpoint accepts a submission only when the deployment declares its own storage and sets `ENQUIRY_ENABLED = "true"`, and it acknowledges receipt only after the durable write succeeds; a client copy is scaffolded with neither, so it cannot write into another site's enquiry store. A Cloudflare Pages Function (`functions/api/contact.js`) provides durable enquiry storage in KV with 90-day retention and IP rate limiting, documented in `docs/cloudflare-setup.md`, and actual receipt remains an external acceptance step.
 
 ## Review and verify
  
