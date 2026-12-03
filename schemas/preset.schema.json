@@ -957,10 +957,19 @@
         "heading": {
           "$ref": "#/$defs/text"
         },
+        "company_label": {
+          "$ref": "#/$defs/text"
+        },
+        "company_help": {
+          "$ref": "#/$defs/text"
+        },
         "type_label": {
           "$ref": "#/$defs/text"
         },
         "type_placeholder": {
+          "$ref": "#/$defs/text"
+        },
+        "type_help": {
           "$ref": "#/$defs/text"
         },
         "budget_label": {
@@ -979,6 +988,12 @@
           "$ref": "#/$defs/text"
         },
         "submit": {
+          "$ref": "#/$defs/text"
+        },
+        "preview_notice": {
+          "$ref": "#/$defs/text"
+        },
+        "disabled_note": {
           "$ref": "#/$defs/text"
         },
         "budgets": {

@@ -11,7 +11,7 @@
 {{ if not $types }}{{ errorf "contact form: no services module content to offer as project types" }}{{ end }}
 <div>
 {{ $action := site.Params.formAction | default ("api/contact" | relURL) }}
-<div class="notice">{{ if and site.Params.formEnabled site.Params.formAction }}Your message is sent to our form service, {{ (urls.Parse site.Params.formAction).Host }}. Please do not include passwords, payment details, or other sensitive information.{{ with $profile.pages.privacy }} <a href="{{ partial "url.html" "/privacy/" }}">How we handle your information</a>.{{ end }}{{ else if site.Params.formEnabled }}Your message is stored securely with our host, Cloudflare. Please do not include passwords, payment details, or other sensitive information.{{ with $profile.pages.privacy }} <a href="{{ partial "url.html" "/privacy/" }}">How we handle your information</a>.{{ end }}{{ else }}Local preview: message delivery is not enabled. You can explore the form; nothing will be sent.{{ end }}</div>
+<div class="notice">{{ if and site.Params.formEnabled site.Params.formAction }}Your message is sent to our form service, {{ (urls.Parse site.Params.formAction).Host }}. Please do not include passwords, payment details, or other sensitive information.{{ with $profile.pages.privacy }} <a href="{{ partial "url.html" "/privacy/" }}">How we handle your information</a>.{{ end }}{{ else if site.Params.formEnabled }}Your message is stored securely with our host, Cloudflare. Please do not include passwords, payment details, or other sensitive information.{{ with $profile.pages.privacy }} <a href="{{ partial "url.html" "/privacy/" }}">How we handle your information</a>.{{ end }}{{ else }}{{ $c.preview_notice | default "Local preview: message delivery is not enabled. You can explore the form; nothing will be sent." }}{{ end }}</div>
 <form class="contact-form" name="project-enquiry"{{ if site.Params.formEnabled }} method="POST" action="{{ $action }}"{{ end }} data-enabled="{{ site.Params.formEnabled }}">
 <p hidden>
 <label>Leave this field empty <input name="website" tabindex="-1" autocomplete="off">
@@ -30,17 +30,17 @@
 <small id="email-help">We will use this address to reply. Check the spelling; it should look like name@example.com.</small>
 </div>
 </div>
-<label for="company">Company <span>(optional)</span>
+<label for="company">{{ $c.company_label | default "Company" }} <span>(optional)</span>
 </label>
 <input id="company" name="company" autocomplete="organization" maxlength="160" aria-describedby="company-help">
-<small id="company-help">Enter your business or organization name, if relevant. Leave blank for a personal enquiry.</small>
+<small id="company-help">{{ $c.company_help | default "Enter your business or organization name, if relevant. Leave blank for a personal enquiry." }}</small>
 <div class="form-grid">
 <div>
 <label for="project-type">{{ $c.type_label | default "Project type" }}</label>
 <select id="project-type" name="project-type" required aria-describedby="type-help">
 <option value="">{{ $c.type_placeholder | default "Select a project type" }}</option>{{ range $types }}<option>{{ . }}</option>{{ end }}<option>Not sure yet</option>
 </select>
-<small id="type-help">Choose the closest match, or select “Not sure yet” if you are undecided.</small>
+<small id="type-help">{{ $c.type_help | default "Choose the closest match, or select “Not sure yet” if you are undecided." }}</small>
 </div>
 <div>
 <label for="budget">{{ $c.budget_label | default "Budget range" }}</label>
@@ -61,6 +61,6 @@
 </p>
 <button class="button" type="submit"{{ if not site.Params.formEnabled }} disabled{{ end }}>{{ $c.submit | default "Send project enquiry" }} <span aria-hidden="true">↗</span>
 </button>
-<p class="caption">{{ if site.Params.formEnabled }}Your details are used to respond to this enquiry. No mailing list or tracking.{{ else }}Submission is disabled until a host and form destination are configured.{{ end }}</p>
+<p class="caption">{{ if site.Params.formEnabled }}Your details are used to respond to this enquiry. No mailing list or tracking.{{ else }}{{ $c.disabled_note | default "Submission is disabled until a host and form destination are configured." }}{{ end }}</p>
 </form>
 </div>

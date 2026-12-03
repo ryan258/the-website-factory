@@ -25,8 +25,9 @@ OUT = ROOT / 'schemas'
 # Classifying scope as included/excluded or fit/not-fit is a business decision, so an AI
 # draft may not choose these modules; a person adds them in the planner.
 HUMAN_ONLY = {'fit', 'inclusions', 'project-brief'}
-CONTACT_FORM_TEXT = ('heading', 'type_label', 'type_placeholder', 'budget_label', 'budget_placeholder', 'budget_help',
-                     'message_label', 'message_help', 'submit')
+CONTACT_FORM_TEXT = ('heading', 'company_label', 'company_help', 'type_label', 'type_placeholder', 'type_help',
+                     'budget_label', 'budget_placeholder', 'budget_help', 'message_label', 'message_help', 'submit',
+                     'preview_notice', 'disabled_note')
 
 def load():
     return json.loads((ROOT/'data/modules.json').read_text()), json.loads((ROOT/'data/tones.json').read_text())

@@ -123,7 +123,7 @@ class MCPTests(unittest.TestCase):
         items = next(s['items'] for s in preset['sections'].values() if len(s.get('items', [])) > 1)
         self.assertTrue(self.session.call('validate_preset', preset={**preset, 'contact_form': {'colour': 'red'}})['isError'])
         preset['contact_form'] = {'heading': 'Plan your build', 'budget_label': 'Job size', 'budgets': ['Small', 'Large'],
-                                  'submit': 'Send job request'}
+                                  'submit': 'Send job request', 'company_help': 'Your firm, if any.'}
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / 'copy'
             bad = {**preset, 'pages': {**preset['pages'], 'home': {**preset['pages']['home'], 'sections': []}}}
@@ -157,7 +157,7 @@ class MCPTests(unittest.TestCase):
             self.assertTrue(rebuilt['build_current'])
             self.assertIn('To be confirmed', rebuilt['next_action'])
             page = (copy / 'public/contact/index.html').read_text()
-            for text in ('Plan your build', 'Job size', '<option>Large</option>', 'Send job request'):
+            for text in ('Plan your build', 'Job size', '<option>Large</option>', 'Send job request', 'Your firm, if any.'):
                 self.assertIn(text, page)
             self.assertNotIn('Budget range', page)
             self.assertTrue(self.session.call('status', site=tmp)['isError'])
