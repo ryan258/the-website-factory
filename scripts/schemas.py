@@ -25,6 +25,8 @@ OUT = ROOT / 'schemas'
 # Classifying scope as included/excluded or fit/not-fit is a business decision, so an AI
 # draft may not choose these modules; a person adds them in the planner.
 HUMAN_ONLY = {'fit', 'inclusions', 'project-brief'}
+CONTACT_FORM_TEXT = ('heading', 'type_label', 'type_placeholder', 'budget_label', 'budget_placeholder', 'budget_help',
+                     'message_label', 'message_help', 'submit')
 
 def load():
     return json.loads((ROOT/'data/modules.json').read_text()), json.loads((ROOT/'data/tones.json').read_text())
@@ -87,6 +89,11 @@ def preset_schema(registry, tones, palettes, font_pairings):
             'pages': {'type': 'object', 'required': ['home'],
                       'patternProperties': {'^[a-z][a-z0-9-]*$': page}, 'additionalProperties': False},
             'sections': {'type': 'object', 'additionalProperties': {'type': 'object'}},
+            'contact_form': {'type': 'object', 'additionalProperties': False,
+                             'description': 'Enquiry form wording, written to data/contact.yaml in a client copy. '
+                                            'Omitted keys keep the default wording; field names stay fixed.',
+                             'properties': {**{key: text for key in CONTACT_FORM_TEXT},
+                                            'budgets': {'type': 'array', 'minItems': 1, 'items': text}}},
             'approved_claims': {'type': 'array', 'items': text,
                                 'description': 'Claims the business has confirmed; see scripts/claims.py'},
         },

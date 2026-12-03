@@ -949,6 +949,47 @@
         "type": "object"
       }
     },
+    "contact_form": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Enquiry form wording, written to data/contact.yaml in a client copy. Omitted keys keep the default wording; field names stay fixed.",
+      "properties": {
+        "heading": {
+          "$ref": "#/$defs/text"
+        },
+        "type_label": {
+          "$ref": "#/$defs/text"
+        },
+        "type_placeholder": {
+          "$ref": "#/$defs/text"
+        },
+        "budget_label": {
+          "$ref": "#/$defs/text"
+        },
+        "budget_placeholder": {
+          "$ref": "#/$defs/text"
+        },
+        "budget_help": {
+          "$ref": "#/$defs/text"
+        },
+        "message_label": {
+          "$ref": "#/$defs/text"
+        },
+        "message_help": {
+          "$ref": "#/$defs/text"
+        },
+        "submit": {
+          "$ref": "#/$defs/text"
+        },
+        "budgets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
     "approved_claims": {
       "type": "array",
       "items": {

@@ -26,5 +26,5 @@
   {{ with $profile.sections.contact }}{{ partial "factory/module.html" (dict "page" $ "module" "contact" "variant" "panel" "data" . "id" "preview-contact" "preview" true) }}{{ end }}
 {{ end }}
 {{ $contactMode := $profile.contact_mode | default (cond (eq $profile.site_type "creator") "off" "inquiry") }}
-{{ if and (eq $key "contact") (not $preview) (eq $contactMode "inquiry") }}<section class="section"><div class="container factory-form"><h2>Tell us about your project</h2>{{ partial "contact-form.html" . }}</div></section>{{ end }}
+{{ if and (eq $key "contact") (not $preview) (eq $contactMode "inquiry") }}<section class="section"><div class="container factory-form"><h2>{{ hugo.Data.contact.heading | default "Tell us about your project" }}</h2>{{ partial "contact-form.html" . }}</div></section>{{ end }}
 </div>

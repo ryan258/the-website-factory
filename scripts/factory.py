@@ -765,13 +765,11 @@ def apply_preset(destination, slug, name):
         path.write_text(json.dumps(dict(title=page['title'], description=description), indent=2) + '\n')
     prune_unlinked_details(root / 'content', profile)
     # Structured contact choices follow the selected business instead of the agency demo.
-    # Project types come from the preset's services section at render time, so only budgets are written here.
+    # Project types come from the preset's services section at render time; budgets and any
+    # contact_form wording (labels, heading, button) are written here.
+    form = dict(budgets=['To be discussed', 'I have a scope in mind'], budget_help='No sample budget is a quote.')
     (root / 'data/contact.yaml').write_text(
-        json.dumps(
-            dict(budgets=['To be discussed', 'I have a scope in mind'], budget_help='No sample budget is a quote.'),
-            indent=2,
-        )
-        + '\n'
+        json.dumps({**form, **profile.get('contact_form', {})}, indent=2, ensure_ascii=False) + '\n'
     )
     site = root / 'data/site.yaml'
     text = site.read_text()

@@ -4,6 +4,8 @@
 {{ range $page, $definition := $profile.pages }}{{ range $definition.sections }}
 {{ if and (eq .module "services") (or (not $key) (eq $page "services")) }}{{ $key = .content }}{{ end }}
 {{ end }}{{ end }}
+{{/* Wording comes from data/contact.yaml (a preset's contact_form); field names stay fixed for functions/api/contact.js. */}}
+{{ $c := hugo.Data.contact }}
 {{ $types := slice }}
 {{ with $key }}{{ range (index $profile.sections .).items }}{{ $types = $types | append .title }}{{ end }}{{ end }}
 {{ if not $types }}{{ errorf "contact form: no services module content to offer as project types" }}{{ end }}
@@ -34,30 +36,30 @@
 <small id="company-help">Enter your business or organization name, if relevant. Leave blank for a personal enquiry.</small>
 <div class="form-grid">
 <div>
-<label for="project-type">Project type</label>
+<label for="project-type">{{ $c.type_label | default "Project type" }}</label>
 <select id="project-type" name="project-type" required aria-describedby="type-help">
-<option value="">Select a project type</option>{{ range $types }}<option>{{ . }}</option>{{ end }}<option>Not sure yet</option>
+<option value="">{{ $c.type_placeholder | default "Select a project type" }}</option>{{ range $types }}<option>{{ . }}</option>{{ end }}<option>Not sure yet</option>
 </select>
 <small id="type-help">Choose the closest match, or select “Not sure yet” if you are undecided.</small>
 </div>
 <div>
-<label for="budget">Budget range</label>
+<label for="budget">{{ $c.budget_label | default "Budget range" }}</label>
 <select id="budget" name="budget" required aria-describedby="budget-help">
-<option value="">Select a range</option>
-{{ range hugo.Data.contact.budgets }}<option>{{ . }}</option>{{ end }}
+<option value="">{{ $c.budget_placeholder | default "Select a range" }}</option>
+{{ range $c.budgets }}<option>{{ . }}</option>{{ end }}
 </select>
-<small id="budget-help">{{ hugo.Data.contact.budget_help }}</small>
+<small id="budget-help">{{ $c.budget_help }}</small>
 </div>
 </div>
-<label for="message">Tell us about your project</label>
+<label for="message">{{ $c.message_label | default "Tell us about your project" }}</label>
 <textarea id="message" name="message" rows="6" required maxlength="5000" aria-describedby="message-help">
 </textarea>
-<small id="message-help">What do you need help with? Include timing if you know it.</small>
+<small id="message-help">{{ $c.message_help | default "What do you need help with? Include timing if you know it." }}</small>
 <p id="form-status" role="status" aria-live="polite" tabindex="-1">
 </p>
 <p id="form-error" role="alert" tabindex="-1" hidden>
 </p>
-<button class="button" type="submit"{{ if not site.Params.formEnabled }} disabled{{ end }}>Send project enquiry <span aria-hidden="true">↗</span>
+<button class="button" type="submit"{{ if not site.Params.formEnabled }} disabled{{ end }}>{{ $c.submit | default "Send project enquiry" }} <span aria-hidden="true">↗</span>
 </button>
 <p class="caption">{{ if site.Params.formEnabled }}Your details are used to respond to this enquiry. No mailing list or tracking.{{ else }}Submission is disabled until a host and form destination are configured.{{ end }}</p>
 </form>
