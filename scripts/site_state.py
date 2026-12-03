@@ -117,9 +117,9 @@ def readiness(root, preset=None):
     if not isinstance(approved, dict):
         approved = {}
     changed = sorted(path for path, digest in fields.items() if approved.get(path) != digest)
-    review_current = bool(review.get('reviewer') and review.get('reviewed_at')) and not changed
+    reviewed = bool(review.get('reviewer') and review.get('reviewed_at') and approved)
     return dict(scope='site', findings=findings, open_claims=[f for f in findings if not f['approved']], placeholders=gaps,
-                fields=fields, changed_fields=changed, content_review_current=review_current)
+                fields=fields, changed_fields=changed, reviewed=reviewed, content_review_current=reviewed and not changed)
 
 
 def write_receipt(root, output, effective, inputs):

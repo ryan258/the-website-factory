@@ -109,6 +109,20 @@ def write_facts(root, values):
         if not match:
             raise ValueError(f'data/site.yaml has no {key} line.')
         text = text[:match.start()] + f'{key}: {json.dumps(value, ensure_ascii=False)}' + text[match.end():]
+    if 'email' in values:
+        # The contact section's "Email" item is page copy in the preset; keep it in step with
+        # site.yaml so the contact page and the site details never disagree.
+        preset_path = root / 'data/presets' / (json.loads((root / 'data/factory.json').read_text())['preset'] + '.json')
+        preset = json.loads(preset_path.read_text())
+        used = {spec['content'] for page in preset['pages'].values() for spec in page['sections'] if spec['module'] == 'contact'}
+        items = [item for key in used for item in preset['sections'].get(key, {}).get('items', [])
+                 if isinstance(item, dict) and str(item.get('title', '')).strip().lower() == 'email']
+        for item in items:
+            item['text'] = values['email'] or 'To be confirmed'
+        if items:
+            pending = preset_path.with_suffix('.json.tmp')
+            pending.write_text(json.dumps(preset, indent=2, ensure_ascii=False) + '\n')
+            pending.replace(preset_path)
     pending = path.with_suffix('.yaml.tmp')
     pending.write_text(text)
     pending.replace(path)
@@ -159,6 +173,7 @@ COMMANDS = {
     'eject': 'NEW_FOLDER: plain Hugo copy with no factory attached',
     'care': 'care-plan check of live sites in care-sites.txt (GET only)',
     'upgrade': 'CLIENT_FOLDER [--write]: send committed factory fixes to a client copy (dry run first)',
+    'stage': '[SITE_FOLDER]: publish to https://<preset>.258webco.com/ for client review (noindex, form off)',
 }
 
 def summary(status, shown=8):
@@ -169,7 +184,8 @@ def summary(status, shown=8):
     lines = [status['project'], 'Build: ' + ('current' if status['build_current'] else 'out of date')]
     lines += [f'  - {problem}' for problem in status['build_problems']]
     lines += listed('Open claims', status['open_claims']) + listed('To be confirmed', status['placeholders'])
-    lines += ['Owner review: current'] if status['content_review_current'] else listed('Changed since owner review', status['changed_fields'])
+    review = status['owner_review']
+    lines += [f'Owner review: {review}'] if review != 'changed' else listed('Changed since owner review', status['changed_fields'])
     return '\n'.join(lines + [f'Next: {status["next_action"]}'])
 
 
@@ -189,6 +205,10 @@ def main(argv=None):
             if not (ROOT / 'scripts/upgrade.py').is_file():
                 raise ValueError('run ./wf upgrade from the factory, not from a client copy')
             return call('upgrade.py', *rest)
+        if args.command == 'stage':
+            if not (ROOT / 'scripts/stage.py').is_file():
+                raise ValueError('run ./wf stage from the factory, not from a client copy')
+            return call('stage.py', *rest)
         if args.command == 'care':
             return call('care.py', *rest)
         if args.command == 'handover':
@@ -236,11 +256,18 @@ def main(argv=None):
             print('Owner content review recorded. Rebuild to bind it to the output; this does not publish anything.')
             return 0
         receipt, errors = site_state.build_evidence(ROOT, ROOT / 'public')
+        # Before any owner review every field counts as changed, so the list says nothing; report "none yet".
+        review = 'current' if state['content_review_current'] else 'changed' if state['reviewed'] else 'none yet'
+        # Same order approve enforces: a current build, no open claims or placeholders, then the owner's review.
+        next_action = ('./wf open' if errors
+                       else 'Confirm the open claims and "To be confirmed" items' if state['open_claims'] or state['placeholders']
+                       else './wf approve --by NAME once the owner has reviewed the content' if review == 'none yet'
+                       else 'Review the listed content fields' if review == 'changed' else './wf handover')
         output = dict(project=site_state.selected(ROOT)['name'], source=str(ROOT),
                       build_current=not errors, build_problems=errors, release_id=receipt['release_id'] if receipt else None,
-                      open_claims=state['open_claims'], placeholders=state['placeholders'],
-                      changed_fields=state['changed_fields'], content_review_current=state['content_review_current'],
-                      next_action='./wf open' if errors else ('Review the listed content fields' if state['changed_fields'] else './wf handover'))
+                      open_claims=state['open_claims'], placeholders=state['placeholders'], owner_review=review,
+                      changed_fields=state['changed_fields'] if review == 'changed' else [],
+                      content_review_current=state['content_review_current'], next_action=next_action)
         if '--json' in rest:
             print(json.dumps(output, indent=2, ensure_ascii=False))
         else:

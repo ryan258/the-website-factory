@@ -231,6 +231,7 @@ def create(destination, name, preset="agency", palette=None, fonts=None, *, prof
         # Specialist masters are selected only from the central checkout.
         (destination / 'scripts/vertical_site.py').unlink(missing_ok=True)
         (destination / 'scripts/upgrade.py').unlink(missing_ok=True)  # ./wf upgrade runs from the factory
+        (destination / 'scripts/stage.py').unlink(missing_ok=True)  # one shared staging project, run from the factory
         record_factory_commit(destination)
         shutil.rmtree(destination / 'scripts/fixtures', ignore_errors=True)  # recorded planner exports for the master's tests
         client_package(destination)

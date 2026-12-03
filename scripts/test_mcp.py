@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The MCP server speaks JSON-RPC over stdio and its tools answer correctly."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -120,6 +121,9 @@ class MCPTests(unittest.TestCase):
         # Preset object in, every item kept; then facts, build, and status on that copy.
         preset = json.loads((ROOT / 'data/presets/contractor.json').read_text())
         items = next(s['items'] for s in preset['sections'].values() if len(s.get('items', [])) > 1)
+        self.assertTrue(self.session.call('validate_preset', preset={**preset, 'contact_form': {'colour': 'red'}})['isError'])
+        preset['contact_form'] = {'heading': 'Plan your build', 'budget_label': 'Job size', 'budgets': ['Small', 'Large'],
+                                  'submit': 'Send job request'}
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / 'copy'
             bad = {**preset, 'pages': {**preset['pages'], 'home': {**preset['pages']['home'], 'sections': []}}}
@@ -139,13 +143,57 @@ class MCPTests(unittest.TestCase):
             done = self.session.call('set_facts', site=str(copy), facts={'email': 'hi@agent.test', 'caption': 'Agent Co'})
             self.assertFalse(done.get('isError'), done)
             self.assertIn('email: "hi@agent.test"', (copy / 'data/site.yaml').read_text())
+            synced = json.loads((copy / 'data/presets/agent-co.json').read_text())['sections']['contact']['items']
+            self.assertIn({'title': 'Email', 'text': 'hi@agent.test'}, synced)
 
             state = self.session.call('status', site=str(copy))['structuredContent']
             self.assertEqual(state['project'], 'Agent Co')
             self.assertFalse(state['build_current'], 'facts changed after the build')
+            # No owner review yet: one word, not every field, and the next step is the open placeholders.
+            self.assertEqual((state['owner_review'], state['changed_fields']), ('none yet', []))
+            self.assertEqual(state['next_action'], './wf open')
             self.assertFalse(self.session.call('build_site', site=str(copy)).get('isError'))
-            self.assertTrue(self.session.call('status', site=str(copy))['structuredContent']['build_current'])
+            rebuilt = self.session.call('status', site=str(copy))['structuredContent']
+            self.assertTrue(rebuilt['build_current'])
+            self.assertIn('To be confirmed', rebuilt['next_action'])
+            page = (copy / 'public/contact/index.html').read_text()
+            for text in ('Plan your build', 'Job size', '<option>Large</option>', 'Send job request'):
+                self.assertIn(text, page)
+            self.assertNotIn('Budget range', page)
             self.assertTrue(self.session.call('status', site=tmp)['isError'])
+
+    def test_stage_builds_a_noindex_static_worker_on_a_studio_subdomain(self):
+        # A stand-in records what would be sent to Cloudflare; the tests never deploy.
+        with tempfile.TemporaryDirectory() as tmp:
+            record = Path(tmp) / 'calls.json'
+            fake = Path(tmp) / 'wrangler.py'
+            fake.write_text('import json, pathlib, sys\n'
+                            'path = pathlib.Path(sys.argv[3]); config = json.loads(path.read_text())\n'
+                            'out = path.parent / config["assets"]["directory"]\n'
+                            'files = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file())\n'
+                            'pages = [p.read_text() for p in out.rglob("index.html")]\n'
+                            'extra = dict(headers=(out / "_headers").read_text(), ignore=(out / ".assetsignore").read_text())\n'
+                            f'pathlib.Path({str(record)!r}).write_text(json.dumps(dict(args=sys.argv[1:], config=config, '
+                            'files=files, pages=pages, **extra)))\n')
+            env = {**os.environ, 'WRANGLER': f'{sys.executable} {fake}'}
+            done = subprocess.run([sys.executable, str(ROOT / 'scripts/stage.py')], cwd=ROOT, env=env,
+                                  capture_output=True, text=True, timeout=300)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            call = json.loads(record.read_text())
+            self.assertEqual(call['args'][:2], ['deploy', '--config'])
+            self.assertEqual(call['config']['name'], 'stage-258webco')
+            self.assertEqual(call['config']['routes'], [{'pattern': '258webco.258webco.com', 'custom_domain': True}])
+            self.assertFalse(call['config']['workers_dev'])
+            self.assertNotIn('main', call['config'], 'staging is static files only')
+            self.assertIn('X-Robots-Tag: noindex', call['headers'])
+            self.assertIn('.*', call['ignore'].split())
+            self.assertTrue(call['pages'])
+            for page in call['pages']:
+                self.assertIn('noindex', page)
+                self.assertNotIn('data-enabled=true', page)
+            self.assertIn('https://258webco.258webco.com/', done.stdout)
+        tools = {t['name']: t for t in self.session.send('tools/list')['result']['tools']}
+        self.assertTrue(tools['stage_site']['annotations']['openWorldHint'])
 
     def test_mcp_config_starts_the_server(self):
         # The configured command (which prefers the project .venv) must start this server and answer.

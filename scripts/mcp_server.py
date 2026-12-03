@@ -7,7 +7,8 @@ Claude Code picks it up from .mcp.json in the project root. Any MCP client can r
 
 Tools read the master and its generated output. Four have side effects, and say so:
 build_site writes public/ (generated output only), create_client_site writes a new folder
-outside the master, set_facts rewrites data/site.yaml, and draft_plan makes a paid Claude
+outside the master, set_facts rewrites data/site.yaml, stage_site publishes a noindex,
+form-off copy to https://<preset>.258webco.com/, and draft_plan makes a paid Claude
 API call. build_site, check_site, set_facts, and status take an optional site folder, so one
 session can drive a client copy it created. Nothing commits, pushes, deploys, or enables a
 contact form.
@@ -122,6 +123,10 @@ def set_facts(facts, site=None):
 def status(site=None):
     return run_script('wf.py', 'status', '--json', root=site_root(site))
 
+def stage_site(site=None):
+    import stage
+    return stage.stage(site_root(site))
+
 def create_client_site(destination, name, preset=None, plan=None):
     import factory_run
     import new_site
@@ -178,6 +183,10 @@ TOOLS = {
                   'Side effect: rewrites data/site.yaml; build_site afterwards.', schema(['facts'], facts=FACTS, site=SITE)),
     'status': (status, 'What is left before handover: build freshness, open claims, "To be confirmed" placeholders, content '
                'changed since owner review, and the next step.', schema([], site=SITE)),
+    'stage_site': (stage_site, 'Publish this project or a client copy to development staging at '
+                   'https://<preset>.258webco.com/, the link the client reviews: noindex, contact form off, static files '
+                   'only. Side effect: deploys a Cloudflare Worker and its DNS record; anyone with the link can view it. '
+                   'Use only when the user asked to stage.', schema([], site=SITE)),
     'create_client_site': (create_client_site, 'Create a separate client copy outside the master from a preset slug, a preset '
                            'object (validated first; keeps every item), or a planner export, then build it. Side effect: writes '
                            'the destination folder (which must not exist).',
@@ -221,10 +230,10 @@ def handle(message):
         return ok({})
     if method == 'tools/list':
         return ok({'tools': [{'name': n, 'description': d, 'inputSchema': s,
-                             'annotations': {'readOnlyHint': n not in ('build_site', 'create_client_site', 'set_facts', 'draft_plan'),
+                             'annotations': {'readOnlyHint': n not in ('build_site', 'create_client_site', 'set_facts', 'stage_site', 'draft_plan'),
                                              'destructiveHint': False,
                                              'idempotentHint': n not in ('create_client_site', 'draft_plan'),
-                                             'openWorldHint': n == 'draft_plan'}} for n, (_, d, s) in TOOLS.items()]})
+                                             'openWorldHint': n in ('draft_plan', 'stage_site')}} for n, (_, d, s) in TOOLS.items()]})
     if method == 'tools/call':
         name = params.get('name')
         if not isinstance(name, str) or name not in TOOLS:
