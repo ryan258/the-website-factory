@@ -34,6 +34,11 @@
           "content": "process"
         },
         {
+          "module": "about",
+          "variant": "split",
+          "content": "studio"
+        },
+        {
           "module": "cta",
           "variant": "band",
           "content": "cta"
@@ -68,6 +73,153 @@
           "module": "cta",
           "variant": "band",
           "content": "cta"
+        }
+      ]
+    },
+    "guides": {
+      "title": "Guides",
+      "description": "Plain-language guides for small-business owners planning a website: pages, costs, domains, builders, security, and preparation.",
+      "sections": [
+        {
+          "module": "hero",
+          "variant": "compact",
+          "content": "intro-guides"
+        },
+        {
+          "module": "resources",
+          "variant": "cards",
+          "content": "guides"
+        },
+        {
+          "module": "cta",
+          "variant": "band",
+          "content": "cta"
+        }
+      ]
+    },
+    "website-pages": {
+      "title": "Which pages does your website need?",
+      "description": "The handful of pages most small businesses need, what each one is for, and what you can leave out.",
+      "sections": [
+        {
+          "module": "hero",
+          "variant": "compact",
+          "content": "intro-website-pages"
+        },
+        {
+          "module": "policies",
+          "variant": "open",
+          "content": "website-pages"
+        },
+        {
+          "module": "cta",
+          "variant": "band",
+          "content": "cta-website-pages"
+        }
+      ]
+    },
+    "website-cost": {
+      "title": "What does a small-business website cost?",
+      "description": "What drives the price of a small-business website, the ongoing costs people forget, and what 258 Web Co. charges.",
+      "sections": [
+        {
+          "module": "hero",
+          "variant": "compact",
+          "content": "intro-website-cost"
+        },
+        {
+          "module": "policies",
+          "variant": "open",
+          "content": "website-cost"
+        },
+        {
+          "module": "cta",
+          "variant": "band",
+          "content": "cta-website-cost"
+        }
+      ]
+    },
+    "own-your-domain": {
+      "title": "Own your domain name",
+      "description": "Why your business should hold its own domain name, how to check who holds it now, and how to keep it safe.",
+      "sections": [
+        {
+          "module": "hero",
+          "variant": "compact",
+          "content": "intro-own-your-domain"
+        },
+        {
+          "module": "policies",
+          "variant": "open",
+          "content": "own-your-domain"
+        },
+        {
+          "module": "cta",
+          "variant": "band",
+          "content": "cta-own-your-domain"
+        }
+      ]
+    },
+    "builder-or-custom": {
+      "title": "Website builder or custom site?",
+      "description": "An honest comparison of website builders and custom-built sites for small businesses, and how to choose.",
+      "sections": [
+        {
+          "module": "hero",
+          "variant": "compact",
+          "content": "intro-builder-or-custom"
+        },
+        {
+          "module": "policies",
+          "variant": "open",
+          "content": "builder-or-custom"
+        },
+        {
+          "module": "cta",
+          "variant": "band",
+          "content": "cta-builder-or-custom"
+        }
+      ]
+    },
+    "before-your-build": {
+      "title": "What to have ready before a website build",
+      "description": "A simple checklist of the content, files, and decisions to gather before a small-business website project starts.",
+      "sections": [
+        {
+          "module": "hero",
+          "variant": "compact",
+          "content": "intro-before-your-build"
+        },
+        {
+          "module": "policies",
+          "variant": "open",
+          "content": "before-your-build"
+        },
+        {
+          "module": "cta",
+          "variant": "band",
+          "content": "cta-before-your-build"
+        }
+      ]
+    },
+    "static-or-cms": {
+      "title": "Static site or CMS: which is safer?",
+      "description": "How static sites and database-driven CMS websites differ in security, speed, and upkeep, and when each one suits a small business.",
+      "sections": [
+        {
+          "module": "hero",
+          "variant": "compact",
+          "content": "intro-static-or-cms"
+        },
+        {
+          "module": "policies",
+          "variant": "open",
+          "content": "static-or-cms"
+        },
+        {
+          "module": "cta",
+          "variant": "band",
+          "content": "cta-static-or-cms"
         }
       ]
     },
@@ -288,6 +440,15 @@
       "note": "Handcrafted websites · Built to perform",
       "art": "factory"
     },
+    "studio": {
+      "label": "Inside the studio",
+      "title": "Built like a print shop, not a bloat factory.",
+      "intro": "Plain HTML, crisp CSS, and WebP images sized for the screen you are using.",
+      "body": "Most small-business websites ship megabytes of tracking scripts, cookie popups, and page-builder scaffolding before a visitor reads a single headline. We build static sites by hand in Bentonville so your pages load quickly and stay easy to update.",
+      "aside": "No cookie banner begging for your clicks. No chatbot asking how your Tuesday is going.",
+      "image": "images/studio/studio-workbench.webp",
+      "imageAlt": "Overhead illustration of a minimal web studio workbench with a laptop showing a clean wireframe, a yellow ruler, a rubber stamp, and a coffee mug."
+    },
     "intro-contact": {
       "label": "A digital studio",
       "title": "Let’s start a conversation.",
@@ -381,6 +542,357 @@
         }
       ],
       "notice": "Last updated 3 December 2026. We will update this page if anything here changes."
+    },
+    "intro-guides": {
+      "label": "Guides",
+      "title": "Plan your website with fewer surprises.",
+      "intro": "Plain answers to the questions small-business owners ask before they hire anyone to build a website.",
+      "action": {
+        "label": "Ask us a question",
+        "url": "/contact/"
+      }
+    },
+    "guides": {
+      "label": "Useful reading",
+      "title": "Six guides to read before you choose.",
+      "items": [
+        {
+          "title": "Which pages does your website need?",
+          "text": "Most small businesses need fewer pages than they think. Here is what each core page does and what you can skip.",
+          "url": "/website-pages/"
+        },
+        {
+          "title": "What does a small-business website cost?",
+          "text": "What pushes the price up, the yearly costs people forget, and the two prices on our enquiry form.",
+          "url": "/website-cost/"
+        },
+        {
+          "title": "Own your domain name",
+          "text": "Your domain is your address online. Make sure it is registered to you, not to whoever built your site.",
+          "url": "/own-your-domain/"
+        },
+        {
+          "title": "Website builder or custom site?",
+          "text": "An honest look at website builders and custom sites, and the questions that decide which suits you.",
+          "url": "/builder-or-custom/"
+        },
+        {
+          "title": "What to have ready before a website build",
+          "text": "A short checklist of the words, photos, logins, and decisions that keep a website project moving.",
+          "url": "/before-your-build/"
+        },
+        {
+          "title": "Static site or CMS: which is safer?",
+          "text": "Why a site with no database and no login page leaves attackers little to work with, and when a CMS still makes sense.",
+          "url": "/static-or-cms/"
+        }
+      ]
+    },
+    "intro-website-pages": {
+      "label": "Guide",
+      "title": "Which pages does your website need?",
+      "intro": "Fewer than you might think. A small site with clear pages beats a large one nobody finishes reading.",
+      "action": {
+        "label": "Talk it through with us",
+        "url": "/contact/"
+      }
+    },
+    "website-pages": {
+      "title": "The pages that earn their place.",
+      "intro": "The handful of pages most small businesses need, what each one is for, and what you can leave out.",
+      "items": [
+        {
+          "title": "Start with what visitors came to do",
+          "text": "Before you list pages, write down the one thing you want a visitor to do: call, book, ask for a quote, or visit. Every page should help them get there. A page that does not help is a page to cut."
+        },
+        {
+          "title": "Home",
+          "text": "Say what you do, who you do it for, and where, in the first screen. Then point to the next step. Your home page is a signpost, not a brochure."
+        },
+        {
+          "title": "Services or what you sell",
+          "text": "One page that lists what you offer in plain words. If one service is complicated or brings in most of your work, give it its own page so you can explain it properly."
+        },
+        {
+          "title": "About",
+          "text": "People buy from people. Say who runs the business, how you work, and why a customer can trust you. Use real names and real photos where you can."
+        },
+        {
+          "title": "Contact",
+          "text": "Make it easy: a short form, your email or phone number, your service area, and your hours if you keep them. Say how quickly you usually reply."
+        },
+        {
+          "title": "Useful extras, only when you have the content",
+          "text": "A questions page, a pricing page, or a gallery of past work can do a lot of selling for you. Add them only when you have real answers, real prices, and real photos. An empty \"coming soon\" page does more harm than no page."
+        },
+        {
+          "title": "When one page is enough",
+          "text": "If you are testing a new offer or running a short campaign, a single landing page with one clear purpose can be all you need. You can grow it into a full site later."
+        }
+      ],
+      "notice": "General guidance for small businesses. Your own site may need more or fewer pages."
+    },
+    "cta-website-pages": {
+      "label": "Next step",
+      "title": "Not sure which pages you need?",
+      "intro": "Tell us what your business does and who you want to reach. We will help you plan the pages before any design starts.",
+      "action": {
+        "label": "Talk it through with us",
+        "url": "/contact/"
+      }
+    },
+    "intro-website-cost": {
+      "label": "Guide",
+      "title": "What does a small-business website cost?",
+      "intro": "It depends on what the site has to do. Here is what moves the price, and what keeps costing money after launch.",
+      "action": {
+        "label": "Talk it through with us",
+        "url": "/contact/"
+      }
+    },
+    "website-cost": {
+      "title": "What moves the price.",
+      "intro": "What drives the price of a small-business website, the ongoing costs people forget, and what 258 Web Co. charges.",
+      "items": [
+        {
+          "title": "The number of pages, and who writes them",
+          "text": "More pages mean more design, more building, and more checking. Writing the words is often the slowest part. If you supply a first draft, the project moves faster."
+        },
+        {
+          "title": "Features beyond pages",
+          "text": "Online booking, a shop, member logins, or a connection to another system all add work and often a monthly fee to another company. Ask whether you need each one now or later."
+        },
+        {
+          "title": "Design from scratch or from a starting point",
+          "text": "A fully custom visual identity takes longer than a site built from a well-tested set of layouts in your colors and fonts. Both can look professional."
+        },
+        {
+          "title": "Costs that keep coming after launch",
+          "text": "Budget for a yearly domain renewal, hosting, any email service, and someone to make updates and keep things working. A cheap build can become expensive if these are not planned."
+        },
+        {
+          "title": "$450 website + $50/month care plan",
+          "text": "These are the two prices on our enquiry form: the website on its own, or the website with a monthly care plan. Every project is scoped in writing before work starts, so you know what is included before you agree to anything. The Services page explains what hosting and care plans cover."
+        },
+        {
+          "title": "How to compare quotes",
+          "text": "Ask every builder the same questions: How many pages? Who writes the words? Who owns the domain and the site files? What does it cost each year after launch? What happens if we stop working together?"
+        }
+      ],
+      "notice": "Prices in USD. Every project is scoped in writing before work starts."
+    },
+    "cta-website-cost": {
+      "label": "Next step",
+      "title": "Want a straight answer for your project?",
+      "intro": "Tell us what you need and roughly what you want to spend. We will tell you what fits.",
+      "action": {
+        "label": "Talk it through with us",
+        "url": "/contact/"
+      }
+    },
+    "intro-own-your-domain": {
+      "label": "Guide",
+      "title": "Own your domain name",
+      "intro": "Your domain name is your address online. It should belong to your business, not to whoever built your website.",
+      "action": {
+        "label": "Talk it through with us",
+        "url": "/contact/"
+      }
+    },
+    "own-your-domain": {
+      "title": "Keep your address in your hands.",
+      "intro": "Why your business should hold its own domain name, how to check who holds it now, and how to keep it safe.",
+      "items": [
+        {
+          "title": "Why it matters",
+          "text": "Your domain is on your business cards, your van, and your email address. If someone else controls it, they control where your customers end up and whether your email keeps working."
+        },
+        {
+          "title": "Register it in your own account",
+          "text": "Buy the domain from a registrar in an account you control, with your business email as the contact. If a designer or agency offers to register it for you, ask for it to be in your name and your account."
+        },
+        {
+          "title": "Check who holds it now",
+          "text": "Log in to the account where you think the domain lives. If you cannot find it, look for old renewal emails or invoices. A lookup service can tell you which registrar holds it, even when the owner details are private."
+        },
+        {
+          "title": "Keep it from lapsing",
+          "text": "Turn on automatic renewal and keep the payment card up to date. Make sure the contact email is one you still read. A lapsed domain can take your website and email down with it."
+        },
+        {
+          "title": "Lock the account",
+          "text": "Use a strong password and two-step sign-in on the registrar account. Keep the login somewhere safe that a business partner could find if you are away."
+        },
+        {
+          "title": "Giving access without giving it away",
+          "text": "Your web developer usually needs to change a few settings, called DNS records, to point the domain at your new site. Many registrars let you add a person with limited access, or you can make the changes together."
+        }
+      ],
+      "notice": "General guidance, not legal advice. Registrars differ, so check your own registrar’s help pages."
+    },
+    "cta-own-your-domain": {
+      "label": "Next step",
+      "title": "Not sure who holds your domain?",
+      "intro": "Send us the address when you get in touch and we can work through it with you.",
+      "action": {
+        "label": "Talk it through with us",
+        "url": "/contact/"
+      }
+    },
+    "intro-builder-or-custom": {
+      "label": "Guide",
+      "title": "Website builder or custom site?",
+      "intro": "Both can work. The right choice depends on who will update the site, how often, and what you need it to do.",
+      "action": {
+        "label": "Talk it through with us",
+        "url": "/contact/"
+      }
+    },
+    "builder-or-custom": {
+      "title": "The trade-offs, side by side.",
+      "intro": "An honest comparison of website builders and custom-built sites for small businesses, and how to choose.",
+      "items": [
+        {
+          "title": "What a website builder does well",
+          "text": "You can start the same day, pick a template, and edit pages yourself in a browser. If you are comfortable doing it yourself and need to change things often, a builder can be a sensible choice."
+        },
+        {
+          "title": "Where builders cost you",
+          "text": "You pay a subscription for as long as the site exists. Your pages usually cannot leave the platform, so moving later means rebuilding. Templates and add-ons can load a lot of extra code that slows pages on phones."
+        },
+        {
+          "title": "What a custom site does well",
+          "text": "A custom site is built around your business, not a template. It can be small and fast, with only the code it needs. At 258 Web Co. you receive the site source and a short handover guide at launch."
+        },
+        {
+          "title": "Where custom sites cost you",
+          "text": "There is a larger cost up front, and changes need a little planning. Our sites have no content editor by default. If you want to edit the site yourself, we agree on an editing workflow before the build starts."
+        },
+        {
+          "title": "Questions that decide it",
+          "text": "Who will update the site, and how often? Do you need a large online shop, or a clear site that brings in enquiries? How much does speed on a phone matter to your customers? What will the site cost over three years, not just the first month?"
+        }
+      ],
+      "notice": "General guidance. Builder features and prices change, so check current details before you choose."
+    },
+    "cta-builder-or-custom": {
+      "label": "Next step",
+      "title": "Still weighing it up?",
+      "intro": "Tell us how you plan to run the site. If a builder suits you better, we will say so.",
+      "action": {
+        "label": "Talk it through with us",
+        "url": "/contact/"
+      }
+    },
+    "intro-before-your-build": {
+      "label": "Guide",
+      "title": "What to have ready before a website build",
+      "intro": "Most website projects slow down waiting for content, not code. Gather these first and the build moves faster.",
+      "action": {
+        "label": "Talk it through with us",
+        "url": "/contact/"
+      }
+    },
+    "before-your-build": {
+      "title": "Your pre-build checklist.",
+      "intro": "A simple checklist of the content, files, and decisions to gather before a small-business website project starts.",
+      "items": [
+        {
+          "title": "Your goal and your visitor",
+          "text": "Write one or two sentences: who the site is for, and the one thing you want them to do. This shapes every page."
+        },
+        {
+          "title": "A first draft of your words",
+          "text": "It does not need to be polished. List your services, what makes you different, your service area, and the questions customers ask you most. Rough notes are easier to shape than a blank page."
+        },
+        {
+          "title": "Photos you have the right to use",
+          "text": "Your own photos of your work, team, and premises are worth more than stock images. Make sure you own them or have permission to use them online."
+        },
+        {
+          "title": "Logo and brand files",
+          "text": "Find the original logo files, ideally a vector or high-resolution version, and any colors or fonts you already use."
+        },
+        {
+          "title": "Logins and access",
+          "text": "Know where your domain is registered and how to log in. If you have an existing site, find its hosting login too, so nothing is lost when the new site goes live."
+        },
+        {
+          "title": "Business details and real proof",
+          "text": "Confirm your contact details, opening hours, and service area. Gather any reviews or testimonials only with the customer’s permission to publish them."
+        },
+        {
+          "title": "Who signs off",
+          "text": "Decide who approves the design and the words. One clear decision-maker keeps a project on schedule."
+        }
+      ],
+      "notice": "You do not need everything on this list to get in touch. We start with a short brief and find any gaps together."
+    },
+    "cta-before-your-build": {
+      "label": "Next step",
+      "title": "Ready to start, or nearly ready?",
+      "intro": "Tell us what you have so far. We will help you fill the gaps before design begins.",
+      "action": {
+        "label": "Talk it through with us",
+        "url": "/contact/"
+      }
+    },
+    "intro-static-or-cms": {
+      "label": "Guide",
+      "title": "Static site or CMS: which is safer?",
+      "intro": "A website with no database and no login page leaves attackers very little to work with. Here is how the two approaches differ, and why a static site is a safe, simple place to start.",
+      "action": {
+        "label": "Talk it through with us",
+        "url": "/contact/"
+      }
+    },
+    "static-or-cms": {
+      "title": "Fewer moving parts, fewer ways in.",
+      "intro": "How static sites and database-driven CMS websites differ in security, speed, and upkeep, and when each one suits a small business.",
+      "items": [
+        {
+          "title": "What a CMS with a database is",
+          "text": "Many websites run on a content management system, or CMS. On every visit, the server runs code, reads your pages from a database, and builds the page on the spot. There is a login page so you can edit in a browser, and usually plugins that add features."
+        },
+        {
+          "title": "What a static site is",
+          "text": "A static site is built ahead of time into plain HTML files. When someone visits, the server simply sends a finished file. There is no database to read and no code running on the server for each visit."
+        },
+        {
+          "title": "Why a CMS needs constant care",
+          "text": "Every part that runs on the server needs security updates: the CMS, its plugins, its theme, and the database. Fall behind on a few, and a known weakness can let someone in. Login pages also attract automated password guessing around the clock."
+        },
+        {
+          "title": "Why a static site has less to attack",
+          "text": "No database means nothing to inject into. No login page on the site means no password to guess there. No plugins running on the server means no plugin updates to fall behind on. A static site removes the most common ways websites get broken into."
+        },
+        {
+          "title": "Faster and simpler, too",
+          "text": "Sending a finished file is quick. Without database lookups and heavy plugins, pages load fast on phones, and there is less to go wrong when traffic picks up."
+        },
+        {
+          "title": "How you update a static site",
+          "text": "Changes are made to the site files, then the site is rebuilt and published. Our sites have no content editor by default. If you want to edit the site yourself, we agree on an editing workflow before the build starts. Our hosting and care plans include an agreed update allowance."
+        },
+        {
+          "title": "When a CMS is the right call",
+          "text": "If several people publish new posts every day, or you run a large online shop, a CMS may be worth the upkeep. Choose it with your eyes open, and budget for keeping it updated."
+        },
+        {
+          "title": "Start small and start safe",
+          "text": "You do not need a complicated system to look professional online. A small static site can go live quickly, stay simple to run, and grow page by page as your business does."
+        }
+      ],
+      "notice": "No website can promise it will never be attacked. Your hosting, domain, and email accounts still need strong passwords and two-step sign-in."
+    },
+    "cta-static-or-cms": {
+      "label": "Next step",
+      "title": "Ready for a website with less to worry about?",
+      "intro": "Tell us about your business. We will help you start with a fast, simple static site.",
+      "action": {
+        "label": "Talk it through with us",
+        "url": "/contact/"
+      }
     }
   }
 }

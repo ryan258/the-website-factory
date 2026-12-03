@@ -27,6 +27,8 @@ navigation:
     url: "/work/"
   - label: "Pricing"
     url: "/pricing/"
+  - label: "Guides"
+    url: "/guides/"
   - label: "Contact"
     url: "/contact/"
 cta:
