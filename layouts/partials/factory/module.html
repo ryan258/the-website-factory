@@ -25,7 +25,7 @@
 {{ else if or (and (eq $m "pricing") (eq $v "table")) (and (eq $m "resources") (eq $v "directory")) (and (eq $m "testimonials") (eq $v "list")) }}
 {{ partial "factory/alternatives.html" . }}
 {{ else if eq $m "about" }}
-<div class="fm-about"><p class="fm-body">{{ $d.body }}</p><aside><span aria-hidden="true">↗</span><p>{{ $d.aside }}</p></aside></div>
+<div class="fm-about{{ with $d.image }} fm-about--media{{ end }}">{{ if $d.image }}<div class="fm-about-copy"><p class="fm-body">{{ $d.body }}</p>{{ with $d.aside }}<aside><span aria-hidden="true">↗</span><p>{{ . }}</p></aside>{{ end }}</div>{{ $img := resources.Get $d.image }}{{ if not $img }}{{ errorf "Missing about image: %s" $d.image }}{{ else }}{{ $small := $img.Resize "560x webp q80" }}{{ $large := $img.Resize "1120x webp q80" }}<figure class="fm-about-figure"><img src="{{ $small.RelPermalink }}" srcset="{{ $small.RelPermalink }} 560w, {{ $large.RelPermalink }} 1120w" sizes="(min-width: 900px) 42vw, 100vw" width="{{ $small.Width }}" height="{{ $small.Height }}" alt="{{ $d.imageAlt }}" loading="lazy" decoding="async"></figure>{{ end }}{{ else }}<p class="fm-body">{{ $d.body }}</p><aside><span aria-hidden="true">↗</span><p>{{ $d.aside }}</p></aside>{{ end }}</div>
 {{ else if eq $m "faq" }}
 <div class="fm-faq{{ if eq $v "columns" }} fm-faq-columns{{ end }}">{{ range $d.items }}{{ if eq $v "accordion" }}<details><summary>{{ .title }}</summary><p>{{ .text }}</p></details>{{ else }}<article><h3>{{ .title }}</h3><p>{{ .text }}</p></article>{{ end }}{{ end }}</div>
 {{ else if and (eq $m "comparison") (eq $v "table") }}

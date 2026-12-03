@@ -9,8 +9,16 @@
   aspect-ratio: 1.12;
   background: v.$mist;
   color: v.$ink;
-  background-image: radial-gradient(v.$art-soft .8px, transparent .8px);
-  background-size: 16px 16px;
+  background-image:
+    radial-gradient(v.$art-soft .8px, transparent .8px),
+    url('../images/studio/paper-grain.webp');
+  background-image:
+    radial-gradient(v.$art-soft .8px, transparent .8px),
+    image-set(
+      url('../images/studio/paper-grain.webp') type('image/webp') 1x,
+      url('../images/studio/paper-grain-2x.webp') type('image/webp') 2x
+    );
+  background-size: 16px 16px, 128px 128px;
   border: 1px solid v.$line;
   overflow: hidden;
   min-width: 0;
@@ -138,6 +146,42 @@
   transform: rotate(8deg);
 }
 
+.factory__sticker {
+  position: absolute;
+  left: 6%;
+  bottom: 14%;
+  padding: 4px 8px;
+  background: v.$paper;
+  color: v.$ink;
+  border: 1px solid v.$ink;
+  box-shadow: 3px 3px 0 v.$ink;
+  font-size: .48rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  transform: rotate(-3deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .browser-card,
+  .factory__stamp,
+  .factory__sticker {
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+
+  .factory:hover .browser-card {
+    transform: rotate(-4deg) translateY(-3px);
+    box-shadow: 10px 20px 0 color.change(v.$ink, $alpha: .09);
+  }
+
+  .factory:hover .factory__stamp {
+    transform: rotate(11deg) scale(1.03);
+  }
+
+  .factory:hover .factory__sticker {
+    transform: rotate(-1deg) translateY(-2px);
+  }
+}
+
 .factory__stamp > span {
   font-size: 2.5rem;
   line-height: 1;
@@ -166,7 +210,13 @@
 
 // Closing call to action: an ink band, so its text and focus ring are set against ink.
 .cta {
-  background: v.$ink;
+  background-color: v.$ink;
+  background-image: url('../images/studio/paper-grain.webp');
+  background-image: image-set(
+    url('../images/studio/paper-grain.webp') type('image/webp') 1x,
+    url('../images/studio/paper-grain-2x.webp') type('image/webp') 2x
+  );
+  background-size: 128px 128px;
   color: v.$paper;
   padding-block: var(--s7);
 }

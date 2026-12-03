@@ -223,6 +223,25 @@
   line-height: 1.4;
 }
 
+.fm-about-copy {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+
+.fm-about-figure {
+  margin: 0;
+  border: 1px solid var(--line);
+  background: var(--mist);
+  overflow: hidden;
+}
+
+.fm-about-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .fm--about.fm--editorial .fm-about {
   grid-template-columns: 1fr;
 }
