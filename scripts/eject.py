@@ -96,8 +96,9 @@ HUGO_PARAMS_FORMENABLED=true HUGO_PARAMS_NOINDEX=false hugo --minify --baseURL h
 npx wrangler pages deploy public --project-name <project-name>
 ```
 
-The form stores each enquiry in KV for 90 days and sends no email. To be told about new ones, add a
-chat or automation webhook: `npx wrangler pages secret put NOTIFICATION_WEBHOOK --project-name <project-name>`.
+The form stores each enquiry in KV for 90 days. To get each one by email, set `CF_EMAIL_TOKEN`,
+`CF_ACCOUNT_ID`, `EMAIL_FROM` and `EMAIL_TO` with `npx wrangler pages secret put <NAME> --project-name <project-name>`
+(all four, or email stays off). Or add a chat webhook as `NOTIFICATION_WEBHOOK` the same way.
 Also set `RATE_LIMIT_SALT` the same way. Update the privacy page to match what the form stores.
 
 Send yourself a real test enquiry, then read it back:

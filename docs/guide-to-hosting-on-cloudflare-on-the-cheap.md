@@ -178,10 +178,11 @@ Replying *as* `hello@` needs a paid sender (Part 4).
 
 ### 6. The contact form
 
-- The form stores each enquiry in the client's KV for 90 days. It sends no email.
-- **Alerts:** add a webhook secret so the client hears about enquiries:
-  `npx wrangler pages secret put NOTIFICATION_WEBHOOK --project-name <slug>`. Also set
-  `RATE_LIMIT_SALT`. Without a webhook, nobody is told: the client would have to check KV.
+- The form stores each enquiry in the client's KV for 90 days.
+- **Alerts:** email each enquiry to the client's inbox with the four email settings
+  ([cloudflare-setup.md step 5b](cloudflare-setup.md#step-5b--email-each-enquiry-to-your-inbox)),
+  or add a webhook secret: `npx wrangler pages secret put NOTIFICATION_WEBHOOK --project-name <slug>`.
+  Also set `RATE_LIMIT_SALT`. With neither, nobody is told: the client would have to check KV.
 - **Privacy page:** it must name the real business and match what the form stores and for how long.
   Update it before go-live.
 - **Test it for real:** send one enquiry through the live domain, then
@@ -269,8 +270,8 @@ API tokens, confirm the client can deploy or has a care plan, then reduce our me
 2. **Sending mail from the domain.** Cloudflare Email Sending needs the Workers Paid plan (3,000 messages a month included; it was
    a public beta at last check). Sending only to a *verified destination address* is free on every
    plan, so a contact-form alert email to the client's own inbox could be free, via Cloudflare's REST API
-   from the form function. The current function cannot do this: the existing runbook says Pages cannot
-   bind `send_email`, and nothing calls the REST API. Worth a spike if clients dislike webhooks.
+   from the form function. Done 2026-12-03: the function calls that REST API when the four email
+   settings are set (cloudflare-setup.md step 5b). Confirm the plan's sending limits per account.
 3. **Menu names in the existing runbook.** [cloudflare-setup.md](cloudflare-setup.md)
    step 5 was updated to note Cloudflare's current location under **Compute → Email Service → Email Routing**
    (with the older DNS → Records path noted). Re-confirm against the live dashboard during onboarding.

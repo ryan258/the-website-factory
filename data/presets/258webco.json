@@ -365,11 +365,11 @@
         },
         {
           "title": "Where it is stored",
-          "text": "Your enquiry is stored with our hosting provider, Cloudflare. We may also send a copy to a private notification service so we see new messages quickly."
+          "text": "Your enquiry is stored with our hosting provider, Cloudflare. We may also have Cloudflare email a copy to our own inbox, or send one to a private notification service, so we see new messages quickly."
         },
         {
           "title": "How long we keep it",
-          "text": "Stored enquiries are deleted automatically after 90 days. If we start working together, we keep the project emails we need to do that work."
+          "text": "Stored enquiries are deleted automatically after 90 days. A copy emailed to our inbox stays there until we delete it. If we start working together, we keep the project emails we need to do that work."
         },
         {
           "title": "Spam protection",
@@ -380,7 +380,7 @@
           "text": "You can ask us to show you or delete the information you sent. Send a message through the contact form and say what you would like us to do."
         }
       ],
-      "notice": "Last updated 23 September 2026. We will update this page if anything here changes."
+      "notice": "Last updated 3 December 2026. We will update this page if anything here changes."
     }
   }
 }

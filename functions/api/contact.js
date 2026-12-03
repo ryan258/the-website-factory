@@ -5,6 +5,7 @@ const LIMITS = {name: 120, email: 254, company: 160, 'project-type': 80, budget:
 const OPTIONAL = new Set(['company']);
 const ALLOWED_FIELDS = new Set(['name', 'email', 'company', 'project-type', 'budget', 'message', 'website']);
 const MAX_BODY_BYTES = 65536;
+const MAIL_SETTINGS = ['CF_ACCOUNT_ID', 'CF_EMAIL_TOKEN', 'EMAIL_FROM', 'EMAIL_TO'];
 const SECURITY = {'content-security-policy': "default-src 'self'; script-src 'none'; style-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'", 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'x-robots-tag': 'noindex, nofollow'};
 const CODES = {400: 'INVALID_SUBMISSION', 403: 'WRONG_ORIGIN', 405: 'METHOD_NOT_ALLOWED', 413: 'PAYLOAD_TOO_LARGE', 415: 'UNSUPPORTED_CONTENT_TYPE', 429: 'RATE_LIMITED', 502: 'DELIVERY_UNCONFIRMED', 503: 'INTAKE_DISABLED'};
 const reply = (status, body) => new Response(JSON.stringify(body), {status, headers: {...SECURITY, 'content-type': 'application/json', 'cache-control': 'no-store'}});
@@ -71,7 +72,11 @@ export async function onRequestPost({request, env, waitUntil}) {
   // Intake is an explicit per-deployment decision. Inherited bindings alone never open
   // this endpoint: ENQUIRY_ENABLED must be set to "true" for the deployment that owns them.
   const open = String(env.ENQUIRY_ENABLED || '').trim().toLowerCase() === 'true';
-  if (!open || (!env.ENQUIRY && !env.NOTIFICATION_WEBHOOK)) return done(503, {error: 'This site is not configured to accept enquiries.'});
+  // Email goes out through Cloudflare Email Sending only when all four settings exist;
+  // a half-filled set is treated as no email at all.
+  const mail = MAIL_SETTINGS.every(name => String(env[name] || '').trim());
+  if (!mail && MAIL_SETTINGS.some(name => env[name])) console.warn(`Enquiry email is off: set all of ${MAIL_SETTINGS.join(', ')}.`);
+  if (!open || (!env.ENQUIRY && !env.NOTIFICATION_WEBHOOK && !mail)) return done(503, {error: 'This site is not configured to accept enquiries.'});
   // Browsers send Origin with a form POST. One from another website is not our form.
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) return done(403, {error: 'Enquiries must be sent from this website.'});
@@ -139,22 +144,42 @@ export async function onRequestPost({request, env, waitUntil}) {
       return done(502, {error: 'Your enquiry could not be stored, so it has not been received. Please try again.'});
     }
   }
-  // Webhook notification: best effort once a copy is stored, and the only delivery path
-  // when no store is bound. Pages Functions cannot bind send_email, so there is no email path.
-  if (env.NOTIFICATION_WEBHOOK) {
+  // Notifications (webhook, email): best effort once a copy is stored. With no store, at
+  // least one of them must confirm delivery, or the visitor is told it was not received.
+  const notifiers = [];
+  if (env.NOTIFICATION_WEBHOOK) notifiers.push(async () => {
+    const response = await fetch(env.NOTIFICATION_WEBHOOK, {
+      method: 'POST', signal: AbortSignal.timeout(10000),
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({text: chatSafe(`New website enquiry from ${enquiry.name} (${enquiry.email}):\n${enquiry.message}`), enquiry}),
+    });
+    return !!response?.ok;
+  });
+  // Same send as ryanleej.com's form (Jarvis-Vault method site-email-cloudflare-zoho).
+  if (mail) notifiers.push(async () => {
+    const line = text => String(text).replace(/[\r\n]+/g, ' ');
+    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/email/sending/send`, {
+      method: 'POST', signal: AbortSignal.timeout(10000),
+      headers: {authorization: `Bearer ${env.CF_EMAIL_TOKEN}`, 'content-type': 'application/json'},
+      body: JSON.stringify({
+        from: env.EMAIL_FROM, to: env.EMAIL_TO, reply_to: enquiry.email,
+        subject: line(`Website enquiry: ${enquiry['project-type']} from ${enquiry.name}`).slice(0, 200),
+        text: [`Name: ${enquiry.name}`, `Email: ${enquiry.email}`, enquiry.company ? `Company: ${enquiry.company}` : null,
+          `Project type: ${enquiry['project-type']}`, `Budget: ${enquiry.budget}`, `Received: ${enquiry.received}`,
+          '', enquiry.message].filter(part => part !== null).join('\n'),
+      }),
+    });
+    return response.ok && (await response.json().catch(() => null))?.success === true;
+  });
+  if (notifiers.length) {
     const notify = async () => {
-      try {
-        const response = await fetch(env.NOTIFICATION_WEBHOOK, {
-          method: 'POST', signal: AbortSignal.timeout(10000),
-          headers: {'content-type': 'application/json'},
-          body: JSON.stringify({text: chatSafe(`New website enquiry from ${enquiry.name} (${enquiry.email}):\n${enquiry.message}`), enquiry}),
-        });
-        return !!response?.ok;
-      } catch { return false; }
+      const results = await Promise.all(notifiers.map(send => send().catch(() => false)));
+      if (results.includes(false)) console.warn('An enquiry notification failed.');
+      return results.includes(true);
     };
     if (stored && typeof waitUntil === 'function') {
       // The durable receipt already exists; notification must not delay acknowledgement.
-      waitUntil(notify().then(ok => { if (!ok) console.warn('Enquiry notification failed after durable storage.'); }));
+      waitUntil(notify());
     } else if (!await notify() && !stored) {
       return done(502, {error: 'Delivery could not be confirmed.'});
     }

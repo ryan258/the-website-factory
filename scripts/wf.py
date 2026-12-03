@@ -125,6 +125,7 @@ COMMANDS = {
     'preview-plan': 'PLAN_JSON NEW_FOLDER: build and serve a saved plan (no API call)',
     'eject': 'NEW_FOLDER: plain Hugo copy with no factory attached',
     'care': 'care-plan check of live sites in care-sites.txt (GET only)',
+    'upgrade': 'CLIENT_FOLDER [--write]: send committed factory fixes to a client copy (dry run first)',
 }
 
 def summary(status, shown=8):
@@ -151,6 +152,10 @@ def main(argv=None):
             return call('build.py', '--serve', *rest)
         if args.command == 'eject':
             return call('eject.py', *rest)
+        if args.command == 'upgrade':
+            if not (ROOT / 'scripts/upgrade.py').is_file():
+                raise ValueError('run ./wf upgrade from the factory, not from a client copy')
+            return call('upgrade.py', *rest)
         if args.command == 'care':
             return call('care.py', *rest)
         if args.command == 'handover':

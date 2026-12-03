@@ -172,7 +172,33 @@ replacing it with Cloudflare Email Routing. Do these in order.
 
 Email Routing forwards all incoming mail sent to `ryan@258webco.com` (and the catch-all) directly to your Gmail.
 
-*(Note: this is mail sent to your domain. The contact form does not use it. Cloudflare Pages cannot send email, so the contact form has no email path. Enquiries are stored in the `ENQUIRY` KV namespace for 90 days (`expirationTtl: 7776000`). For real-time alerts, add a `NOTIFICATION_WEBHOOK` secret (see step 4).)*
+*(Note: this is mail sent to your domain. The contact form does not use it. Enquiries are stored in the `ENQUIRY` KV namespace for 90 days (`expirationTtl: 7776000`). To get each one by email, follow step 5b.)*
+
+## Step 5b — Email each enquiry to your inbox
+
+Optional, and proven on ryanleej.com (2026-12-01). The function sends through Cloudflare Email
+Sending's REST API, from a `forms.` subdomain so form mail cannot hurt the domain's own inbox.
+The full method, with DNS records, is in the Jarvis-Vault note `Methods/site-email-cloudflare-zoho.md`.
+
+1. In the dashboard, **Email Service → Email Sending**: add the sending subdomain
+   (`forms.258webco.com`) and accept the records Cloudflare creates. Do not touch the main domain's MX.
+2. Verify the inbox that should receive enquiries as a destination address.
+3. Make an API token: **Start from scratch → Account policy**, only **Email Sending: Edit**,
+   no expiry. A real token is about 53 characters; a short value is a placeholder and the
+   email silently stops (that is what broke ryanleej.com's form at first).
+4. Set the four settings on the Pages project. All four, or email stays off:
+   ```sh
+   npx wrangler pages secret put CF_EMAIL_TOKEN --project-name 258webco
+   npx wrangler pages secret put CF_ACCOUNT_ID --project-name 258webco
+   npx wrangler pages secret put EMAIL_FROM --project-name 258webco    # website@forms.258webco.com
+   npx wrangler pages secret put EMAIL_TO --project-name 258webco      # your verified inbox
+   ```
+5. Redeploy, send a test enquiry, and confirm the email arrives with **Reply** going to the visitor.
+
+The email is best-effort once the KV copy is stored: if it fails, the visitor is still told the
+enquiry arrived, and it is in KV. Without KV, the email (or webhook) must succeed or the visitor sees
+an error. Check the account's Email Sending limits: at last check, sending to a verified address was free
+and other sending needed the Workers Paid plan.
 
 ### Security & Privacy Protections
 
@@ -182,7 +208,7 @@ Email Routing forwards all incoming mail sent to `ryan@258webco.com` (and the ca
 - **No-JavaScript Errors:** visitors without JavaScript get a small HTML error page with a link back to the form, not raw JSON.
 - **Data Retention TTL:** Enquiries are stored with a 90-day expiration TTL in KV to avoid hoarding personal information indefinitely.
 - **Privacy Notice:** `/privacy/` tells visitors what the form stores, for how long, and how to ask for deletion. Keep it in step with any change to the form or these settings.
-- **Webhook Delivery:** Setting the `NOTIFICATION_WEBHOOK` secret enables immediate POST notification forwarding for new submissions. A webhook that answers with an error status or takes more than 10 seconds counts as a failed delivery. Without a webhook, nobody is alerted: someone must check the KV store on a schedule.
+- **Alerts:** the four email settings (step 5b) email each enquiry to the owner, with the visitor as Reply-To; a `NOTIFICATION_WEBHOOK` secret posts it to a chat or automation service. Either one that answers with an error or takes more than 10 seconds counts as a failed delivery. With neither, nobody is alerted: someone must check the KV store on a schedule.
 - **Internal Artifact & Dotfile Protection:** `functions/_middleware.js` intercepts and returns HTTP 404 for `/.factory-build.json` and hidden dotfiles (the public `/.well-known/` folder stays reachable), backed by `static/_headers` with `X-Robots-Tag: noindex, nofollow, noarchive` and `Cache-Control: no-store`.
 - **Functions only where needed:** `static/_routes.json` runs Functions only for `/api/*` and top-level dotfiles (not `/.well-known/`). Pages, styles, images and fonts are served without a Function call, so they cost no Functions quota and a busy day cannot use up the free daily allowance. The preview workflow's smoke check proves the dotfiles still answer 404 after each preview upload; the production workflow checks the same after release. If you add a Function at a new path, add that path to `include`.
 
@@ -343,7 +369,7 @@ adding a domain or changing how you get notified.
 | `Configuration file for Pages projects does not support "send_email"` | Pages configuration does not support `send_email` in `wrangler.toml` (Workers-only) | Remove any `[[send_email]]` block; enquiries are stored in KV |
 | Every live form submission fails with 503 | The form was built on, but `ENQUIRY_ENABLED` was `"false"` at deploy time | Deploy with the workflow's **Accept enquiries** ticked, or see step 4 |
 | Form says "could not confirm delivery" | The endpoint refused the message | Run `sh scripts/check_contact.sh` to find out which check failed |
-| Form works but no email received | The form never sends email; submissions are stored in KV | Query KV keys directly using step 8, or add a `NOTIFICATION_WEBHOOK` secret |
+| Form works but no email received | Email is off unless all four email settings are set, or the token is a placeholder | Check step 5b; the function logs "Enquiry email is off" or "An enquiry notification failed". The enquiry is still in KV (step 8) |
 | `Authentication error` from wrangler | Login expired | `npx wrangler login` again |
 
 ---

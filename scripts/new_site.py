@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import subprocess
 from factory import apply_fonts, apply_palette, apply_preset, validate
 from scaffold_core import copy_sources
 
@@ -17,7 +18,7 @@ FILES = ('hugo.toml', '.hugo-version', '.sass-version', '.gitignore', 'README.md
 MASTER_ONLY_TESTS = ('test_factory.py', 'test_starter.py', 'test_from_plan.py', 'test_schemas.py', 'test_claims.py',
                      'test_ai.py', 'test_mcp.py', 'test_evals.py', 'test_handover.py', 'test_library.py', 'test_enquiries.py',
                      'test_links.py', 'test_doctor.py', 'test_setup.py', 'test_smoke.py', 'test_care.py', 'test_plan_fidelity.py', 'test_scaffold_core.py',
-                     'test_review_fixes.py', 'test_three_layouts.py', 'test_component_expansion.py', 'check_planner_fidelity.cjs',
+                     'test_review_fixes.py', 'test_three_layouts.py', 'test_component_expansion.py', 'test_upgrade.py', 'check_planner_fidelity.cjs',
                      'check_workshop.cjs', 'check_components.cjs', 'check_workflow.cjs', 'verify.py', 'verify_review.py')
 CLIENT_TEST = ('python3 scripts/factory.py && python3 scripts/check_site.py && python3 scripts/claims.py --strict '
                '&& python3 scripts/contrast.py && node scripts/test_contact_endpoint.mjs')
@@ -32,6 +33,14 @@ def client_package(destination):
             del scripts[name]
     scripts['test'] = CLIENT_TEST
     package.write_text(json.dumps(data, indent=2) + '\n')
+
+def record_factory_commit(destination):
+    """Note which factory commit this copy came from, so ./wf upgrade can tell factory changes from client ones."""
+    head = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], capture_output=True, text=True)
+    receipt = destination / 'scripts/scaffold-origin.json'
+    data = json.loads(receipt.read_text())
+    data['factory_commit'] = head.stdout.strip() if head.returncode == 0 else None
+    receipt.write_text(json.dumps(data, indent=2) + '\n')
 
 def available_presets():
     """Every preset in data/presets, including ones compiled by scripts/from_plan.py."""
@@ -221,6 +230,8 @@ def create(destination, name, preset="agency", palette=None, fonts=None, *, prof
             (destination / 'scripts' / test).unlink(missing_ok=True)
         # Specialist masters are selected only from the central checkout.
         (destination / 'scripts/vertical_site.py').unlink(missing_ok=True)
+        (destination / 'scripts/upgrade.py').unlink(missing_ok=True)  # ./wf upgrade runs from the factory
+        record_factory_commit(destination)
         shutil.rmtree(destination / 'scripts/fixtures', ignore_errors=True)  # recorded planner exports for the master's tests
         client_package(destination)
         shutil.copy2(ROOT / 'docs/starter-guide.md', destination / 'docs/starter-guide.md')

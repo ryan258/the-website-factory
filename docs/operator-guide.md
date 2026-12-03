@@ -161,6 +161,26 @@ enquiry. The production workflow now compares the uploaded release ID after its
 owner-authorized publish step. It still requires the owner-controlled workflow
 dispatch; no deployment occurred during remediation.
 
+## Upgrade a client copy
+
+Factory fixes reach a client only when you send them. Commit the factory change, commit the
+client copy, then from the factory:
+
+```sh
+./wf upgrade ../client           # dry run: what would change
+./wf upgrade ../client --write   # apply it
+```
+
+It sends only factory-owned code (layouts, styles, scripts, functions, schemas, module and
+tone contracts) and only what is committed. Content, presets, `data/site.yaml`, images,
+`hugo.toml`, `package.json` and `wrangler.toml` are never touched. A file the client copy
+changed is left alone and listed under **Hand-merge**, with the `git diff` command that shows
+the factory's change; it stays listed on later runs until it matches the factory. Then, in
+the copy: `./wf check`, review `git diff`, deploy as usual.
+
+Copies made before 2026-12-03 do not record their factory commit. Pass it once with
+`--from COMMIT` (the factory commit from around the day the copy was made).
+
 ## Backup and recover
 
 ```sh

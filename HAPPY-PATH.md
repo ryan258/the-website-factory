@@ -48,8 +48,11 @@ Tested end to end on a throwaway copy (2026-11-30): new → facts → approve �
 8. **Hand over** — `./wf handover`, then `./wf eject ../client-delivery` for the plain Hugo copy.
 9. **Go live** (owner only) — follow the copy's `docs/cloudflare-setup.md`, then add the
    live URL to `care-sites.txt` so `./wf care` watches it.
+10. **Keep it current** — after a factory change is committed, from this folder:
+    `./wf upgrade ../client` (dry run), then `--write`. In the copy: `./wf check`, review, deploy.
+    The client never gets the factory: only the built site is uploaded.
 
 ## Good to know
 
-- The contact form stores enquiries in Cloudflare KV for 90 days. It does not send email: Cloudflare Pages cannot. For alerts, add a `NOTIFICATION_WEBHOOK` secret on the Pages project.
+- The contact form stores enquiries in Cloudflare KV for 90 days. To get each one by email, set the four email settings ([guide step 5b](docs/cloudflare-setup.md#step-5b--email-each-enquiry-to-your-inbox)). A `NOTIFICATION_WEBHOOK` secret sends chat alerts instead or as well.
 - The privacy notice at `/privacy/` describes exactly this. If you change what the form collects or where it goes, update that page too.

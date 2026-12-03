@@ -11,6 +11,7 @@ in [the remediation record](docs/remediation-2026-10-03.md).
 ./wf open         # build and serve the saved source locally
 ./wf backup       # source archive under reports/backups/
 ./wf care         # care-plan check of live sites in care-sites.txt (GET only)
+./wf upgrade ../client   # send committed factory fixes to a client copy (dry run; add --write)
 ```
 
 All helper scripts now require **Python 3.11+** for shared TOML parsing. The optional
@@ -150,6 +151,7 @@ Client copies must start without inherited approvals, historical performance gua
 | Agency process: client's own Cloudflare account, domain, email, handover outline | `docs/guide-to-hosting-on-cloudflare-on-the-cheap.md` |
 | Final delivery: plain Hugo copy with no factory attached | `scripts/eject.py` (`./wf eject`), `scripts/test_eject.py` |
 | Weekly care-plan check of live client sites (GET only) | `scripts/care.py` (`./wf care`), `scripts/test_care.py` |
+| Factory fixes into a client copy, never over the client's own changes | `scripts/upgrade.py` (`./wf upgrade`), `scripts/test_upgrade.py` |
 | Pinned Hugo and Dart Sass installer (`.tools/`) | `scripts/setup.py`, `scripts/test_setup.py` |
 | Moving a client's domain from GoDaddy to Cloudflare | `docs/migrating-domains-from-godaddy-to-cloudflare.md` |
 | Contact form Pages Function endpoint | `functions/api/contact.js` |

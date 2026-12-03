@@ -3,8 +3,9 @@ pages_build_output_dir = "public"
 compatibility_date = "2026-01-01"
 
 # --- Contact form delivery -------------------------------------------------
-# /api/contact needs somewhere to put an enquiry (the KV namespace below, or a
-# NOTIFICATION_WEBHOOK secret) AND an explicit ENQUIRY_ENABLED = "true". Missing
+# /api/contact needs somewhere to put an enquiry (the KV namespace below, a
+# NOTIFICATION_WEBHOOK secret, or the four email settings) AND an explicit
+# ENQUIRY_ENABLED = "true". Missing
 # either, it returns 503 and the site is a preview that cannot receive mail.
 # docs/cloudflare-setup.md walks through filling these in.
 
@@ -13,8 +14,12 @@ compatibility_date = "2026-01-01"
 binding = "ENQUIRY"
 id = "ea6f0db631da4aaeb78c786a4581214c"
 
-# Notifications: Pages Functions cannot bind send_email (only Workers can), so there is
-# no email path. For alerts, add a NOTIFICATION_WEBHOOK secret on the Pages project.
+# Email alerts go through Cloudflare Email Sending's REST API (Pages cannot bind
+# send_email, so the function calls the API instead). Email is on only when all four
+# are set as Pages secrets: CF_EMAIL_TOKEN, CF_ACCOUNT_ID, EMAIL_FROM (an address on the
+# sending subdomain, e.g. website@forms.example.com) and EMAIL_TO (the owner's inbox,
+# verified in Cloudflare). docs/cloudflare-setup.md step 5b.
+# Chat alerts instead or as well: a NOTIFICATION_WEBHOOK secret.
 
 # Intake is deliberate, not a side effect of the bindings above: /api/contact refuses
 # every submission unless the deployment sets ENQUIRY_ENABLED to "true". A copy of this

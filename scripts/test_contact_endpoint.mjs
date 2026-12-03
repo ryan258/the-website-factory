@@ -361,6 +361,76 @@ check('Function JSON, HTML errors and redirects carry their own security headers
   assert.equal((await (await post({})).json()).code, 'INTAKE_DISABLED');
 });
 
+const MAIL = {CF_ACCOUNT_ID: 'acct123', CF_EMAIL_TOKEN: 'token-abc', EMAIL_FROM: 'website@forms.example.com', EMAIL_TO: 'owner@example.com'};
+const sentMail = (calls, ok = true) => async (url, init) => {
+  calls.push({url: String(url), init, body: JSON.parse(init.body)});
+  return Response.json({success: ok}, {status: ok ? 200 : 400});
+};
+
+check('a stored enquiry is emailed to the owner with the visitor as reply-to', async () => {
+  const calls = [];
+  const ENQUIRY = store();
+  const response = await withFetch(sentMail(calls), () => post({...ENABLED, ...MAIL, ENQUIRY}));
+  assert.equal(response.status, 200);
+  assert.equal(ENQUIRY.written.filter(([key]) => key.startsWith('enquiry:')).length, 1);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://api.cloudflare.com/client/v4/accounts/acct123/email/sending/send');
+  assert.equal(calls[0].init.headers.authorization, 'Bearer token-abc');
+  const {from, to, reply_to, subject, text} = calls[0].body;
+  assert.deepEqual([from, to, reply_to], ['website@forms.example.com', 'owner@example.com', 'test@example.com']);
+  assert.match(subject, /Not sure yet/);
+  assert.match(text, /Test Person/);
+  assert.match(text, /Hello/);
+});
+
+check('an email-only deployment is open and confirms delivery', async () => {
+  const calls = [];
+  const response = await withFetch(sentMail(calls), () => post({...ENABLED, ...MAIL}));
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 1);
+});
+
+check('an email-only deployment refuses when Cloudflare does not confirm the send', async () => {
+  const response = await withFetch(sentMail([], false), () => post({...ENABLED, ...MAIL}));
+  assert.equal(response.status, 502);
+  assert.match((await response.json()).error, /Delivery could not be confirmed/);
+});
+
+check('a stored enquiry is still acknowledged when the email fails', async () => {
+  const ENQUIRY = store();
+  const response = await withFetch(sentMail([], false), () => post({...ENABLED, ...MAIL, ENQUIRY}));
+  assert.equal(response.status, 200);
+});
+
+check('half-configured email does not open intake or send', async () => {
+  const calls = [];
+  const {EMAIL_TO, ...partial} = MAIL;
+  const response = await withFetch(sentMail(calls), () => post({...ENABLED, ...partial}));
+  assert.equal(response.status, 503);
+  assert.equal(calls.length, 0);
+  const stored = await withFetch(sentMail(calls), () => post({...ENABLED, ...partial, ENQUIRY: store()}));
+  assert.equal(stored.status, 200);
+  assert.equal(calls.length, 0, 'a store with incomplete email settings stores without sending');
+});
+
+check('the email subject cannot carry a line break', async () => {
+  const calls = [];
+  const body = 'name=A&email=test%40example.com&project-type=Redesign%0D%0ABcc%3A+x%40y.z&budget=B&message=Hi';
+  await withFetch(sentMail(calls), () => post({...ENABLED, ...MAIL}, {body}));
+  assert.equal(calls.length, 1);
+  assert.doesNotMatch(calls[0].body.subject, /[\r\n]/);
+});
+
+check('webhook and email both run, and either one confirms delivery', async () => {
+  const urls = [];
+  const response = await withFetch(async url => {
+    urls.push(String(url));
+    return String(url).includes('webhook') ? new Response('down', {status: 500}) : Response.json({success: true});
+  }, () => post({...ENABLED, ...HOOK, ...MAIL}));
+  assert.equal(response.status, 200);
+  assert.equal(urls.length, 2);
+});
+
 check('stored acknowledgement does not wait for background notification', async () => {
   let release;
   const pending=new Promise(resolve=>{release=resolve;});
