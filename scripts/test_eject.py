@@ -33,6 +33,15 @@ class EjectTests(unittest.TestCase):
         preset = new_site.available_presets()[0]
         with tempfile.TemporaryDirectory() as temporary:
             client = new_site.create(Path(temporary) / 'client', 'Eject Co', preset)
+            self.assertEqual(preset, '258webco', 'this test is meant to cover the branded preset')
+            self.assertNotRegex((client / 'data/site.yaml').read_text(), r'(?m)^brand:', 'a copy never inherits the 258 brand')
+            built = subprocess.run([sys.executable, str(client / 'scripts/build.py')], cwd=client, env=build.environment(),
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            home = (client / 'public/index.html').read_text()
+            self.assertNotIn('/js/edition', home)
+            self.assertNotIn('edition-toggle', home)
+            self.assertFalse([f.name for f in (client / 'public/css').glob('*') if '258webco' in f.name])
             refused = self.eject(client, Path(temporary) / 'out')
             self.assertNotEqual(refused.returncode, 0, 'a new copy still has sample text')
             self.assertIn('To be confirmed', refused.stderr + refused.stdout)
