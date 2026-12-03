@@ -645,7 +645,7 @@ These use the AI tools to work faster. The human still checks every fact.
 
 **65. Agent-run factory**
 - **Need:** You want an AI assistant to do routine work safely.
-- **Build:** The MCP server in `.mcp.json` gives tools like `validate_preset`, `check_claims`, `compile_plan`, and `create_client_site`.
+- **Build:** The MCP server in `.mcp.json` gives tools like `validate_preset`, `check_claims`, `compile_plan`, `create_client_site`, `set_facts`, `build_site`, `check_site`, and `status` (including on a client copy).
 - **Charge:** Your time drops. Your price stays tied to the result.
 - **Watch:** None of the tools commit, deploy, or turn on a form. A person still does those.
 
