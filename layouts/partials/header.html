@@ -5,10 +5,17 @@
 <nav class="header__nav" aria-label="Main navigation">{{ partial "nav.html" . }}</nav>
 <a class="button button--small header__cta" href="{{ partial "url.html" hugo.Data.site.primary_cta.url }}">{{ hugo.Data.site.primary_cta.label }} <span aria-hidden="true">↗</span>
 </a>
+{{ $newsprint := and (eq hugo.Data.site.brand "258webco") (ne .Section "site-kit") }}
+{{ if $newsprint }}
+<button class="edition-toggle" type="button" aria-pressed="false" hidden><span aria-hidden="true">☀ / ☾</span> Night edition</button>
+{{ end }}
 <details class="mobile-menu">
 <summary>Menu <span aria-hidden="true">＋</span>
 </summary>
 <nav aria-label="Mobile navigation">{{ partial "nav.html" . }}</nav>
 </details>
 </div>
+{{ if $newsprint }}
+<p class="container masthead__dateline"><span class="ed-day">Morning Edition</span><span class="ed-night">Late Edition</span> <span class="masthead__sep" aria-hidden="true"></span> {{ hugo.Data.site.location }}</p>
+{{ end }}
 </header>

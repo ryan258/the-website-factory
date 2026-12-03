@@ -248,6 +248,7 @@ def create(destination, name, preset="agency", palette=None, fonts=None, *, prof
             if count != 1:
                 raise ValueError(f'Expected exactly one top-level {key} in data/site.yaml.')
         text = re.sub(r'^short_name:.*\n', '', text, flags=re.M)
+        text = re.sub(r'^# Turns on the 258 Web Co\..*\n|^brand:.*\n', '', text, flags=re.M)  # the 258 brand layer is not a client's
         if short_name:
             text = re.sub(r'^(name:.*\n)', lambda m: m.group(1) + 'short_name: ' + json.dumps(short_name, ensure_ascii=False) + '\n',
                           text, count=1, flags=re.M)

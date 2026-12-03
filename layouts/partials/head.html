@@ -15,6 +15,9 @@
   {{ end }}
 {{ end }}
 {{ if eq .Kind "404" }}{{ $description = "That address does not exist on this site. Use the main pages to find what you need." }}{{ end }}
+{{ $presetSlug := .Params.preset | default hugo.Data.factory.preset }}
+{{/* The 258 Web Co. editions follow site.yaml's brand (client copies drop it), and skip the workshop. */}}
+{{ $newsprint := and (eq hugo.Data.site.brand "258webco") (ne .Section "site-kit") }}
 {{ $social := partial "social-image.html" . }}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -51,6 +54,19 @@
   "heading_tracking" ($font.tracking | default "-.045em")) }}
 {{ $css := resources.Get "scss/main.scss" | css.Sass (dict "transpiler" "dartsass" "targetPath" "css/main.css" "vars" $vars) | minify | fingerprint "sha384" }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{ if $newsprint }}
+  {{ $np := (index hugo.Data.palettes "newsprint").colors }}
+  {{/* A client copy keeps only its own pairing's fonts, so the masthead face is optional. */}}
+  {{ $fraunces := "" }}
+  {{ if fileExists "static/fonts/fraunces-latin-variable.woff2" }}{{ $fraunces = "fonts/fraunces-latin-variable.woff2" | relURL }}{{ end }}
+  {{ $brandVars := merge $np (dict "fraunces_url" $fraunces) }}
+  {{ $brandCSS := resources.Get "scss/brands/258webco.scss" | css.Sass (dict "transpiler" "dartsass" "targetPath" "css/258webco.css" "vars" $brandVars) | minify | fingerprint "sha384" }}
+  <link rel="stylesheet" href="{{ $brandCSS.RelPermalink }}" integrity="{{ $brandCSS.Data.Integrity }}">
+  <meta name="theme-color" data-edition="day" media="(prefers-color-scheme: light)" content="{{ $np.paper }}">
+  <meta name="theme-color" data-edition="night" media="(prefers-color-scheme: dark)" content="{{ $np.dark_paper }}">
+  {{ $editionJS := resources.Get "js/edition.js" | minify | fingerprint "sha384" }}
+  <script src="{{ $editionJS.RelPermalink }}" integrity="{{ $editionJS.Data.Integrity }}"></script>
+{{ end }}
 {{ if eq .Section "site-kit" }}
   {{ $kitCSS := resources.Get "scss/workshop.scss" | css.Sass (dict "transpiler" "dartsass" "targetPath" "css/workshop.css" "vars" $vars) | minify | fingerprint "sha384" }}
   <link rel="stylesheet" href="{{ $kitCSS.RelPermalink }}" integrity="{{ $kitCSS.Data.Integrity }}">
@@ -68,7 +84,6 @@
   {{ $sgJS := resources.Get "js/style-guide.js" | minify | fingerprint "sha384" }}
   <script src="{{ $sgJS.RelPermalink }}" integrity="{{ $sgJS.Data.Integrity }}" defer></script>
 {{ end }}
-{{ $presetSlug := .Params.preset | default hugo.Data.factory.preset }}
 {{ $profile := index hugo.Data.presets $presetSlug }}
 {{ $pageKey := cond .IsHome "home" .Section }}
 {{ $composition := index $profile.pages $pageKey }}

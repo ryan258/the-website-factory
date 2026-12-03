@@ -1,0 +1,516 @@
+// 258 Web Co. brand layer: loads after main.css and overrides its custom properties.
+// Task 3 adds newsprint styling and Task 4 the sun/moon hero below the marked sections.
+@use 'hugo:vars' as np;
+
+@mixin night-tokens {
+  --ink: #{np.$dark_ink};
+  --paper: #{np.$dark_paper};
+  --mist: #{np.$dark_mist};
+  --line: #{np.$dark_line};
+  --muted: #{np.$dark_muted};
+  --link: #{np.$dark_link};
+  color-scheme: dark;
+}
+
+// Applies its content when the night edition is in effect (chosen, or OS dark with no choice).
+@mixin when-night {
+  :root[data-edition='night'] {
+    @content;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-edition='day']) {
+      @content;
+    }
+  }
+}
+
+// ---- Tokens ----
+:root {
+  --ink: #{np.$ink};
+  --paper: #{np.$paper};
+  --mist: #{np.$mist};
+  --line: #{np.$line};
+  --accent: #{np.$accent};
+  --accent-text: #{np.$accent_text};
+  --link: #{np.$link};
+  --muted: #{np.$muted};
+}
+
+:root[data-edition='day'] {
+  color-scheme: light;
+}
+
+@include when-night {
+  @include night-tokens;
+}
+
+// ---- Edition toggle and dateline ----
+// The toggle is set like the dateline: tracked capitals in a square, ruled box.
+.edition-toggle {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  flex-shrink: 0;
+  font: inherit;
+  font-size: .62rem;
+  font-weight: 650;
+  gap: .5em;
+  letter-spacing: .12em;
+  min-height: 44px;
+  padding: 0 .85rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  > span {
+    font-size: .9rem;
+    letter-spacing: 0;
+  }
+
+  // Pressed (the Late Edition is showing): an inverted, filled box. Ink on paper and paper
+  // on ink are the page's own pair, so both editions keep their contrast.
+  &:hover,
+  &[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  // Below the nav breakpoint it sits beside the menu button.
+  @media (max-width: 899.98px) {
+    margin-left: auto;
+  }
+
+  // Narrow screens show only the sun and moon; the words stay as the accessible name.
+  @media (max-width: 599.98px) {
+    font-size: 0;
+    gap: 0;
+    justify-content: center;
+    min-width: 44px;
+    padding: 0 .6rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color .2s ease, color .2s ease;
+  }
+}
+
+// Folio line: edition and place, centred between two hairline rules. The rules and the
+// separator are empty boxes, so a screen reader hears only the words.
+.masthead__dateline {
+  align-items: center;
+  color: var(--muted);
+  display: flex;
+  font-size: .62rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 600;
+  justify-content: center;
+  letter-spacing: .18em;
+  margin-block: 0;
+  padding-block: .35rem .55rem;
+  text-align: center;
+  text-transform: uppercase;
+
+  &::before,
+  &::after {
+    border-top: 1px solid var(--line);
+    content: '';
+    flex: 1 1 1.5rem;
+  }
+
+  &::before {
+    margin-right: 1rem;
+  }
+
+  &::after {
+    margin-left: 1rem;
+  }
+
+  @media (max-width: 599.98px) {
+    display: block;
+    letter-spacing: .14em;
+    line-height: 1.7;
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+
+  .ed-night {
+    display: none;
+  }
+
+  .masthead__sep {
+    background: currentColor;
+    content: '';
+    display: inline-block;
+    height: 5px;
+    margin: 0 .8em;
+    vertical-align: .15em;
+    width: 5px;
+  }
+}
+
+@include when-night {
+  .masthead__dateline {
+    .ed-day {
+      display: none;
+    }
+
+    .ed-night {
+      display: inline;
+    }
+  }
+}
+
+// ---- Newsprint styling (Task 3) ----
+// Quiet newsprint: type and rules do the work. Master selectors are overridden here, never
+// edited, so client sites keep the neutral look.
+
+// Declared only when the build ships Fraunces; otherwise the masthead falls back to serif.
+@if '#{np.$fraunces_url}' != '' {
+  @font-face {
+    font-display: swap;
+    font-family: 'Fraunces';
+    font-style: normal;
+    font-weight: 100 900;
+    src: url('#{np.$fraunces_url}') format('woff2');
+  }
+}
+
+$grain: image-set(
+  url('../images/studio/paper-grain.webp') type('image/webp') 1x,
+  url('../images/studio/paper-grain-2x.webp') type('image/webp') 2x
+);
+
+// Paper grain sits behind the content on a fixed layer, so it never textures the type.
+// The grain is dark specks on alpha; the night layer inverts it into pale fibres.
+body::before {
+  background-image: url('../images/studio/paper-grain.webp');
+  background-image: $grain;
+  background-size: 128px 128px;
+  content: '';
+  inset: 0;
+  opacity: .9;
+  pointer-events: none;
+  position: fixed;
+  z-index: -1;
+}
+
+@include when-night {
+  body::before {
+    filter: invert(1);
+    opacity: .55;
+  }
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+// Masthead
+.header {
+  background: transparent;
+  border-bottom: 3px double var(--ink);
+}
+
+.header__inner {
+  min-height: 84px;
+
+  @media (max-width: 599.98px) {
+    gap: var(--s2);
+    min-height: 72px;
+  }
+}
+
+.brand > span {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 850;
+  letter-spacing: -.02em;
+  line-height: 1;
+  white-space: nowrap;
+
+  @media (max-width: 599.98px) {
+    font-size: 1.12rem;
+  }
+}
+
+.header__nav a,
+.mobile-menu summary {
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+a[aria-current='page'] {
+  text-decoration-color: var(--ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+.mobile-menu nav {
+  border-bottom: 3px double var(--ink);
+  box-shadow: none;
+}
+
+// Sections read as one page: no tinted bands, a hairline rule over each section head.
+.fm {
+  border-bottom: 0;
+  padding-block: clamp(36px, 4.5vw, 60px);
+}
+
+.fm--hero {
+  padding-block: clamp(40px, 6vw, 84px);
+}
+
+.fm--compact,
+.fm--contact,
+.fm--quiet,
+.fm--testimonials,
+.fm--work {
+  background: transparent;
+}
+
+.fm-heading {
+  border-top: 1px solid var(--ink);
+  max-width: none;
+  padding-top: 14px;
+
+  > * {
+    max-width: 760px;
+  }
+}
+
+.factory-form > h2 {
+  border-top: 1px solid var(--ink);
+  padding-top: 14px;
+}
+
+.factory-dot {
+  border-radius: 0;
+}
+
+// Cards become columns: square, flat, divided by a rule instead of boxed.
+.fm-card,
+.fm-collection-item,
+.fm-bento-card,
+.fm-features-panel,
+.fm-practical-groups > div,
+.fm-faq-columns article,
+.fm-practical-cards article,
+.fm-preparation.fm-practical-cards > li,
+.service-detail__considerations article,
+.project-story__facts article {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  box-shadow: none;
+  padding-inline: 0;
+}
+
+.fm--strip .fm-card {
+  border-top: 0;
+}
+
+// The next section head's rule closes a list of rows.
+.fm--rows .fm-card:last-child {
+  border-bottom: 0;
+}
+
+.fm--pricing .fm-card--featured {
+  border: 0;
+  border-top: 3px solid var(--ink);
+}
+
+.fm-badge,
+.fm-features-bar,
+.fm-hero-image,
+.project-brief input,
+.project-brief select,
+.project-brief textarea,
+.service-detail__image img,
+.project-story > picture img {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.fm--steps .fm-index {
+  background: transparent;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+// Pull quote: set between rules, not in a tinted box.
+.fm-about aside {
+  background: transparent;
+  border-block: 1px solid var(--ink);
+  border-left: 0;
+  padding-inline: 0;
+}
+
+.fm-about-figure {
+  border-color: var(--line);
+}
+
+.fm-notice,
+.notice {
+  border-left: 2px solid var(--ink);
+}
+
+.notice {
+  background: transparent;
+}
+
+// Closing call to action: the last column of the page, under a rule, not a colour band.
+.fm--band {
+  background: transparent;
+  color: var(--ink);
+
+  p {
+    color: var(--muted);
+  }
+
+  .fm-cta {
+    border-top: 1px solid var(--ink);
+    padding-top: 14px;
+  }
+}
+
+// Buttons: square ink boxes with an offset print shadow; pressing seats them.
+.button,
+.fm--band .button {
+  background: var(--accent);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--ink);
+  color: var(--accent-text);
+}
+
+.button--outline {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.button:hover,
+.fm--band .button:hover {
+  box-shadow: 1px 1px 0 var(--ink);
+  transform: translate(2px, 2px);
+}
+
+.button:disabled,
+.button:disabled:hover {
+  background: var(--mist);
+  border-color: var(--line);
+  box-shadow: none;
+  color: var(--muted);
+  transform: none;
+}
+
+// Footer: a double rule closes the page as it opened.
+.footer {
+  border-top: 3px double var(--ink);
+}
+
+.footer__bottom {
+  border-top-color: var(--ink);
+}
+
+// Night extras: dimmed, warmed images; yellow focus and links.
+@include when-night {
+  // Dimmed below the type and warmed toward the paper so a light-ground image does not
+  // glare; contrast is lifted a little to keep the line work crisp.
+  img {
+    filter: brightness(.7) contrast(1.06) sepia(.14);
+  }
+
+  :focus-visible {
+    outline-color: var(--accent);
+  }
+
+  .prose a,
+  .text-link,
+  .fm-card a:not(.button) {
+    color: var(--link);
+  }
+}
+
+// ---- Sun/moon hero (Task 4) ----
+// One halftone disc in the accent: the hero's pop element (buttons and eyebrow squares share the accent). In the Morning Edition
+// it is a full sun. In the Late Edition a shadow disc slides across it (the mask), the dots
+// thin out, and a soft glow in --link lifts the crescent moon off the dark paper.
+// The shadow is a hole in a mask tile three orbs wide, so moving mask-position slides it on
+// and off the disc. Both states are plain positions, so the change can transition.
+$orb-grid: 9px;
+// Hole radius 0.4 orb: the tile's closest-side ray is 1.5 orbs, so 0.4 / 1.5 = 26.7%.
+// Position = (1.5 - hole centre) / 2, with the centre in orbs. By day the hole waits just off
+// the disc's upper left, at (-0.18, -0.12), so it starts crossing as soon as the toggle is used;
+// at night it sits at (0.3, 0.32) and leaves a crescent on the lower right.
+$moon-mask: radial-gradient(circle closest-side, transparent 26.7%, #000 27.2%) 84% 81% / 300% 300% no-repeat;
+$moon-at: 60% 59%;
+
+@property --halftone {
+  inherits: false;
+  initial-value: 42%;
+  syntax: '<percentage>';
+}
+
+// Set to the right edge, like the mockup's sun rising past the column; below the copy on
+// narrow screens. .fm-art is a plain block, so an auto start margin does the pushing.
+.edition-art {
+  aspect-ratio: 1;
+  margin-inline-start: auto;
+  width: min(100%, 420px);
+
+  @media (max-width: 899.98px) {
+    width: min(56vw, 240px);
+  }
+}
+
+.edition-art__orb {
+  --halftone: 42%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, var(--accent) var(--halftone), transparent calc(var(--halftone) + 2%));
+  background-position: center;
+  background-size: $orb-grid $orb-grid;
+  border-radius: 50%;
+  display: block;
+  -webkit-mask: $moon-mask;
+  mask: $moon-mask;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .edition-art {
+    transition: filter .9s ease;
+  }
+
+  .edition-art__orb {
+    transition: mask-position .9s cubic-bezier(.65, 0, .25, 1), -webkit-mask-position .9s cubic-bezier(.65, 0, .25, 1), --halftone .9s ease;
+  }
+}
+
+@include when-night {
+  .edition-art {
+    filter: drop-shadow(0 0 18px color-mix(in srgb, var(--link) 50%, transparent));
+  }
+
+  .edition-art__orb {
+    --halftone: 30%;
+    -webkit-mask-position: $moon-at;
+    mask-position: $moon-at;
+  }
+}
+
+// The home hero ends on its buttons: a short tail matches the space above the eyebrow, so the
+// next section's rule closes the hero instead of floating below it.
+.fm--hero.fm--split {
+  padding-bottom: clamp(12px, 2vw, 24px);
+}

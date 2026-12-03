@@ -1,5 +1,7 @@
 name: "258 Web Co."
 wordmark: "258 Web Co."
+# Turns on the 258 Web Co. newsprint editions. A client copy has no brand and keeps the neutral look.
+brand: "258webco"
 tagline: "Independent web development studio."
 description: "Fast, accessible websites for small businesses. Handcrafted, lightweight, and built to do their job."
 notice: ""
