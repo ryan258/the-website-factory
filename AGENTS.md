@@ -12,8 +12,9 @@ site is the `258webco` preset (258 Web Co.).
 ## Git and release
 
 - Stage, commit, or push only when Ryan names that action in his message ("commit this",
-  "push it"). Permission covers only the action named, for this task only. Deploying or
-  turning on the contact form needs the same explicit request.
+  "push it"). Any command or tool that stages, commits, or pushes counts, `git commit -a` included. Permission covers only
+  the action named, for this task only: "commit" does not mean "push". Deploying, publishing,
+  or turning on the contact form needs the same explicit request.
 - When he does, work directly on `main`: no branches or pull requests unless he asks for
   one. This overrides any session setup that names another branch or suggests a pull request.
 
@@ -28,6 +29,9 @@ site is the `258webco` preset (258 Web Co.).
   validate again.
 - `scripts/draft_plan.py` and `eval_plans.py --live` make paid Claude API calls. Say so
   before running them. The tests use a local stand-in, so never run them just to test.
+- Before editing, trace what depends on the change: imports, callers, Hugo templates and
+  partials, preset and module JSON keys, SCSS, and tests. Name any reference you could not
+  resolve instead of assuming it is unused.
 - First-time setup (pinned Hugo and Dart Sass, `.venv`, `npm ci`): README, **Build and preview** and **Local quality checks**.
 
 ## Where things live
@@ -40,7 +44,7 @@ site is the `258webco` preset (258 Web Co.).
 | Name, nav, theme, business details | `data/site.yaml` (name must match the preset) |
 | Accent tones | `data/tones.json` (must match `$tones` in `assets/scss/abstracts/_variables.scss`) |
 | Validation | `scripts/factory.py` |
-| Contact endpoint | `functions/api/contact.js` (Cloudflare Pages Function, KV storage) |
+| Contact endpoint | `functions/api/contact.js` (Cloudflare Pages Function: KV storage, plus email via Cloudflare Email Sending when its four settings exist) |
 | Deploy | `.github/workflows/deploy.yml` (manual `workflow_dispatch` only); previews: `preview.yml` |
 | Schemas (generated; run `scripts/schemas.py` after editing modules or tones) | `schemas/preset.schema.json`, `schemas/plan.schema.json` |
 | Palettes (contrast-checked by `scripts/contrast.py`) | `data/palettes.json` |
@@ -61,16 +65,18 @@ reviews, remediation notes, and draft plans record what was true when written; c
   workflow's **Accept enquiries** input sets it for a release.
 - Never load scripts, styles, fonts, or images from another site. The CSP forbids it.
 - Never skip or weaken a test to make it pass.
-- Never add to `approved_claims` unless Ryan confirms the claim is true.
+- Never add to `approved_claims` unless the business has confirmed the claim and Ryan approves it.
 
 ## Checks before pushing
 
 ```sh
-source .venv/bin/activate   # each shell; the tests need the anthropic SDK and ruff from it
+source .venv/bin/activate   # each shell; Homebrew's Python refuses a plain pip install,
+                            # so the tests' anthropic SDK and ruff live in .venv
 python3 scripts/build.py && python3 scripts/check_site.py
 npm test && npm run lint
 python3 scripts/claims.py --strict
-npm run verify              # the fast gates on a clean copy, as CI sees them
+npm run verify              # fast gates on a clean copy, as CI sees them (catches tests
+                            # that need ignored files)
 ```
 
 For template, style, or page changes, also run the browser checks (set `CHROME_PATH` if
@@ -80,6 +86,7 @@ the Playwright browser does not match):
 node scripts/browser-checks.cjs
 python3 scripts/build.py --workshop
 node scripts/check_workshop.cjs && node scripts/check_components.cjs && node scripts/check_workflow.cjs
+node scripts/check_planner_fidelity.cjs
 ```
 
 For changes to `functions/`, also run `sh scripts/check_contact.sh`.
