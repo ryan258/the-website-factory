@@ -171,6 +171,10 @@ with `npx wrangler kv key list --binding ENQUIRY --remote`) before telling the c
 form works. Set a secret salt for the rate limiter (`npx wrangler pages secret put RATE_LIMIT_SALT --project-name {slug}`, any long random
 string), or the stored IP hashes can be reversed. Agree who monitors enquiries, and how often, before launch.
 
+If spam arrives, add Cloudflare Turnstile. Create a widget for this client's domain only, set its secret key first
+(`npx wrangler pages secret put TURNSTILE_SECRET --project-name {slug}`), then put its site key in `hugo.toml` as
+`turnstileSiteKey`, say so on the privacy page, and deploy. The secret without the site key refuses every enquiry.
+
 ## 4. Publishing decisions that remain open
 
 - `noindex` stays on and `baseURL` stays at `example.invalid` until the owner decides
@@ -279,6 +283,7 @@ def create(destination, name, preset="agency", palette=None, fonts=None, *, prof
         text = re.sub(r'^\s*formEnabled\s*=.*$', '  formEnabled = false', text, flags=re.M)
         text = re.sub(r'^\s*noindex\s*=.*$', '  noindex = true', text, flags=re.M)
         text = re.sub(r"^\s*formAction\s*=.*$", "  formAction = ''", text, flags=re.M)
+        text = re.sub(r"^\s*turnstileSiteKey\s*=.*$", "  turnstileSiteKey = ''", text, flags=re.M)
         conf.write_text(text)
         (destination / 'docs/acceptance.md').write_text('# New instance: not yet verified\n\nNo source-project performance or accessibility results apply to this instance. Run the local checks and review all sample content before publication. No deployment or form delivery has been performed.\n\nWhen the site is ready for review, replace this file with a fresh report:\n\n    python3 scripts/handover.py --build --output docs/acceptance.md\n')
         final_errors = validate(destination)

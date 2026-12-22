@@ -11,8 +11,10 @@
 {{ if not $types }}{{ errorf "contact form: no services module content to offer as project types" }}{{ end }}
 <div>
 {{ $action := site.Params.formAction | default ("api/contact" | relURL) }}
+{{/* Turnstile is verified by functions/api/contact.js, so an outside form service never gets it. */}}
+{{ $spamKey := cond (eq (site.Params.formAction | default "") "") (site.Params.turnstileSiteKey | default "") "" }}
 <div class="notice">{{ if and site.Params.formEnabled site.Params.formAction }}Your message is sent to our form service, {{ (urls.Parse site.Params.formAction).Host }}. Please do not include passwords, payment details, or other sensitive information.{{ with $profile.pages.privacy }} <a href="{{ partial "url.html" "/privacy/" }}">How we handle your information</a>.{{ end }}{{ else if site.Params.formEnabled }}Your message is stored securely with our host, Cloudflare. Please do not include passwords, payment details, or other sensitive information.{{ with $profile.pages.privacy }} <a href="{{ partial "url.html" "/privacy/" }}">How we handle your information</a>.{{ end }}{{ else }}{{ $c.preview_notice | default "Local preview: message delivery is not enabled. You can explore the form; nothing will be sent." }}{{ end }}</div>
-<form class="contact-form" name="project-enquiry"{{ if site.Params.formEnabled }} method="POST" action="{{ $action }}"{{ end }} data-enabled="{{ site.Params.formEnabled }}">
+<form class="contact-form" name="project-enquiry"{{ if site.Params.formEnabled }} method="POST" action="{{ $action }}"{{ end }} data-enabled="{{ site.Params.formEnabled }}"{{ with $spamKey }} data-turnstile-key="{{ . }}"{{ end }}>
 <p hidden>
 <label>Leave this field empty <input name="website" tabindex="-1" autocomplete="off">
 </label>
@@ -59,7 +61,9 @@
 </p>
 <p id="form-error" role="alert" tabindex="-1" hidden>
 </p>
-<button class="button" type="submit"{{ if not site.Params.formEnabled }} disabled{{ end }}>{{ $c.submit | default "Send project enquiry" }} <span aria-hidden="true">↗</span>
+{{ if $spamKey }}<div id="spam-check"></div>
+<noscript><p>This form needs JavaScript for its spam check.</p></noscript>
+{{ end }}<button class="button" type="submit"{{ if not site.Params.formEnabled }} disabled{{ end }}>{{ $c.submit | default "Send project enquiry" }} <span aria-hidden="true">↗</span>
 </button>
 <p class="caption">{{ if site.Params.formEnabled }}Your details are used to respond to this enquiry. No mailing list or tracking.{{ else }}{{ $c.disabled_note | default "Submission is disabled until a host and form destination are configured." }}{{ end }}</p>
 </form>

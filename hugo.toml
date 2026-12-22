@@ -7,6 +7,9 @@ disableKinds = ['taxonomy', 'term', 'RSS']
   # Optional outside form service (https only), e.g. 'https://formspree.io/f/abc123'. Empty uses
   # the Cloudflare Pages Function at /api/contact. The build allows this origin in the CSP.
   formAction = ''
+  # Optional Cloudflare Turnstile SITE key (public) for the contact form's spam check. Empty turns it
+  # off. The SECRET key never goes here: it is the TURNSTILE_SECRET Pages secret.
+  turnstileSiteKey = ''
   # Set false only for a real public domain: it lets search engines index the site.
   noindex = true
 # llms.txt: a plain-text map of the site for AI tools (layouts/index.llms.txt).

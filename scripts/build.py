@@ -24,14 +24,17 @@ def environment():
     return env
 
 
-def site_headers(output):
+def site_headers(output, page=None):
     """The /* block of the built _headers: what Cloudflare Pages sends with every page
-    (scripts/qa-paths.cjs reads the same block for the browser checks)."""
+    (scripts/qa-paths.cjs reads the same block for the browser checks). With `page`, a block for
+    that exact address applies on top; "! Name" removes a header, as on Cloudflare."""
     headers, inside = {}, False
     path = Path(output) / '_headers'
     for line in path.read_text().splitlines() if path.is_file() else []:
         if line.strip() and not line[0].isspace():
-            inside = line.strip() == '/*'
+            inside = line.strip() in ('/*', page)
+        elif inside and line.strip().startswith('!'):
+            headers.pop(line.strip()[1:].strip(), None)
         elif inside and ':' in line:
             name, value = line.split(':', 1)
             headers[name.strip()] = value.strip()
@@ -148,6 +151,26 @@ def allow_form_origin(output, origin):
             raise ValueError(f"static/_headers must have exactly one \"{directive} 'self'\" to extend.")
     headers.write_text(text)
 
+def allow_turnstile(output):
+    """Let only the pages whose form has a Turnstile site key load Cloudflare's spam check."""
+    host, rules = 'https://challenges.cloudflare.com', ''
+    for page in sorted(output.rglob('*.html')):
+        key = re.search(r'data-turnstile-key=["\']?([^\s"\'>]+)', page.read_text())
+        if not key:
+            continue
+        if len(key.group(1)) > 30:  # site keys are 24 characters, secret keys 35
+            raise ValueError('turnstileSiteKey looks like the secret key. Use the site key, and replace the secret if it was saved in a file.')
+        csp = site_headers(output)['Content-Security-Policy']
+        if "script-src 'self';" not in csp or 'frame-src' in csp:
+            raise ValueError("static/_headers must have \"script-src 'self';\" and no frame-src to extend.")
+        csp = csp.replace("script-src 'self';", f"script-src 'self' {host}; frame-src {host};")
+        address = '/' + page.relative_to(output).as_posix().removesuffix('index.html')
+        # Cloudflare joins repeated headers, and two policies both apply, so the site-wide one is removed first.
+        rules += f'{address}\n  ! Content-Security-Policy\n  Content-Security-Policy: {csp}\n'
+    if rules:
+        with (output/'_headers').open('a') as headers:
+            headers.write(rules)
+
 def content_selection(destination, workshop=None):
     config = json.loads((ROOT/'data/factory.json').read_text())
     if workshop is not None:
@@ -252,6 +275,7 @@ def main():
             origin = form_origin()
             if origin:
                 allow_form_origin(output, origin)
+            allow_turnstile(output)
             from check_site import check
             errors = check(output.resolve(), noindex=effective['noindex'], contact_required=effective['contact_mode'] == 'inquiry')
             if errors:
@@ -271,12 +295,10 @@ def main():
     if args.serve:
         from functools import partial
         from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-        headers = site_headers(destination)
-
         class Preview(SimpleHTTPRequestHandler):
             # Same security headers as the live site, so a CSP problem shows up in the local preview too.
             def end_headers(self):
-                for name, value in headers.items():
+                for name, value in site_headers(destination, getattr(self, 'path', '').split('?')[0]).items():
                     self.send_header(name, value)
                 super().end_headers()
 

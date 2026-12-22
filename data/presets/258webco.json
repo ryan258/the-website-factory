@@ -534,14 +534,14 @@
         },
         {
           "title": "Spam protection",
-          "text": "To stop repeated automated submissions, we keep a short count linked to your internet (IP) address. It expires automatically after 10 minutes."
+          "text": "To stop repeated automated submissions, we keep a short count linked to your internet (IP) address. It expires automatically after 10 minutes. When you start filling in the form, a Cloudflare tool called Turnstile also checks that you are not a bot. It uses technical details such as your IP address and browser. It does not read what you type."
         },
         {
           "title": "Your choices",
           "text": "You can ask us to show you or delete the information you sent. Send a message through the contact form and say what you would like us to do."
         }
       ],
-      "notice": "Last updated 3 December 2026. We will update this page if anything here changes."
+      "notice": "Last updated 21 December 2026. We will update this page if anything here changes."
     },
     "intro-guides": {
       "label": "Guides",

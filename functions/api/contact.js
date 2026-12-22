@@ -1,9 +1,9 @@
 // Cloudflare Pages Function: the contact form's only delivery path.
-// ponytail: honeypot only, no Turnstile — Turnstile needs script-src/frame-src added to
-// static/_headers, which weakens the CSP. Add it if spam actually arrives.
+// Spam: a honeypot and a rate limit always; Cloudflare Turnstile too when the TURNSTILE_SECRET
+// secret is set. The page needs the matching site key (turnstileSiteKey in hugo.toml).
 const LIMITS = {name: 120, email: 254, company: 160, 'project-type': 80, budget: 80, message: 5000};
 const OPTIONAL = new Set(['company']);
-const ALLOWED_FIELDS = new Set(['name', 'email', 'company', 'project-type', 'budget', 'message', 'website']);
+const ALLOWED_FIELDS = new Set(['name', 'email', 'company', 'project-type', 'budget', 'message', 'website', 'cf-turnstile-response']);
 const MAX_BODY_BYTES = 65536;
 const MAIL_SETTINGS = ['CF_ACCOUNT_ID', 'CF_EMAIL_TOKEN', 'EMAIL_FROM', 'EMAIL_TO'];
 const SECURITY = {'content-security-policy': "default-src 'self'; script-src 'none'; style-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'", 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'x-robots-tag': 'noindex, nofollow'};
@@ -25,6 +25,23 @@ const chatSafe = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;
 const ipKey = async (ip, salt) => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt || 'enquiry-rate-limit'}:${ip}`));
   return [...new Uint8Array(digest)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+};
+
+// Fails closed: no verified token, no enquiry. Refusals are logged by error code only.
+// ponytail: the widget's own domain list limits where tokens come from. Compare result.hostname
+// and result.action as well if one widget ever serves several sites or forms.
+const passedSpamCheck = async (secret, token, ip) => {
+  if (!token || token.length > 2048) return false;
+  try {
+    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST', signal: AbortSignal.timeout(10000),
+      body: new URLSearchParams({secret, response: token, ...(ip ? {remoteip: ip} : {})}),
+    });
+    const result = await response.json();
+    if (response.ok && result?.success === true) return true;
+    console.warn(`Turnstile refused an enquiry: ${(result?.['error-codes'] || []).join(', ') || response.status}`);
+  } catch { console.warn('Turnstile could not be reached, so an enquiry was refused.'); }
+  return false;
 };
 
 // Content-Length is only the sender's claim, and a streamed body has none. Count the bytes
@@ -54,7 +71,7 @@ export async function onRequestPost({request, env, waitUntil}) {
   // A form posted without JavaScript expects a page, not JSON.
   const wantsPage = !(request.headers.get('accept') || '').includes('application/json');
   const done = (status, body) => {
-    if (status >= 400) body = {...body, code: CODES[status] || 'REQUEST_FAILED'};
+    if (status >= 400) body = {code: CODES[status] || 'REQUEST_FAILED', ...body};
     if (!wantsPage) return reply(status, body);
     return status < 400 ? new Response(null, {status: 303, headers: {...SECURITY, 'cache-control': 'no-store', location: new URL('/contact/received/', request.url).href}}) : errorPage(status, body.error);
   };
@@ -131,6 +148,12 @@ export async function onRequestPost({request, env, waitUntil}) {
     enquiry[field] = value;
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(enquiry.email)) return done(400, {error: 'Enter a valid email address.'});
+  const secret = String(env.TURNSTILE_SECRET || '').trim();
+  const token = String(form.get('cf-turnstile-response') || '').trim();
+  if (secret && !await passedSpamCheck(secret, token, ip)) {
+    return done(403, {code: 'SPAM_CHECK_FAILED', error: 'The spam check did not pass, so your enquiry was not sent. The check needs JavaScript. Please try again.'});
+  }
+  if (token && !secret) console.warn('Turnstile is on the page but TURNSTILE_SECRET is not set, so nothing is checked.');
   enquiry.received = new Date().toISOString();
   // The durable copy is the receipt: nothing is acknowledged until the write succeeds.
   // 90-day retention prevents indefinitely hoarding personal data in KV.

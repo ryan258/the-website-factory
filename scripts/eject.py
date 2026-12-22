@@ -99,7 +99,8 @@ npx wrangler pages deploy public --project-name <project-name>
 The form stores each enquiry in KV for 90 days. To get each one by email, set `CF_EMAIL_TOKEN`,
 `CF_ACCOUNT_ID`, `EMAIL_FROM` and `EMAIL_TO` with `npx wrangler pages secret put <NAME> --project-name <project-name>`
 (all four, or email stays off). Or add a chat webhook as `NOTIFICATION_WEBHOOK` the same way.
-Also set `RATE_LIMIT_SALT` the same way. Update the privacy page to match what the form stores.
+Also set `RATE_LIMIT_SALT` the same way. If `turnstileSiteKey` is set in `hugo.toml`, the form uses Cloudflare Turnstile:
+set its secret as `TURNSTILE_SECRET` before you deploy, from a widget in your own account. Update the privacy page to match what the form stores.
 
 Send yourself a real test enquiry, then read it back:
 
@@ -253,6 +254,8 @@ def eject(destination, draft=False):
         destination.mkdir()
         try:
             copy_sources(destination)
+            # Plain Hugo copies static/ as it is, so ship the _headers the build finished (form and spam-check rules).
+            shutil.copy2(reference / '_headers', destination / 'static/_headers')
             plain = Path(temporary) / 'plain'
             result = subprocess.run(['hugo', '--minify', '--gc', '--destination', str(plain)], cwd=destination,
                                     env=env, capture_output=True, text=True)
