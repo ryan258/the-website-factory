@@ -93,7 +93,8 @@ When the client takes the code and may not be in touch again, hand over an eject
 
 It writes a new folder that needs only Hugo Extended and Dart Sass (`hugo --minify`). The registry,
 schemas, scripts, planner, `wf`, MCP and agent files are left out; the README and
-`docs/cloudflare-setup.md` are rewritten for plain Hugo. Before keeping it, eject builds the copy with
+`docs/cloudflare-setup.md` are rewritten for plain Hugo, and the build's finished `_headers`
+(including any form-service or Turnstile CSP rules) is copied into `static/_headers`. Before keeping it, eject builds the copy with
 plain Hugo and compares every generated file with this project's build. Any difference deletes the copy.
 Copy still lives in `data/presets/<name>.json`; `layouts/partials/factory/module.html` still draws it.
 The unused workshop branches in `head.html`, `compose.html`, `nav.html` and `footer.html` stay, inert.
@@ -121,7 +122,7 @@ for inquiry mode (an indexable release with the form off is refused in inquiry m
 because visitors would see a disabled form and no contact path). The internal
 workshop cannot become an indexable release. When the built-in form is rendered on,
 the deployment file must also enable intake; an external form destination uses its
-separate owner-configured path. Set the `RATE_LIMIT_SALT` secret (`npx wrangler pages secret put RATE_LIMIT_SALT --project-name <slug>`) to prevent reversal of stored IP hashes. Release authorization remains separate from content review. See `docs/brand/README.md` for studio positioning, sales proposals, agreements, and client delivery templates.
+separate owner-configured path. Set the `RATE_LIMIT_SALT` secret (`npx wrangler pages secret put RATE_LIMIT_SALT --project-name <slug>`) to prevent reversal of stored IP hashes. Optional Cloudflare Turnstile spam protection (`TURNSTILE_SECRET` secret + `turnstileSiteKey` in `hugo.toml`, `docs/cloudflare-setup.md` step 5c) stays off until both keys are set. Release authorization remains separate from content review. See `docs/brand/README.md` for studio positioning, sales proposals, agreements, and client delivery templates.
 
 `.factory-receipt.json` binds source hashes, settings, tool pins and output hashes.
 `factory-release.json` exposes only a version and opaque release ID. Cloudflare

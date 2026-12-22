@@ -55,4 +55,5 @@ Tested end to end on a throwaway copy (2026-11-30): new → facts → approve �
 ## Good to know
 
 - The contact form stores enquiries in Cloudflare KV for 90 days. To get each one by email, set the four email settings ([guide step 5b](docs/cloudflare-setup.md#step-5b--email-each-enquiry-to-your-inbox)). A `NOTIFICATION_WEBHOOK` secret sends chat alerts instead or as well.
+- Optional Cloudflare Turnstile spam protection stays off until both `TURNSTILE_SECRET` and `turnstileSiteKey` are set ([guide step 5c](docs/cloudflare-setup.md#step-5c--turn-on-the-spam-check-turnstile)).
 - The privacy notice at `/privacy/` describes exactly this. If you change what the form collects or where it goes, update that page too.

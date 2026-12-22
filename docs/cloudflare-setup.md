@@ -200,6 +200,27 @@ enquiry arrived, and it is in KV. Without KV, the email (or webhook) must succee
 an error. Check the account's Email Sending limits: at last check, sending to a verified address was free
 and other sending needed the Workers Paid plan.
 
+## Step 5c — Turn on the spam check (Turnstile)
+
+Optional and free. Cloudflare Turnstile checks that a visitor is not a bot before the form sends.
+Most people see nothing; a few get one box to tick. It is off until both keys below are in place.
+
+1. In the Cloudflare dashboard, open **Turnstile** → **Add widget**. Name it `258webco contact form`,
+   add only the hostname `258webco.com`, and pick **Managed**. Make a separate widget for each site.
+2. Save the **secret key** as a Pages secret. Paste it when asked; it never goes in a file:
+   ```sh
+   npx wrangler pages secret put TURNSTILE_SECRET --project-name 258webco
+   ```
+3. Put the **site key** in `hugo.toml` as `turnstileSiteKey`. It is public, so committing it is fine.
+4. Deploy, then send a real test enquiry from the live contact page and confirm it arrives.
+
+**Keep the order: secret first, then site key and deploy.** With the secret set but no site key in the
+build, every enquiry is refused. To turn the check off, delete the secret, empty the site key, and deploy.
+
+The form then needs JavaScript, and the privacy page must say that Turnstile is used. The build lets
+only the contact page load it; every other page keeps the strict policy. The key is ignored when
+`formAction` sends the form to an outside service.
+
 ### Security & Privacy Protections
 
 - **Rate Limiting:** `functions/api/contact.js` counts submissions per visitor in KV under `ratelimit:<hash>`, a SHA-256 hash of the IP address (never the raw address), and returns HTTP 429 after 5 enquiries within 10 minutes. Add a `RATE_LIMIT_SALT` secret so the hash cannot be reversed by trying every address. KV is eventually consistent, so this is a best-effort limit: a fast burst can exceed it. Counters share the `ENQUIRY` namespace unless you bind a separate `RATE_LIMIT` KV namespace, so list enquiries with `--prefix enquiry:` (as `scripts/enquiries.py` does).
@@ -370,6 +391,7 @@ adding a domain or changing how you get notified.
 | Every live form submission fails with 503 | The form was built on, but `ENQUIRY_ENABLED` was `"false"` at deploy time | Deploy with the workflow's **Accept enquiries** ticked, or see step 4 |
 | Form says "could not confirm delivery" | The endpoint refused the message | Run `sh scripts/check_contact.sh` to find out which check failed |
 | Form works but no email received | Email is off unless all four email settings are set, or the token is a placeholder | Check step 5b; the function logs "Enquiry email is off" or "An enquiry notification failed". The enquiry is still in KV (step 8) |
+| Every enquiry fails with "The spam check did not finish" | The site key and secret do not match, one is missing, or the domain is not on the widget | Check step 5c; the function logs Cloudflare's reason, such as `invalid-input-secret` |
 | `Authentication error` from wrangler | Login expired | `npx wrangler login` again |
 
 ---
@@ -377,8 +399,7 @@ adding a domain or changing how you get notified.
 ## What this setup does not do
 
 - It does not make backups of your enquiries anywhere except Cloudflare KV.
-- It does not stop distributed spam beyond a simple hidden-field honeypot trap and IP rate limiting (5 requests per 10 minutes). If large-scale spam arrives, that is
-  the point to add Turnstile — and doing so needs the security headers in
-  `static/_headers` loosened, so it is a deliberate change, not a switch.
+- Until step 5c is done, only a hidden-field honeypot trap and IP rate limiting (5 requests per 10 minutes) stop spam.
+  Turnstile stops most bots, not a person who pastes in a sales pitch.
 - It does not send a confirmation email to the person who filled in the form.
 - Nothing here commits or pushes your code. Git is still yours to drive.

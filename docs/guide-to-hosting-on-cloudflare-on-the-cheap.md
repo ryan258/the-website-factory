@@ -188,8 +188,8 @@ Replying *as* `hello@` needs a paid sender (Part 4).
 - **Test it for real:** send one enquiry through the live domain, then
   `npx wrangler kv key list --binding ENQUIRY --remote --prefix enquiry:`. A form that looks fine and
   drops messages is worse than no form.
-- Spam: honeypot and 5 per 10 minutes per visitor. Add Turnstile only if spam actually arrives; it
-  needs the CSP loosened in `static/_headers`.
+- Spam: honeypot and 5 per 10 minutes per visitor. Add Turnstile only if spam actually arrives:
+  one widget per client, steps in `docs/cloudflare-setup.md` step 5c.
 
 ### 7. Images
 
