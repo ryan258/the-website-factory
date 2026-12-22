@@ -84,6 +84,7 @@ jobs:
       - name: Verify Browser Accessibility, Layout & CSP Gates
         run: |
           node scripts/browser-checks.cjs
+          node scripts/check_turnstile.cjs
           node scripts/check_workshop.cjs
           node scripts/check_components.cjs
           node scripts/check_workflow.cjs

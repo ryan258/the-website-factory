@@ -361,6 +361,64 @@ check('Function JSON, HTML errors and redirects carry their own security headers
   assert.equal((await (await post({})).json()).code, 'INTAKE_DISABLED');
 });
 
+const TURNSTILE = {TURNSTILE_SECRET: 'turnstile-secret'};
+const WITH_TOKEN = {body: VALID + '&cf-turnstile-response=token-1'};
+
+check('a verified spam check lets the enquiry through and the token is not stored', async () => {
+  const calls = [];
+  const ENQUIRY = store();
+  const response = await withFetch(async (url, init) => { calls.push([String(url), init]); return Response.json({success: true}); },
+    () => post({...ENABLED, ...TURNSTILE, ENQUIRY}, {...WITH_TOKEN, headers: {'cf-connecting-ip': '203.0.113.90'}}));
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
+  assert.deepEqual(Object.fromEntries(calls[0][1].body), {secret: 'turnstile-secret', response: 'token-1', remoteip: '203.0.113.90'});
+  const stored = ENQUIRY.written.filter(([key]) => key.startsWith('enquiry:'));
+  assert.equal(stored.length, 1);
+  assert.ok(!stored[0][1].includes('token-1'));
+});
+
+check('a refused, broken or unreachable spam check stores nothing', async () => {
+  for (const stub of [async () => Response.json({success: false, 'error-codes': ['timeout-or-duplicate']}),
+                      async () => new Response('<html>', {status: 500}),
+                      async () => { throw new Error('network down'); }]) {
+    const ENQUIRY = store();
+    const response = await withFetch(stub, () => post({...ENABLED, ...TURNSTILE, ENQUIRY}, WITH_TOKEN));
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, 'SPAM_CHECK_FAILED');
+    assert.equal(ENQUIRY.written.length, 0);
+  }
+});
+
+check('a missing or oversize token is refused without asking Cloudflare', async () => {
+  for (const body of [VALID, VALID + '&cf-turnstile-response=' + 'x'.repeat(2049)]) {
+    const ENQUIRY = store();
+    let asked = 0;
+    const response = await withFetch(async () => { asked++; return Response.json({success: true}); },
+      () => post({...ENABLED, ...TURNSTILE, ENQUIRY}, {body}));
+    assert.equal(response.status, 403);
+    assert.equal(asked, 0);
+    assert.equal(ENQUIRY.written.length, 0);
+  }
+});
+
+check('a no-JavaScript visitor is told the spam check needs JavaScript', async () => {
+  const response = await post({...ENABLED, ...TURNSTILE, ENQUIRY: store()}, {json: false});
+  assert.equal(response.status, 403);
+  assert.match(await response.text(), /JavaScript/);
+});
+
+check('without a Turnstile secret the form still works, with or without a token', async () => {
+  for (const options of [{}, WITH_TOKEN]) {
+    let asked = 0;
+    const ENQUIRY = store();
+    const response = await withFetch(async () => { asked++; return Response.json({success: true}); }, () => post({...ENABLED, ENQUIRY}, options));
+    assert.equal(response.status, 200);
+    assert.equal(asked, 0);
+    assert.equal(ENQUIRY.written.length, 1);
+  }
+});
+
 const MAIL = {CF_ACCOUNT_ID: 'acct123', CF_EMAIL_TOKEN: 'token-abc', EMAIL_FROM: 'website@forms.example.com', EMAIL_TO: 'owner@example.com'};
 const sentMail = (calls, ok = true) => async (url, init) => {
   calls.push({url: String(url), init, body: JSON.parse(init.body)});

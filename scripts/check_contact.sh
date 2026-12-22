@@ -16,7 +16,8 @@ killtree() { # killtree <signal> <pid>
 trap 'if [ -n "$pid" ]; then killtree TERM "$pid"; fi; rm -rf "$work"' EXIT INT TERM
 fail() { echo "FAIL: $1"; tail -20 "$work/dev.log" 2>/dev/null; exit 1; }
 
-HUGO_PARAMS_FORMENABLED=true python3 "$root/scripts/build.py" --destination "$work/site" >/dev/null
+# Cloudflare's published test keys: this site key and the 1x secret always pass, the 2x secret always fails.
+HUGO_PARAMS_FORMENABLED=true HUGO_PARAMS_TURNSTILESITEKEY=1x00000000000000000000AA python3 "$root/scripts/build.py" --destination "$work/site" >/dev/null
 grep -q 'action=/api/contact' "$work/site/contact/index.html" || fail 'enabled form does not post to /api/contact'
 cp -R "$root/functions" "$work/functions"
 cd "$work"
@@ -77,6 +78,22 @@ post 429 'burst over the limit' "$VALID" -H 'Accept: application/json'
 fixed_ip=''
 stop
 
+# With a Turnstile secret, only a verified token gets through (this asks Cloudflare, so it needs a network).
+TOKEN='cf-turnstile-response=XXXX.DUMMY.TOKEN.XXXX'
+serve --kv ENQUIRY --binding ENQUIRY_ENABLED=true --binding TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+post 200 'verified spam check' "$VALID&$TOKEN" -H 'Accept: application/json'
+post 403 'missing spam check'  "$VALID" -H 'Accept: application/json'
+grep -q 'SPAM_CHECK_FAILED' "$work/body" || fail 'a missing spam check did not say so'
+# Two policies on one page would both apply and block the check, so exactly one must be sent.
+policy() { curl -s -D - -o /dev/null "http://127.0.0.1:$port$1" | grep -i '^content-security-policy:'; }
+[ "$(policy /contact/ | grep -o "default-src" | wc -l)" -eq 1 ] || fail 'the contact page must send exactly one CSP'
+policy /contact/ | grep -q 'frame-src https://challenges.cloudflare.com' || fail 'the contact page CSP blocks the spam check'
+policy / | grep -q 'challenges.cloudflare.com' && fail 'only the contact page may load the spam check'
+stop
+serve --kv ENQUIRY --binding ENQUIRY_ENABLED=true --binding TURNSTILE_SECRET=2x0000000000000000000000000000000AA
+post 403 'refused spam check' "$VALID&$TOKEN" -H 'Accept: application/json'
+stop
+
 serve # No bindings: the endpoint must refuse rather than silently accept.
 post 503 'unconfigured endpoint' "$VALID" -H 'Accept: application/json'
 stop
@@ -86,5 +103,5 @@ serve --kv ENQUIRY
 post 503 'storage without explicit intake' "$VALID" -H 'Accept: application/json'
 stop
 
-echo "Contact endpoint checks passed: accepted, stored, redirected, rejected, rate-limited, unconfigured, and not-enabled paths."
+echo "Contact endpoint checks passed: accepted, stored, redirected, rejected, rate-limited, spam-checked, unconfigured, and not-enabled paths."
 echo "Failure paths (storage and notification errors) are covered by scripts/test_contact_endpoint.mjs."

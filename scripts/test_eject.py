@@ -35,6 +35,9 @@ class EjectTests(unittest.TestCase):
             client = new_site.create(Path(temporary) / 'client', 'Eject Co', preset)
             self.assertEqual(preset, '258webco', 'this test is meant to cover the branded preset')
             self.assertNotRegex((client / 'data/site.yaml').read_text(), r'(?m)^brand:', 'a copy never inherits the 258 brand')
+            # Plain Hugo cannot add the spam check's CSP rule, so the copy must carry the finished _headers.
+            hugo = client / 'hugo.toml'
+            hugo.write_text(hugo.read_text().replace("turnstileSiteKey = ''", "turnstileSiteKey = '1x00000000000000000000AA'"))
             built = subprocess.run([sys.executable, str(client / 'scripts/build.py')], cwd=client, env=build.environment(),
                                    capture_output=True, text=True)
             self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
@@ -55,6 +58,7 @@ class EjectTests(unittest.TestCase):
             self.assertEqual([p.name for p in (out / 'data/presets').iterdir()], [f'{preset}.json'])
             self.assertIn('hugo --minify', (out / 'README.md').read_text())
             self.assertNotIn('scripts/', (out / 'docs/cloudflare-setup.md').read_text())
+            self.assertIn('frame-src https://challenges.cloudflare.com', (out / 'static/_headers').read_text())
             self.assertFalse((out / 'resources').exists())
             again = self.eject(client, out, '--draft')
             self.assertNotEqual(again.returncode, 0, 'an existing destination must be refused')

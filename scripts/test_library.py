@@ -2,6 +2,7 @@
 """Palettes pass contrast, outside form services stay inside the CSP, and llms.txt is generated."""
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -63,6 +64,55 @@ class FormServiceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             dest = new_site.create(Path(tmp) / 'c', 'Form Co', 'consultant')
             self.assertIn("formAction = ''", (dest / 'hugo.toml').read_text())
+
+class TurnstileTests(unittest.TestCase):
+    KEY = '1x00000000000000000000AA'  # Cloudflare's published always-pass test key
+
+    def test_the_contact_page_alone_may_load_the_spam_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'out'
+            result = run_build(ROOT, '--destination', str(out), HUGO_PARAMS_TURNSTILESITEKEY=self.KEY)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f'data-turnstile-key={self.KEY}', (out / 'contact/index.html').read_text())
+            contact = build.site_headers(out, '/contact/')
+            self.assertIn("script-src 'self' https://challenges.cloudflare.com;", contact['Content-Security-Policy'])
+            self.assertIn('frame-src https://challenges.cloudflare.com', contact['Content-Security-Policy'])
+            self.assertEqual(contact['X-Frame-Options'], 'DENY')
+            self.assertEqual(build.site_headers(out, '/about/'), build.site_headers(ROOT / 'static'))
+
+    def test_without_a_site_key_nothing_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'out'
+            result = run_build(ROOT, '--destination', str(out), HUGO_PARAMS_TURNSTILESITEKEY='')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn('turnstile', (out / 'contact/index.html').read_text().lower())
+            self.assertEqual((out / '_headers').read_text(), (ROOT / 'static/_headers').read_text())
+
+    def test_an_outside_form_service_gets_no_spam_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'out'
+            result = run_build(ROOT, '--destination', str(out), HUGO_PARAMS_TURNSTILESITEKEY=self.KEY,
+                               HUGO_PARAMS_FORMENABLED='true', HUGO_PARAMS_FORMACTION='https://forms.example.com/f/abc')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn('challenges.cloudflare.com', (out / '_headers').read_text())
+
+    def test_the_secret_key_is_refused_as_a_site_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = run_build(ROOT, '--destination', str(Path(tmp) / 'out'),
+                               HUGO_PARAMS_TURNSTILESITEKEY='1x0000000000000000000000000000000AA')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('looks like the secret key', result.stderr)
+            self.assertNotIn('1x0000000000000000000000000000000AA', result.stderr)
+
+    def test_copy_does_not_inherit_the_site_key(self):
+        hugo = ROOT / 'hugo.toml'
+        original = hugo.read_text()
+        self.assertRegex(original, r'(?m)^  turnstileSiteKey = ')
+        hugo.write_text(re.sub(r'(?m)^  turnstileSiteKey = .*$', f"  turnstileSiteKey = '{self.KEY}'", original))
+        self.addCleanup(hugo.write_text, original)
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = new_site.create(Path(tmp) / 'c', 'Key Co', 'consultant')
+            self.assertIn("turnstileSiteKey = ''", (dest / 'hugo.toml').read_text())
 
 class FontTests(unittest.TestCase):
     def test_every_pairing_is_self_hosted_and_licensed(self):
