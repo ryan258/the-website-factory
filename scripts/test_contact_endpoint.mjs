@@ -46,6 +46,13 @@ check('a stored enquiry is acknowledged', async () => {
   assert.match(ENQUIRY.written[0][1], /test@example\.com/);
 });
 
+check('a form without a budget question is accepted', async () => {
+  const ENQUIRY = store();
+  const response = await post({...ENABLED, ENQUIRY}, {body: VALID.replace('&budget=Under+10k', '')});
+  assert.equal(response.status, 200);
+  assert.equal(ENQUIRY.written.length, 1);
+});
+
 check('a page submission is redirected to the receipt only when stored', async () => {
   const response = await post({...ENABLED, ENQUIRY: store()}, {json: false});
   assert.equal(response.status, 303);
@@ -458,6 +465,24 @@ check('a stored enquiry is still acknowledged when the email fails', async () =>
   const ENQUIRY = store();
   const response = await withFetch(sentMail([], false), () => post({...ENABLED, ...MAIL, ENQUIRY}));
   assert.equal(response.status, 200);
+});
+
+// A Worker (the ./wf package folder) can bind send_email, so it needs no API token.
+check('a Worker email binding sends the enquiry without an API token', async () => {
+  const sent = [];
+  const EMAIL = {send: async message => { sent.push(message); }};
+  const response = await post({...ENABLED, EMAIL, EMAIL_FROM: MAIL.EMAIL_FROM, EMAIL_TO: MAIL.EMAIL_TO});
+  assert.equal(response.status, 200);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].from, MAIL.EMAIL_FROM);
+  assert.equal(sent[0].to, MAIL.EMAIL_TO);
+  assert.equal(sent[0].replyTo, 'test@example.com');
+  assert.match(sent[0].text, /Hello/);
+});
+check('a Worker email binding that fails is not confirmed as delivered', async () => {
+  const EMAIL = {send: async () => { throw new Error('destination not verified'); }};
+  const response = await post({...ENABLED, EMAIL, EMAIL_FROM: MAIL.EMAIL_FROM, EMAIL_TO: MAIL.EMAIL_TO});
+  assert.equal(response.status, 502);
 });
 
 check('half-configured email does not open intake or send', async () => {

@@ -999,10 +999,10 @@
         },
         "budgets": {
           "type": "array",
-          "minItems": 1,
           "items": {
             "$ref": "#/$defs/text"
-          }
+          },
+          "description": "Budget choices. An empty list leaves the question out."
         }
       }
     },

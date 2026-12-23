@@ -94,7 +94,8 @@ def preset_schema(registry, tones, palettes, font_pairings):
                              'description': 'Enquiry form wording, written to data/contact.yaml in a client copy. '
                                             'Omitted keys keep the default wording; field names stay fixed.',
                              'properties': {**{key: text for key in CONTACT_FORM_TEXT},
-                                            'budgets': {'type': 'array', 'minItems': 1, 'items': text}}},
+                                            'budgets': {'type': 'array', 'items': text,
+                                                        'description': 'Budget choices. An empty list leaves the question out.'}}},
             'approved_claims': {'type': 'array', 'items': text,
                                 'description': 'Claims the business has confirmed; see scripts/claims.py'},
         },

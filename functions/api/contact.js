@@ -1,8 +1,8 @@
-// Cloudflare Pages Function: the contact form's only delivery path.
+// The contact form's only delivery path: a Cloudflare Pages Function, or part of the Worker ./wf package writes.
 // Spam: a honeypot and a rate limit always; Cloudflare Turnstile too when the TURNSTILE_SECRET
 // secret is set. The page needs the matching site key (turnstileSiteKey in hugo.toml).
 const LIMITS = {name: 120, email: 254, company: 160, 'project-type': 80, budget: 80, message: 5000};
-const OPTIONAL = new Set(['company']);
+const OPTIONAL = new Set(['company', 'budget']); // a form can leave the budget question out
 const ALLOWED_FIELDS = new Set(['name', 'email', 'company', 'project-type', 'budget', 'message', 'website', 'cf-turnstile-response']);
 const MAX_BODY_BYTES = 65536;
 const MAIL_SETTINGS = ['CF_ACCOUNT_ID', 'CF_EMAIL_TOKEN', 'EMAIL_FROM', 'EMAIL_TO'];
@@ -91,7 +91,9 @@ export async function onRequestPost({request, env, waitUntil}) {
   const open = String(env.ENQUIRY_ENABLED || '').trim().toLowerCase() === 'true';
   // Email goes out through Cloudflare Email Sending only when all four settings exist;
   // a half-filled set is treated as no email at all.
-  const mail = MAIL_SETTINGS.every(name => String(env[name] || '').trim());
+  // A Worker can bind Email Sending directly (env.EMAIL), which needs only the two addresses.
+  const binding = typeof env.EMAIL?.send === 'function' && ['EMAIL_FROM', 'EMAIL_TO'].every(name => String(env[name] || '').trim());
+  const mail = binding || MAIL_SETTINGS.every(name => String(env[name] || '').trim());
   if (!mail && MAIL_SETTINGS.some(name => env[name])) console.warn(`Enquiry email is off: set all of ${MAIL_SETTINGS.join(', ')}.`);
   if (!open || (!env.ENQUIRY && !env.NOTIFICATION_WEBHOOK && !mail)) return done(503, {error: 'This site is not configured to accept enquiries.'});
   // Browsers send Origin with a form POST. One from another website is not our form.
@@ -181,16 +183,18 @@ export async function onRequestPost({request, env, waitUntil}) {
   // Same send as ryanleej.com's form (Jarvis-Vault method site-email-cloudflare-zoho).
   if (mail) notifiers.push(async () => {
     const line = text => String(text).replace(/[\r\n]+/g, ' ');
+    const subject = line(`Website enquiry: ${enquiry['project-type']} from ${enquiry.name}`).slice(0, 200);
+    const text = [`Name: ${enquiry.name}`, `Email: ${enquiry.email}`, enquiry.company ? `Company: ${enquiry.company}` : null,
+      `Project type: ${enquiry['project-type']}`, enquiry.budget ? `Budget: ${enquiry.budget}` : null, `Received: ${enquiry.received}`,
+      '', enquiry.message].filter(part => part !== null).join('\n');
+    if (binding) {
+      await env.EMAIL.send({from: env.EMAIL_FROM, to: env.EMAIL_TO, replyTo: enquiry.email, subject, text}); // throws when refused
+      return true;
+    }
     const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/email/sending/send`, {
       method: 'POST', signal: AbortSignal.timeout(10000),
       headers: {authorization: `Bearer ${env.CF_EMAIL_TOKEN}`, 'content-type': 'application/json'},
-      body: JSON.stringify({
-        from: env.EMAIL_FROM, to: env.EMAIL_TO, reply_to: enquiry.email,
-        subject: line(`Website enquiry: ${enquiry['project-type']} from ${enquiry.name}`).slice(0, 200),
-        text: [`Name: ${enquiry.name}`, `Email: ${enquiry.email}`, enquiry.company ? `Company: ${enquiry.company}` : null,
-          `Project type: ${enquiry['project-type']}`, `Budget: ${enquiry.budget}`, `Received: ${enquiry.received}`,
-          '', enquiry.message].filter(part => part !== null).join('\n'),
-      }),
+      body: JSON.stringify({from: env.EMAIL_FROM, to: env.EMAIL_TO, reply_to: enquiry.email, subject, text}),
     });
     return response.ok && (await response.json().catch(() => null))?.success === true;
   });
