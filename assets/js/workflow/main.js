@@ -3,7 +3,7 @@
 import {app, KEY, library, MAX_BACKUP, MAX_BACKUP_LABEL, starters} from './data.js';
 import {backup, bodyField, contentLabel, contentLeaves, freshPage, freshSection, hasBody, issues, move, starterSection,
   starterSummary, uid, valid} from './model.js';
-import {change, fileHandles, load, page, project, remember, save, say, section, state} from './state.js';
+import {change, fileHandles, forgetHistory, load, page, project, remember, save, say, section, state} from './state.js';
 import {guidance, render} from './views.js';
 
 const PROJECT_LIMIT = 'Project limit: 100. Export a backup before starting another workspace.';
@@ -18,6 +18,7 @@ function newProject(name) {
   state.pageId = p.pages[0].id;
   state.step = 0;
   save();
+  forgetHistory();
   render();
 }
 
@@ -54,6 +55,7 @@ function createStarter(slug, name = '') {
   state.sectionId = pages[0].sections[0]?.id || null;
   state.step = 2;
   const res = save();
+  forgetHistory();
   render();
   if (res.ok) say(`${preset.name} starter loaded. Remove pages and sections that are not needed; all template copy is still a draft.`);
   else say(`${preset.name} starter loaded in memory. ${res.message}`);
@@ -214,8 +216,7 @@ app.addEventListener('click', async e => {
       state.pageId = view?.pageId;
       state.sectionId = view?.sectionId;
       state.compact = view?.compact !== false;
-      state.history = [];
-      state.redo = [];
+      forgetHistory();
       render();
       return;
     }
@@ -337,6 +338,7 @@ async function importProject(file) {
     state.active = p.id;
     state.step = 0;
     save();
+    forgetHistory();
     render();
   } catch (err) {
     say('Import failed: ' + err.message + '. Existing projects were not changed.');
@@ -361,11 +363,12 @@ app.addEventListener('change', async e => {
 window.addEventListener('storage', e => {
   if (e.key === KEY || e.key === null) {
     state.conflict = true;
-    say('Another tab changed project storage. Export this version and reload before continuing.');
+    state.storageAlert = 'Another tab changed project storage. Export this version and reload before continuing.';
+    say(state.storageAlert);
   }
 });
 window.addEventListener('beforeunload', e => {
-  if ((!state.storageOK || state.conflict) && state.history.length) {
+  if (state.unsaved) {
     e.preventDefault();
     e.returnValue = '';
   }

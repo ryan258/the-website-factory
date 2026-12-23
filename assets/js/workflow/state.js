@@ -7,7 +7,7 @@ export const state = {
   db: {version: 1, projects: []},
   active: null, pageId: null, sectionId: null, step: 0, compact: true,
   history: [], redo: [], editUnit: null,
-  storageOK: true, conflict: false, storageAlert: null, lastRaw: null,
+  storageOK: true, conflict: false, unsaved: false, storageAlert: null, lastRaw: null,
 };
 export const fileHandles = new Map();
 
@@ -47,13 +47,14 @@ export function save() {
     project().view = {step: state.step, pageId: state.pageId, sectionId: state.sectionId, compact: state.compact};
   }
   if (!state.storageOK || state.conflict) {
+    state.unsaved = true;
     const msg = state.storageAlert || 'Not saved to this browser. Export a backup before leaving.';
     say(msg);
     return {ok: false, reason: 'unavailable', message: msg};
   }
   try {
     if (localStorage.getItem(KEY) !== state.lastRaw) {
-      state.conflict = true;
+      state.conflict = state.unsaved = true;
       state.storageAlert = 'Another tab changed these projects. Export this version, then reload to open the saved version.';
       say(state.storageAlert);
       return {ok: false, reason: 'conflict', message: state.storageAlert};
@@ -61,10 +62,12 @@ export function save() {
     state.lastRaw = JSON.stringify(state.db);
     localStorage.setItem(KEY, state.lastRaw);
     state.storageAlert = null;
+    state.unsaved = false;
     say('Saved in this browser. Export or save a file for recovery outside this browser.');
     return {ok: true};
   } catch (e) {
     state.storageOK = false;
+    state.unsaved = true;
     state.storageAlert = 'Save failed. Your edits remain on this screen. Export a backup before leaving.';
     say(state.storageAlert);
     return {ok: false, reason: 'failed', message: state.storageAlert};
@@ -83,6 +86,13 @@ export function remember(unit = null) {
   if (undo) undo.disabled = false;
   state.history.push(JSON.stringify(state.db));
   if (state.history.length > 40) state.history.shift();
+}
+
+// A new project starts with no history: undoing its creation deleted it with no way back.
+export function forgetHistory() {
+  state.history = [];
+  state.redo = [];
+  state.editUnit = null;
 }
 
 // Any edit clears the human review and the handoff mark.

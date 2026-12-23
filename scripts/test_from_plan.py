@@ -314,7 +314,10 @@ class FromPlanTests(unittest.TestCase):
                                 'fixture must predate carried page keys')
                 _, preset = convert_plan_to_preset(project, self.registry)
                 original = json.loads((ROOT / 'data/presets' / f"{entry['slug']}.json").read_text())
+                exported = {page['name'] for page in project['pages']}
                 for key in original['pages']:
+                    if key == 'privacy' and original['pages'][key]['title'] not in exported:
+                        continue  # the starters gained this page after these exports were written
                     self.assertIn(key, preset['pages'], f"{entry['slug']}: route /{key}/ was renamed")
 
     def test_legacy_construction_keeps_its_brief_and_classifications(self):

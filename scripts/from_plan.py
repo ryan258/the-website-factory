@@ -356,6 +356,9 @@ def convert_plan_to_preset(project_data, registry):
                         content_block['action']['url'] = action_url(s['target'], ordered_slugs,
                                                                      content_block['action'].get('url', ''),
                                                                      f'{p_title} / {kind}', p_slug)
+                # A button typed and then cleared in the planner leaves an empty shell; that means "no button".
+                if content_block.get('action') == {'label': '', 'url': ''} and 'action' not in registry[kind]['required']:
+                    del content_block['action']
                 errors = schemas.validate(content_block, content_schema['$defs'][f'content-{kind}'],
                                           content_schema, f'{p_title} / {kind} / content')
                 if errors:
@@ -476,9 +479,8 @@ def main():
         parser.error(f'File not found: {plan_path}')
 
     registry = json.loads((ROOT / 'data/modules.json').read_text())
-    plan_data = json.loads(plan_path.read_text())
-
     try:
+        plan_data = json.loads(plan_path.read_text())
         slug, preset = convert_plan_to_preset(plan_data, registry)
     except ValueError as error:
         parser.error(str(error))
