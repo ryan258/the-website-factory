@@ -129,7 +129,7 @@ class ReviewFixTests(unittest.TestCase):
             for line in ('notice:', 'address:', 'email:', 'social:'):
                 number = next(n for n, text in enumerate((root / 'data/site.yaml').read_text().splitlines(), 1) if text.startswith(line))
                 self.assertIn(f'data/site.yaml:{number}', gaps, line)
-            answers = iter(['', '', 'Bentonville, AR', 'nope', 'hi@facts.test', 'Mon–Fri', 'Bentonville, AR', '-', 'Facts Co'])
+            answers = iter(['', '', 'Bentonville, AR', 'nope', 'hi@facts.test', 'nope', '479-555-0142', 'Mon–Fri', 'Bentonville, AR', '-', 'Facts Co', *[''] * 7])  # Enter skips the Google details
             with patch.object(wf, 'ROOT', root), patch('builtins.print'):
                 self.assertEqual(wf.facts(root, ask=lambda _: next(answers)), 0)
             self.assertEqual([g for g in site_state.readiness(root)['placeholders'] if g.startswith('data/site.yaml')], [])

@@ -159,7 +159,9 @@ def draft_plan(brief):
 TEXT, OBJECT, BOOL = {'type': 'string'}, {'type': 'object'}, {'type': 'boolean'}
 SITE = {'type': 'string', 'description': 'A client copy folder; omit for this project.'}
 FACTS = {'type': 'object', 'additionalProperties': False,
-         'properties': {key: TEXT for key in ('tagline', 'description', 'address', 'email', 'hours', 'location', 'notice', 'caption')}}
+         'properties': {key: TEXT for key in (
+             'tagline', 'description', 'address', 'email', 'phone', 'hours', 'location', 'notice', 'caption',
+             'street', 'locality', 'region', 'postcode', 'country', 'opening_hours', 'profiles')}}
 def schema(required=(), **props):
     return {'type': 'object', 'properties': props, 'required': list(required), 'additionalProperties': False}
 
@@ -178,8 +180,9 @@ TOOLS = {
                    'public/ (or public-workshop/).', schema([], workshop=BOOL, site=SITE)),
     'check_site': (check_site, 'Check the last build: links, metadata, headings, robots, and size budgets.',
                    schema([], workshop=BOOL, site=SITE)),
-    'set_facts': (set_facts, 'Set business details in data/site.yaml: tagline, description, address, email, hours, location, '
-                  'notice, and caption (link-preview image). Only facts the business confirmed; never invent them. "" clears one. '
+    'set_facts': (set_facts, 'Set business details in data/site.yaml: tagline, description, address, email, phone, hours, location, '
+                  'notice, caption (link-preview image), and for search engines street, locality, region, postcode, country, '
+                  'opening_hours (Mo-Fr 08:00-17:00, Sa 09:00-12:00) and profiles (https links, spaces between). Only facts the business confirmed; never invent them. "" clears one. '
                   'Side effect: rewrites data/site.yaml; build_site afterwards.', schema(['facts'], facts=FACTS, site=SITE)),
     'status': (status, 'What is left before handover: build freshness, open claims, "To be confirmed" placeholders, content '
                'changed since owner review, and the next step.', schema([], site=SITE)),

@@ -62,13 +62,13 @@ def care_checks(base, cert=cert_days_left, redirect=plain_http):
         days = cert(parts.hostname, parts.port or 443)
         results.append(('ok' if days > CERT_WARN_DAYS else 'WARN', f'certificate valid for {days} more days',
                         '' if days > CERT_WARN_DAYS else 'renewal is due; check the host renews it'))
-    except (OSError, KeyError, ValueError) as error:
+    except (OSError, KeyError, ValueError, http.client.HTTPException) as error:
         results.append(('FAIL', 'certificate could not be checked', str(error)))
     try:
         status, location = redirect(parts.netloc)
         moved = status in (301, 302, 307, 308) and location.startswith('https://')
         results.append(('ok' if moved else 'WARN', 'http:// sends visitors to https://', '' if moved else f'answered {status}'))
-    except OSError:
+    except (OSError, http.client.HTTPException):
         results.append(('ok', 'http:// does not answer, so no visitor lands on an insecure page', ''))
     return results
 
@@ -81,7 +81,7 @@ def check_line(line, **options):
     try:
         results = [('ok' if ok else 'FAIL', what, detail) for ok, what, detail in smoke.run(args)]
         return results + care_checks(args.url.rstrip('/'), **options)
-    except (OSError, ValueError, KeyError) as error:
+    except (OSError, ValueError, KeyError, http.client.HTTPException) as error:
         return [('FAIL', 'site did not answer', str(getattr(error, 'reason', error)))]
 
 def report(lines, now=None, **options):

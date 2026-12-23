@@ -242,6 +242,13 @@ def validate(root=ROOT, workshop=None, extra_presets=None):
                         loc('items', i),
                         'add "scope" and "best" to this item',
                     )
+                if item.get('image') and module != 'work':
+                    fail(
+                        f'{label}: item {i + 1} has an image, but the {module} section does not show item images',
+                        'CONTENT_IMAGE_UNSUPPORTED',
+                        loc('items', i, 'image'),
+                        'remove "image", or show the picture in a work section, or in a hero or about section',
+                    )
                 if item.get('image'):
                     image = Path(item['image'])
                     if image.is_absolute() or '..' in image.parts or not (root / 'assets' / image).is_file():
@@ -335,7 +342,8 @@ def validate(root=ROOT, workshop=None, extra_presets=None):
                                     f'add "anchor": "{parsed.fragment}" to a section on the {page} page',
                                 )
                         path = root / 'content' / parsed.path.strip('/')
-                        if page != 'home' and not any(
+                        # The build writes a missing page file for any page the preset declares.
+                        if page != 'home' and not (profile and page in profile['pages'] and len(parts) == 1) and not any(
                             p.is_file() for p in [path / '_index.md', path / 'index.md', path.with_suffix('.md')]
                         ):
                             fail(
@@ -527,12 +535,55 @@ def validate(root=ROOT, workshop=None, extra_presets=None):
                     )
                     continue
                 check_content(module, profile['sections'][content_key], label, profile, at=f'/sections/{content_key}')
+    errors += unreachable_pages(root, config.get('preset'), profiles.get(config.get('preset')))
     for module, content in examples.items():
         if module not in registry:
             fail(f'Unknown catalog module {module}', 'MODULE_UNKNOWN', None, f'choose one of: {", ".join(registry)}')
         else:
             check_content(module, content, f'catalog/{module}')
     return errors
+
+
+def unreachable_pages(root, slug, profile):
+    """Pages of the selected site that no menu, button or text links to. A visitor can never find one."""
+    site = Path(root) / 'data/site.yaml'
+    if not profile or not site.is_file() or not all(isinstance(p, dict) for p in profile['pages'].values()):
+        return []
+    linked = internal_links(profile) | internal_links(site.read_text())
+    linked |= {url for page in retained_details(Path(root) / 'content', profile)[0] for url in internal_links(page.read_text())}
+    return [
+        Issue(
+            f'{slug}: nothing links to the page /{key}/',
+            'PAGE_UNREACHABLE',
+            f'/pages/{key}',
+            f'add {{label, url: "/{key}/"}} to navigation in data/site.yaml, or link to it from another page',
+        )
+        for key in profile['pages']
+        if key not in ('home', 'privacy') and not linked & {f'/{key}/', f'/{key}'}  # the footer links privacy
+    ]
+
+
+def page_file(key, page, name):
+    """(path under content/, text) of the small file Hugo needs before it renders a preset page."""
+    # The preset's own page description is the authoritative one; head.html, llms.txt and the
+    # sitemap all read it from here. Only fall back to sample wording when the preset omits it.
+    description = (
+        page.get('description') or ''
+    ).strip() or f"{name}: {page['title'].lower()} and sample information. Content awaits business review."
+    return (
+        '_index.md' if key == 'home' else f'{key}/_index.md',
+        json.dumps(dict(title=page['title'], description=description), indent=2) + '\n',
+    )
+
+
+def add_missing_pages(content_root, profile):
+    """Give every preset page its content file. Without one Hugo silently skips the page."""
+    for key, page in profile['pages'].items():
+        file, text = page_file(key, page, profile['name'])
+        path = Path(content_root) / file
+        if not path.is_file():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
 
 
 def replace_block(text, key, value):
@@ -720,6 +771,14 @@ def apply_fonts(destination, pairing):
             (root / 'static/fonts' / f'OFL-{stem}.txt').unlink(missing_ok=True)
 
 
+# schema.org types for search engines; a compiled preset with its own name stays a plain Organization.
+ORGANIZATION_TYPES = {
+    'agency': 'ProfessionalService', 'consultant': 'ProfessionalService', 'clinic': 'MedicalClinic',
+    'restaurant': 'Restaurant', 'nonprofit': 'NGO', 'local-service': 'LocalBusiness',
+    'contractor': 'HomeAndConstructionBusiness', 'construction': 'GeneralContractor',  # "contractor" serves any trade
+}
+
+
 def apply_preset(destination, slug, name):
     """Select pages and remove workshop and unrelated example content in a new copy."""
     import shutil
@@ -755,14 +814,10 @@ def apply_preset(destination, slug, name):
         if path.is_dir() and path.name not in profile['pages']:
             shutil.rmtree(path)
     for key, page in profile['pages'].items():
-        path = root / 'content' / ('_index.md' if key == 'home' else f'{key}/_index.md')
+        file, text = page_file(key, page, name)
+        path = root / 'content' / file
         path.parent.mkdir(parents=True, exist_ok=True)
-        # The preset's own page description is the authoritative one; head.html, llms.txt and the
-        # sitemap all read it from here. Only fall back to sample wording when the preset omits it.
-        description = (
-            page.get('description') or ''
-        ).strip() or f"{name}: {page['title'].lower()} and sample information. Content awaits business review."
-        path.write_text(json.dumps(dict(title=page['title'], description=description), indent=2) + '\n')
+        path.write_text(text)
     prune_unlinked_details(root / 'content', profile)
     # Structured contact choices follow the selected business instead of the agency demo.
     # Project types come from the preset's services section at render time; budgets and any
@@ -775,6 +830,7 @@ def apply_preset(destination, slug, name):
     text = site.read_text()
     navigation = [
         dict(label=p['title'], url='/' if k == 'home' else '/' + k + '/') for k, p in profile['pages'].items()
+        if k != 'privacy'  # the footer links it
     ]
     text = replace_block(text, 'navigation', navigation)
     values = dict(
@@ -784,6 +840,7 @@ def apply_preset(destination, slug, name):
         tagline=profile['label'],
         address='Example business · Details awaiting confirmation',
         email='hello@example.invalid',
+        phone='',
         hours='Hours to be confirmed',
         location='Service location to be confirmed',
     )
@@ -792,7 +849,7 @@ def apply_preset(destination, slug, name):
     # Remove agency-specific footer/legacy copy from the client source.
     text = replace_block(text, 'cta', dict(label='Your next step', heading='Let’s talk about what you need.'))
     # The master's search-engine business details (type, city) belong to the master's business.
-    text = replace_block(text, 'organization', dict(type='Organization'))
+    text = replace_block(text, 'organization', dict(type=ORGANIZATION_TYPES.get(slug, 'Organization')))
     text = replace_block(text, 'social', dict(heading=name, caption='Fictional preview · Content awaiting review'))
     accent = read(root / 'data/tones.json')[profile['tone']]
     text = re.sub(r'^  accent:.*$', '  accent: ' + json.dumps(accent), text, flags=re.M)

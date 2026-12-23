@@ -26,12 +26,13 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 RULES = [
     ('PRICE', r'[$€£]\s?\d[\d,.]*\s?(?:k\b)?', 'a price or amount'),
-    ('PERCENT', r'\b\d+(?:\.\d+)?\s?%', 'a percentage'),
-    ('COUNT', r'\b\d[\d,]*\+?\s+(?:happy\s+)?(?:clients|customers|projects|years|sites|websites|businesses|reviews|'
+    ('PERCENT', r'\b\d+(?:\.\d+)?\s?(?:%|percent\b)', 'a percentage'),
+    ('COUNT', r'(?i)\b\d[\d,]*\+?\s+(?:[a-z-]+\s+){0,2}?(?:clients|customers|projects|years|sites|websites|businesses|reviews|'
               r'patients|members|families|students|donors|volunteers)\b', 'a count of clients, years, or results'),
-    ('RATING', r'\b\d(?:\.\d)?\s?(?:stars?|/\s?5|out of 5)\b', 'a rating'),
-    ('ABSOLUTE', r'(?i)\b(?:best|#1|number one|leading|top[- ]rated|award[- ]winning|world[- ]class|unmatched|'
-                 r'unbeatable|guarantee[sd]?|proven|certified|accredited|licensed|insured|fastest|cheapest|lowest price)\b',
+    ('RATING', r'(?i)\b\d(?:\.\d)?[\s-]?(?:stars?|/\s?5|out of 5)\b', 'a rating'),
+    ('SINCE', r'(?i)\b(?:since|established(?: in)?|est\.?|founded in)\s+(?:1[89]|20)\d\d\b', 'a founding date'),
+    ('ABSOLUTE', r'(?i)(?<!\w)(?:best|#1|number one|leading|top[- ]rated|award[- ]winning|world[- ]class|unmatched|'
+                 r'unbeatable|guarantee[sd]?|proven|certified|accredited|licensed|insured|bonded|warrant(?:y|ies|ied)|fastest|cheapest|lowest price)\b',
      'an absolute or credential claim'),
 ]
 # Every testimonial is a claim that a real person said it.
@@ -85,6 +86,17 @@ def content_strings(preset, root):
             continue
         yield source.relative_to(root).as_posix(), None, source.read_text()
 
+def paragraphs(text):
+    """(line number, text) for each front matter value and body paragraph, so one can be approved alone."""
+    front = re.match(r'---\n.*?\n---\n', text, re.S)
+    head = front.end() if front else 0
+    for number, line in enumerate(text[:head].splitlines(), 1):
+        key, value = re.match(r'\s*(?:-\s+)?(?:([A-Za-z_][\w-]*):(?:\s+|$))?(.*)$', line).groups()
+        if key not in SKIP_KEYS and value.strip() not in ('', '---'):
+            yield number, value.strip().strip('"\'')
+    for block in re.finditer(r'\S.*?(?=\n\s*\n|\s*\Z)', text[head:], re.S):
+        yield text.count('\n', 0, head + block.start()) + 1, block.group(0)
+
 def rendered_strings(preset):
     """(json path, module, text) for every string the preset's pages render."""
     used = {}
@@ -104,15 +116,16 @@ def rendered_strings(preset):
     for key, module in used.items():
         yield from walk(preset.get('sections', {}).get(key), f'sections.{key}', module)
     for page, definition in preset.get('pages', {}).items():
-        for field in ('title', 'description'):
+        for field in ('title', 'seo_title', 'description'):
             if isinstance(definition.get(field), str):
                 yield f'pages.{page}.{field}', None, definition[field]
 
 def denied(sentence, start):
-    """A question asks rather than claims, and 'not a guarantee' denies one: neither needs proof."""
+    """A question asks rather than claims, and 'not a guarantee' denies one: neither needs proof.
+    A denial ends at a comma: "No hidden fees, $99 a month" still states a price."""
     if sentence.rstrip().endswith('?'):
         return True
-    return bool(re.search(r"(?i)\b(?:not|no|never|without|don't|doesn't|cannot|can't|isn't)\b(?:\W+\w+){0,3}\W*$",
+    return bool(re.search(r"(?i)\b(?:not|no|never|without|don't|doesn't|cannot|can't|isn't)\b(?:[\s-]+[\w'’]+){0,3}[\s-]*$",
                           sentence[:start]))
 
 def find(preset, root=None):
@@ -121,7 +134,15 @@ def find(preset, root=None):
     findings = []
     sources = list(rendered_strings(preset))
     if root:
-        sources += list(site_strings(root)) + list(content_strings(preset, root))
+        sources += list(site_strings(root))
+        for path, _, whole in content_strings(preset, root):
+            if whole.strip() in approved:  # a whole file approved before paragraphs could be
+                approved.update(part for _, part in paragraphs(whole))
+            sources += [(f'{path}:{number}', None, part) for number, part in paragraphs(whole)]
+    for key in {s.get('content') for d in preset.get('pages', {}).values() for s in d.get('sections', []) if s.get('module') == 'stats'}:
+        # A stat's number and label are separate fields; read together, "500+" and "Happy clients" is a claim.
+        for i, item in enumerate((preset.get('sections', {}).get(key) or {}).get('items') or []):
+            sources.append((f'sections.{key}.items[{i}]', None, f'{item.get("text", "")} {item.get("title", "")}'))
     for path, module, text in sources:
         hits = [(code, m.group(0), why) for sentence in re.split(r'(?<=[.!?])\s+', text)
                 for code, pattern, why in RULES for m in re.finditer(pattern, sentence)

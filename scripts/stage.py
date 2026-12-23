@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Publish a site to development staging at https://<preset>.258webco.com/
+"""Publish a site to development staging at https://<client>.258webco.com/
 
   python3 scripts/stage.py [SITE_FOLDER]     # default: this project
   ./wf stage [SITE_FOLDER]
 
+<client> is the project name in the site's wrangler.toml, made from the client's name, so two
+clients on one preset never share a link. reports/staging.json records which folder owns each link.
 That address is the link a client gets during development. Each site is its own static-only
-Cloudflare Worker, stage-<preset>, in the 258webco account; wrangler creates the DNS record
+Cloudflare Worker, stage-<client>, in the 258webco account; wrangler creates the DNS record
 and certificate for the subdomain. When the client takes ownership, their site moves to their
 own Cloudflare account and domain (docs/operator-guide.md), and this one is removed with
-`npx wrangler delete --name stage-<preset>`.
+`npx wrangler delete --name stage-<client>`.
 
 Staging is never a release:
 - always noindex (page tag, robots.txt, and an X-Robots-Tag header), with the contact form off;
@@ -24,6 +26,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 DOMAIN = '258webco.com'
@@ -34,12 +37,24 @@ WRANGLER = shlex.split(os.environ.get('WRANGLER', 'npx --yes wrangler@4.136.2'))
 
 
 def label(site):
-    """DNS label from the preset slug; 57 characters leaves room for the "stage-" Worker prefix."""
-    slug = json.loads((site / 'data/factory.json').read_text())['preset']
+    """DNS label from the client's project name; 57 characters leaves room for the "stage-" Worker prefix."""
+    slug = str(tomllib.loads((site / 'wrangler.toml').read_text()).get('name') or '')
     name = re.sub(r'[^a-z0-9]+', '-', slug.lower())[:57].strip('-')
     if not name or name in RESERVED:
-        raise ValueError(f'{slug!r} cannot be a staging subdomain of {DOMAIN}; rename the preset.')
+        raise ValueError(f'{slug!r} cannot be a staging subdomain of {DOMAIN}; change "name" in its wrangler.toml.')
     return name
+
+
+def claim_link(name, site, register=None):
+    """Record that this folder owns the link; refuse when a different, existing folder already does."""
+    register = register or ROOT / 'reports/staging.json'
+    owners = json.loads(register.read_text()) if register.is_file() else {}
+    owner = owners.get(name)
+    if owner and owner != str(site) and Path(owner).is_dir():
+        raise ValueError(f'https://{name}.{DOMAIN}/ already belongs to {owner}. '
+                         f'Change "name" in {site}/wrangler.toml to give this site its own link.')
+    register.parent.mkdir(parents=True, exist_ok=True)
+    register.write_text(json.dumps({**owners, name: str(site)}, indent=2) + '\n')
 
 
 def stage(site=None):
@@ -47,6 +62,7 @@ def stage(site=None):
     if not (site / 'data/factory.json').is_file() or not (site / 'scripts/build.py').is_file():
         raise ValueError(f'{site} is not a factory site: it needs data/factory.json and scripts/build.py.')
     name = label(site)
+    claim_link(name, site)
     host = f'{name}.{DOMAIN}'
     sys.path.insert(0, str(ROOT / 'scripts'))
     import build

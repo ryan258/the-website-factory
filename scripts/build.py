@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build from any cwd using the project's private pinned Hugo and Dart Sass (scripts/setup.py), or system ones."""
 import argparse
+import errno
 import os
 from pathlib import Path
 import re
@@ -10,7 +11,7 @@ import sys
 import tempfile
 import json
 import hashlib
-from factory import prune_unlinked_details, validate
+from factory import add_missing_pages, prune_unlinked_details, validate
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -181,6 +182,7 @@ def content_selection(destination, workshop=None):
         if path.is_dir() and path.name not in profile['pages']:
             if path.name != 'site-kit' or not config['workshop']:
                 shutil.rmtree(path)
+    add_missing_pages(destination, profile)
     prune_unlinked_details(destination, profile)
 
 def main():
@@ -210,13 +212,13 @@ def main():
             return emit(errors)
         fail("Invalid factory configuration:\n" + "\n".join(errors))
     env = environment()
-    from site_state import readiness, settings, source_inventory, write_receipt
+    from site_state import readiness, selected, settings, source_inventory, write_receipt
     try:
         effective = settings(ROOT, env, args.base_url, True if args.workshop else None)
         if not effective['noindex']:
             state = readiness(ROOT)
             problems = [f"{f['path']}: unapproved {f['reason']}" for f in state['open_claims']]
-            problems += [f'{path}: To be confirmed' for path in state['placeholders']]
+            problems += [f'{path}: ' + ('unchanged sample text' if path in state['samples'] else 'To be confirmed') for path in state['placeholders']]
             if not state['content_review_current']:
                 problems.append('Content review is missing or stale. Review changed fields with ./wf status; the owner records review with ./wf approve --by NAME.')
             if effective['workshop']:
@@ -226,6 +228,8 @@ def main():
             if (effective['contact_mode'] == 'inquiry' and effective['form_enabled']
                     and not effective['form_action'] and effective['intake_enabled'] != 'true'):
                 problems.append('The built-in form is on but wrangler.toml does not enable intake. Keep the form off or configure the owner-authorized deployment consistently.')
+            if effective['contact_mode'] == 'inquiry' and effective['form_enabled'] and 'privacy' not in selected(ROOT)['pages']:
+                problems.append('The contact form is on but the site has no privacy page. Add a "privacy" page that says what the form stores and for how long.')
             if problems:
                 fail('Release content is not ready:\n' + '\n'.join(problems))
         inputs = source_inventory(ROOT)
@@ -291,7 +295,7 @@ def main():
     if args.json:
         from report import emit
         return emit([], output=args.destination)
-    print(f'Build and generated-output checks passed: {args.destination}')
+    print(f'Build and generated-output checks passed: {args.destination}', flush=True)
     if args.serve:
         from functools import partial
         from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -315,7 +319,14 @@ def main():
                 if self.command != 'HEAD':
                     self.wfile.write(body)
         handler = partial(Preview, directory=str(destination))
-        with ThreadingHTTPServer(('127.0.0.1', args.port), handler) as server:
+        try:
+            server = ThreadingHTTPServer(('127.0.0.1', args.port), handler)
+        except OSError as error:
+            if error.errno != errno.EADDRINUSE:
+                raise
+            print(f'Port {args.port} is already in use. The build is fine; preview it with --port {args.port + 1}.', file=sys.stderr)
+            return 1
+        with server:
             print(f'Preview: http://127.0.0.1:{args.port}/ — serving verified output; rebuild after edits.', flush=True)
             try:
                 server.serve_forever()

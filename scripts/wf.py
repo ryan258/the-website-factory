@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Short, local-only factory commands. No deployment or paid calls are implicit."""
+"""Short factory commands. Everything stays on this computer except `stage`, which publishes a review link. No paid calls."""
 import argparse
 from datetime import datetime, timezone
 import json
@@ -28,18 +28,26 @@ def backup(root):
     files.update(p.relative_to(root).as_posix() for p in (root / '.github').rglob('*') if p.is_file())
     files.update(name for name in ('README.md', 'AGENTS.md', 'wf', 'factory-capabilities.json', 'package.json',
                                   'package-lock.json', 'requirements-dev.txt', 'requirements-vertical.txt', 'ruff.toml', '.mcp.json', '.gitignore',
+                                  'CLAUDE.md', 'HAPPY-PATH.md', 'NEXT.md', 'SECURITY.md', 'CHANGELOGS.md', 'roadmap.md', 'go.sh',
                                   'care-sites.txt')
                  if (root / name).is_file())
     files = {name for name in files if not any(part == '.env' or part.startswith('.env.') or part in
              ('.git', '.venv', 'node_modules', '__pycache__') for part in Path(name).parts)}
     target = root / 'reports/backups' / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ') + '.zip')
     target.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(target, 'x', compression=zipfile.ZIP_DEFLATED) as archive:
-        for name in sorted(files):
-            path = root / name
-            if path.is_symlink() or any(p.is_symlink() for p in path.parents if p != root and root in p.parents):
-                raise ValueError(f'Backup refuses symlink: {name}')
-            archive.write(path, name)
+    for name in files:
+        path = root / name
+        if path.is_symlink() or any(p.is_symlink() for p in path.parents if p != root and root in p.parents):
+            raise ValueError(f'Backup refuses symlink: {name}')
+    # Named .zip only once complete, so an interrupted backup can never be mistaken for a good one.
+    pending = target.with_suffix('.partial')
+    try:
+        with zipfile.ZipFile(pending, 'x', compression=zipfile.ZIP_DEFLATED) as archive:
+            for name in sorted(files):
+                archive.write(root / name, name)
+        pending.replace(target)
+    finally:
+        pending.unlink(missing_ok=True)
     return target
 
 
@@ -54,7 +62,7 @@ def restore(archive_path, destination):
         for item in entries:
             path = Path(item.filename)
             mode = item.external_attr >> 16
-            if (path.is_absolute() or '..' in path.parts or '\\' in item.filename or ':' in item.filename
+            if (path.is_absolute() or '..' in path.parts or '\\' in item.filename or re.match(r'[A-Za-z]:', item.filename)
                     or stat.S_ISLNK(mode) or item.is_dir() or not path.parts
                     or any(part in ('.git', '.env', '.venv', 'node_modules') or part.startswith('.env.') for part in path.parts)):
                 raise ValueError(f'Unsafe backup entry: {item.filename}')
@@ -74,37 +82,69 @@ def restore(archive_path, destination):
 
 
 FACTS = [('tagline', 'Tagline (one short line)'), ('description', 'One sentence for search results'),
-         ('address', 'Footer address or service area'), ('email', 'Public email address'),
+         ('address', 'Footer address or service area'), ('email', 'Public email address'), ('phone', 'Public phone number'),
          ('hours', 'Opening hours'), ('location', 'Where the business works'),
          ('notice', 'Footer note after the name (usually blank)')]
 
+# Details kept inside a one-line mapping in site.yaml: the link-preview image, and what search engines read.
+MAPPED = {
+    'caption': ('social', 'Caption on the link-preview image'),
+    'street': ('organization', 'Street address for Google (blank if customers do not visit)'),
+    'locality': ('organization', 'Town or city'), 'region': ('organization', 'State or region, such as AR'),
+    'postcode': ('organization', 'ZIP or postcode'), 'country': ('organization', 'Country code, such as US'),
+    'opening_hours': ('organization', 'Opening hours for Google, like Mo-Fr 08:00-17:00, Sa 09:00-12:00'),
+    'profiles': ('organization', 'Links to the business on Google, Facebook and so on, with spaces between'),
+}
+DAY, TIME = '(?:Mo|Tu|We|Th|Fr|Sa|Su)', r'(?:[01]\d|2[0-3]):[0-5]\d'
+OPENING = re.compile(rf'{DAY}(?:-{DAY})? {TIME}-{TIME}(?:, *{DAY}(?:-{DAY})? {TIME}-{TIME})*')
 
 EMAIL = re.compile(r'[^@\s]+@[^@\s]+\.[^@\s]+')
+
+
+def fact_error(key, value):
+    """Why this value cannot be used, or None. A blank value is always fine: it clears the fact."""
+    import factory
+    if not value:
+        return None
+    if key == 'email' and not EMAIL.fullmatch(value):
+        return f'{value!r} is not an email address.'
+    if key == 'phone' and factory.contact_link_error('tel:' + value):
+        return f'{value!r} is not a phone number of 7 to 15 digits.'
+    if key == 'opening_hours' and not OPENING.fullmatch(value):
+        return f'{value!r} is not in the form Mo-Fr 08:00-17:00, Sa 09:00-12:00.'
+    if key == 'profiles' and not all(re.fullmatch(r'https://[^\s/]+\.[^\s]+', link) for link in value.split()):
+        return 'Use full https:// links with spaces between them.'
+    return None
 
 
 def write_facts(root, values):
     """Set confirmed business details in data/site.yaml and return the factory's validation errors.
 
-    values maps FACTS keys, or 'caption' for the link-preview image, to strings; '' clears one.
+    values maps FACTS or MAPPED keys to strings; '' clears one.
     Every value is checked before anything is written, so a bad one changes nothing."""
     import factory
     path = root / 'data/site.yaml'
     text = path.read_text()
-    known = [key for key, _ in FACTS] + ['caption']
+    known = [key for key, _ in FACTS] + list(MAPPED)
     for key, value in values.items():
         if key not in known:
             raise ValueError(f'Unknown fact {key!r}. Use one of: {", ".join(known)}.')
         if not isinstance(value, str):
             raise ValueError(f'{key} must be text.')
-        if key == 'email' and value and not EMAIL.fullmatch(value):
-            raise ValueError(f'{value!r} is not an email address.')
+        if problem := fact_error(key, value):
+            raise ValueError(problem)
+    if 'phone' in values and not re.search(r'^phone:', text, re.M):  # a copy made before phones were asked for
+        text = re.sub(r'^(email:.*\n)', r'\1phone: ""\n', text, count=1, flags=re.M)
     for key, value in values.items():
-        if key == 'caption':
-            social = re.search(r'^social:\s*(\{.*\})\s*$', text, re.M)
-            if not social:  # one-line JSON mapping, as new_site.py writes it
-                raise ValueError('data/site.yaml has no one-line social mapping to hold a caption.')
-            card = {**json.loads(social.group(1)), 'caption': value}
-            text = text[:social.start()] + 'social: ' + json.dumps(card, ensure_ascii=False) + text[social.end():]
+        if key in MAPPED:
+            block = MAPPED[key][0]
+            found = re.search(rf'^{block}:\s*(\{{.*\}})\s*$', text, re.M)
+            if not found:  # one-line JSON mapping, as new_site.py writes it
+                raise ValueError(f'data/site.yaml has no one-line {block} mapping to hold {key}.')
+            mapping = {**json.loads(found.group(1)), key: value}
+            if not value and block == 'organization':
+                del mapping[key]
+            text = text[:found.start()] + f'{block}: ' + json.dumps(mapping, ensure_ascii=False) + text[found.end():]
             continue
         match = re.search(rf'^{key}:(.*)$', text, re.M)
         if not match:
@@ -135,26 +175,27 @@ def facts(root, ask=input):
     import factory
     text = (root / 'data/site.yaml').read_text()
     print('Business details for data/site.yaml. Type only confirmed facts.\nEnter keeps the current value; a single - clears it.')
-    values = {}
+    values, questions = {}, []
     for key, question in FACTS:
         match = re.search(rf'^{key}:(.*)$', text, re.M)
-        if not match:
-            continue
-        old = factory.yaml_scalar(match.group(1))
+        if match or key == 'phone':
+            questions.append((key, question, factory.yaml_scalar(match.group(1)) if match else ''))
+    for key, (block, question) in MAPPED.items():
+        found = re.search(rf'^{block}:\s*(\{{.*\}})\s*$', text, re.M)
+        if found:
+            questions.append((key, question, json.loads(found.group(1)).get(key, '')))
+    for key, question, old in questions:
         for _ in range(5):
             answer = ask(f'\n{question}\n  now: {old or "(blank)"}\n  > ').strip()
-            value = old if not answer else '' if answer == '-' else answer
-            if key != 'email' or not value or EMAIL.fullmatch(value):
+            value = '' if answer == '-' else answer
+            problem = fact_error(key, value)
+            if not problem:
                 break
-            print('  That is not an email address. Try again, or - to leave it blank.')
+            print(f'  {problem} Try again, or - to leave it blank.')
         else:
             raise ValueError(f'No usable {key} given.')
-        values[key] = value
-    social = re.search(r'^social:\s*(\{.*\})\s*$', text, re.M)
-    if social:
-        old = json.loads(social.group(1)).get('caption', '')
-        answer = ask(f'\nCaption on the link-preview image\n  now: {old or "(blank)"}\n  > ').strip()
-        values['caption'] = old if not answer else '' if answer == '-' else answer
+        if answer:  # Enter keeps the current value, here and in the page copy that repeats it
+            values[key] = value
     errors = write_facts(root, values)
     print('\nSaved data/site.yaml.' + (' Problems:\n' + '\n'.join(errors) if errors else ' Next: ./wf status, then ./wf open.'))
     return 1 if errors else 0
@@ -169,12 +210,13 @@ COMMANDS = {
     'backup': 'source archive under reports/backups/',
     'restore': 'ARCHIVE NEW_FOLDER: unpack a backup into a new folder',
     'handover': 'build and write the handover report',
-    'approve': '--by NAME: record owner review of the current content',
+    'approve': '--by NAME: record owner review of the current content (--keep-sample-text accepts neutral starter wording)',
     'preview-plan': 'PLAN_JSON NEW_FOLDER: build and serve a saved plan (no API call)',
     'eject': 'NEW_FOLDER: plain Hugo copy with no factory attached',
+    'package': 'SITE_FOLDER NEW_FOLDER --domain NAME: readable pages, form and Cloudflare settings for the client to own',
     'care': 'care-plan check of live sites in care-sites.txt (GET only)',
     'upgrade': 'CLIENT_FOLDER [--write]: send committed factory fixes to a client copy (dry run first)',
-    'stage': '[SITE_FOLDER]: publish to https://<preset>.258webco.com/ for client review (noindex, form off)',
+    'stage': '[SITE_FOLDER]: publish to https://<client>.258webco.com/ for client review (noindex, form off)',
 }
 
 def summary(status, shown=8):
@@ -184,7 +226,9 @@ def summary(status, shown=8):
         return [f'{label}: {len(items)}{more}'] + [f'  - {item}' for item in items[:shown]]
     lines = [status['project'], 'Build: ' + ('current' if status['build_current'] else 'out of date')]
     lines += [f'  - {problem}' for problem in status['build_problems']]
-    lines += listed('Open claims', status['open_claims']) + listed('To be confirmed', status['placeholders'])
+    lines += listed('Open claims', [f'{c["path"]}: {c["reason"]} — "{c["match"]}"' for c in status['open_claims']])
+    lines += listed('To be confirmed', [p for p in status['placeholders'] if p not in status['samples']])
+    lines += listed('Starter wording not yet rewritten', status['samples']) if status['samples'] else []
     review = status['owner_review']
     lines += [f'Owner review: {review}'] if review != 'changed' else listed('Changed since owner review', status['changed_fields'])
     return '\n'.join(lines + [f'Next: {status["next_action"]}'])
@@ -210,6 +254,10 @@ def main(argv=None):
             if not (ROOT / 'scripts/stage.py').is_file():
                 raise ValueError('run ./wf stage from the factory, not from a client copy')
             return call('stage.py', *rest)
+        if args.command == 'package':
+            if not (ROOT / 'scripts/package.py').is_file():
+                raise ValueError('run ./wf package from the factory, not from a client copy')
+            return call('package.py', *rest)
         if args.command == 'care':
             return call('care.py', *rest)
         if args.command == 'handover':
@@ -243,13 +291,25 @@ def main(argv=None):
         if args.command == 'approve':
             review_parser = argparse.ArgumentParser(prog='./wf approve', description='Record owner review of the exact current content.')
             review_parser.add_argument('--by', required=True, help='Person who actually reviewed the facts and asset rights')
+            review_parser.add_argument('--keep-sample-text', action='store_true',
+                                       help='The owner read the unchanged starter wording and wants to keep it. Wording that calls itself fictional or a sample is still refused')
             review_args = review_parser.parse_args(rest)
             if not review_args.by.strip():
                 parser.error('Reviewer must not be empty.')
+            errors = site_state.build_evidence(ROOT, ROOT / 'public')[1]
+            if errors:
+                raise ValueError('The build is out of date, so the owner has not seen this content. Run ./wf open first.\n  ' + '\n  '.join(errors[:5]))
+            kept = {}
+            if review_args.keep_sample_text:
+                kept = {path: text for path, text in site_state.prose(site_state.selected(ROOT), ROOT)
+                        if path in state['samples'] and not site_state.FICTIONAL.search(text)}
+                state['placeholders'] = [path for path in state['placeholders'] if path not in kept]
             if state['open_claims'] or state['placeholders']:
                 raise ValueError('Open claims/placeholders remain. Review ./wf status and confirm exact claims before approving.')
             record = dict(version=1, reviewer=review_args.by.strip(), reviewed_at=datetime.now(timezone.utc).isoformat(),
                           fields=state['fields'], scope='rendered-content-and-asset-rights')
+            if kept:
+                record['kept_samples'] = sorted(map(site_state.text_hash, kept.values()))
             path = ROOT / 'data/content-review.json'
             pending = path.with_suffix('.json.tmp')
             pending.write_text(json.dumps(record, indent=2) + '\n')
@@ -261,12 +321,12 @@ def main(argv=None):
         review = 'current' if state['content_review_current'] else 'changed' if state['reviewed'] else 'none yet'
         # Same order approve enforces: a current build, no open claims or placeholders, then the owner's review.
         next_action = ('./wf open' if errors
-                       else 'Confirm the open claims and "To be confirmed" items' if state['open_claims'] or state['placeholders']
+                       else 'Confirm the open claims and "To be confirmed" items, and rewrite the starter wording' if state['open_claims'] or state['placeholders']
                        else './wf approve --by NAME once the owner has reviewed the content' if review == 'none yet'
                        else 'Review the listed content fields' if review == 'changed' else './wf handover')
         output = dict(project=site_state.selected(ROOT)['name'], source=str(ROOT),
                       build_current=not errors, build_problems=errors, release_id=receipt['release_id'] if receipt else None,
-                      open_claims=state['open_claims'], placeholders=state['placeholders'], owner_review=review,
+                      open_claims=state['open_claims'], placeholders=state['placeholders'], samples=state['samples'], owner_review=review,
                       changed_fields=state['changed_fields'] if review == 'changed' else [],
                       content_review_current=state['content_review_current'], next_action=next_action)
         if '--json' in rest:

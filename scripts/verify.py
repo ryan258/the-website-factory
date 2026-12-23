@@ -10,6 +10,7 @@ edits count, .gitignore'd files do not) to a temporary folder, links the install
 the gates there. Nothing is staged or changed here. Browser checks and the Pages contact test are left to CI.
 """
 import argparse
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -28,10 +29,15 @@ GATES = [
     ['npm', 'run', '-s', 'lint'],
 ]
 
+def environment(root=ROOT):
+    """The project's .venv first on PATH, as ./wf uses it: the AI tests need its anthropic package."""
+    venv = root / '.venv/bin'
+    return {**os.environ, 'PATH': f'{venv}{os.pathsep}{os.environ["PATH"]}'} if venv.is_dir() else dict(os.environ)
+
 def run_all(commands, folder):
     for command in commands:
         print('$', ' '.join(command), flush=True)
-        if subprocess.run(command, cwd=folder).returncode:
+        if subprocess.run(command, cwd=folder, env=environment()).returncode:
             print(f'\nFAILED: {" ".join(command)}', file=sys.stderr)
             return 1
     return 0

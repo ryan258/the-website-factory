@@ -18,7 +18,7 @@ FILES = ('hugo.toml', '.hugo-version', '.sass-version', '.gitignore', 'README.md
 MASTER_ONLY_TESTS = ('test_factory.py', 'test_starter.py', 'test_from_plan.py', 'test_schemas.py', 'test_claims.py',
                      'test_ai.py', 'test_mcp.py', 'test_evals.py', 'test_handover.py', 'test_library.py', 'test_enquiries.py',
                      'test_links.py', 'test_doctor.py', 'test_setup.py', 'test_smoke.py', 'test_care.py', 'test_plan_fidelity.py', 'test_scaffold_core.py',
-                     'test_review_fixes.py', 'test_three_layouts.py', 'test_component_expansion.py', 'test_upgrade.py', 'check_planner_fidelity.cjs',
+                     'test_review_fixes.py', 'test_three_layouts.py', 'test_component_expansion.py', 'test_upgrade.py', 'test_ready.py', 'test_package.py', 'check_package.sh', 'check_planner_fidelity.cjs',
                      'check_workshop.cjs', 'check_components.cjs', 'check_workflow.cjs', 'verify.py', 'verify_review.py')
 CLIENT_TEST = ('python3 scripts/factory.py && python3 scripts/check_site.py && python3 scripts/claims.py --strict '
                '&& python3 scripts/contrast.py && node scripts/test_contact_endpoint.mjs')
@@ -153,36 +153,58 @@ npx wrangler pages project create {slug} --production-branch main
 npx wrangler pages deploy public --project-name {slug}
 ```
 
-Review the `.pages.dev` preview before any custom domain is attached. Adding a domain is
-the client's decision, not a step this guide assumes.
+Review the `.pages.dev` preview before attaching a domain.
 
-## 3. Decide whether this site accepts enquiries
+## 3. Attach the client's domain
 
-The contact form is inert until all three are done, in this order:
+Dashboard → Workers & Pages → {slug} → Custom domains → Set up a custom domain. The domain is the
+client's decision and the client's purchase.
 
-1. `npx wrangler kv namespace create ENQUIRY` — a namespace owned by this client.
+## 4. Decide whether this site accepts messages
+
+The contact form stays off until all of these are done, in this order:
+
+1. `npx wrangler kv namespace create ENQUIRY` makes a store owned by this client.
 2. Put its id in `wrangler.toml` and uncomment the `[[kv_namespaces]]` block.
-3. Uncomment `[vars] ENQUIRY_ENABLED = "true"` there, or set that variable on the Pages
-   project. Without it the endpoint refuses every submission, deliberately.
+3. Uncomment `[vars] ENQUIRY_ENABLED = "true"` in `wrangler.toml`. That file is the only place Pages
+   reads it from: a variable set in the dashboard is ignored. Without it every message is refused.
+4. `npx wrangler pages secret put RATE_LIMIT_SALT --project-name {slug}`, with any long random text.
+   Without it the stored IP hashes can be reversed.
+5. Read the privacy page against what the form really does, and set its date.
 
-Then build with the form rendered: `HUGO_PARAMS_FORMENABLED=true python3 scripts/build.py`,
-and confirm receipt end to end (`scripts/check_contact.sh`, or a real submission read back
-with `npx wrangler kv key list --binding ENQUIRY --remote`) before telling the client the
-form works. Set a secret salt for the rate limiter (`npx wrangler pages secret put RATE_LIMIT_SALT --project-name {slug}`, any long random
-string), or the stored IP hashes can be reversed. Agree who monitors enquiries, and how often, before launch.
+To email each message to the client, set all four of `CF_EMAIL_TOKEN`, `CF_ACCOUNT_ID`, `EMAIL_FROM` and
+`EMAIL_TO` with `npx wrangler pages secret put NAME --project-name {slug}`. Three out of four means no email.
+Agree who reads messages, and how often, before launch. Stored messages delete themselves after 90 days.
 
 If spam arrives, add Cloudflare Turnstile. Create a widget for this client's domain only, set its secret key first
 (`npx wrangler pages secret put TURNSTILE_SECRET --project-name {slug}`), then put its site key in `hugo.toml` as
-`turnstileSiteKey`, say so on the privacy page, and deploy. The secret without the site key refuses every enquiry.
+`turnstileSiteKey`, say so on the privacy page, and deploy. The secret without the site key refuses every message.
 
-## 4. Publishing decisions that remain open
+No form? Set `contact_mode` to `email` or `link` in the preset instead, and skip this step.
 
-- `noindex` stays on and `baseURL` stays at `example.invalid` until the owner decides
-  otherwise (`hugo.toml`).
-- Sample content, prices, claims, and contact details must be replaced with confirmed
-  client facts.
-- Performance and accessibility results from the source project do not transfer. Re-run
-  the checks against this instance.
+## 5. Go live
+
+Everything until now was hidden from search engines. The public build refuses to run while sample text, open
+claims, "To be confirmed" items, or an unrecorded owner review remain. `./wf status` lists what is left.
+
+```sh
+./wf open                          # the owner reads the site
+./wf approve --by OWNER_NAME       # records that review; any later edit needs a new one
+HUGO_PARAMS_NOINDEX=false HUGO_PARAMS_FORMENABLED=true python3 scripts/build.py --base-url https://CLIENT-DOMAIN/
+npx wrangler pages deploy public --project-name {slug}
+python3 scripts/smoke.py https://CLIENT-DOMAIN --form on
+```
+
+Leave out `HUGO_PARAMS_FORMENABLED=true` and use `--form off` when the site has no form.
+
+Then send one real test message and read it back:
+
+```sh
+npx wrangler kv key list --binding ENQUIRY --remote --prefix enquiry:
+```
+
+Do not skip the test. A form that looks fine and drops messages is worse than none.
+Results from the source project do not transfer: run `./wf check` and `./wf handover` for this site.
 """)
 
 
@@ -236,6 +258,7 @@ def create(destination, name, preset="agency", palette=None, fonts=None, *, prof
         (destination / 'scripts/vertical_site.py').unlink(missing_ok=True)
         (destination / 'scripts/upgrade.py').unlink(missing_ok=True)  # ./wf upgrade runs from the factory
         (destination / 'scripts/stage.py').unlink(missing_ok=True)  # one shared staging project, run from the factory
+        (destination / 'scripts/package.py').unlink(missing_ok=True)  # reads the factory's own contact endpoint
         record_factory_commit(destination)
         shutil.rmtree(destination / 'scripts/fixtures', ignore_errors=True)  # recorded planner exports for the master's tests
         client_package(destination)
@@ -286,6 +309,8 @@ def create(destination, name, preset="agency", palette=None, fonts=None, *, prof
         text = re.sub(r"^\s*turnstileSiteKey\s*=.*$", "  turnstileSiteKey = ''", text, flags=re.M)
         conf.write_text(text)
         (destination / 'docs/acceptance.md').write_text('# New instance: not yet verified\n\nNo source-project performance or accessibility results apply to this instance. Run the local checks and review all sample content before publication. No deployment or form delivery has been performed.\n\nWhen the site is ready for review, replace this file with a fresh report:\n\n    python3 scripts/handover.py --build --output docs/acceptance.md\n')
+        from site_state import record_samples
+        record_samples(destination)
         final_errors = validate(destination)
         if final_errors:
             raise ValueError('Client configuration is invalid: ' + '; '.join(final_errors))

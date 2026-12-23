@@ -95,7 +95,10 @@ def main(argv=None):
         parser.error('Choose a destination outside the factory. No API call was made.')
     if args.plan:
         plan_file = Path(args.plan).name
-        plan = json.loads(Path(args.plan).read_text())
+        try:
+            plan = json.loads(Path(args.plan).read_text())
+        except (OSError, ValueError) as error:
+            parser.error(f'Cannot read the plan {plan_file}: {error}')
     else:
         import draft_plan
         plan_file = Path(args.brief).name
