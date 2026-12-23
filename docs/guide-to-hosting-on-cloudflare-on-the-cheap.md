@@ -232,8 +232,9 @@ One short document per client, in the client's own copy as `docs/handover.md`, w
 language. It extends what `./wf handover` already generates (build evidence, claims status, content
 review). The sections below are what is still missing.
 
-0. **Before writing it:** run `./wf eject ../<client>-delivery` and hand over that folder, not the factory copy
-   (see the operator guide). Its README and `docs/cloudflare-setup.md` already say how to build and deploy.
+0. **Before writing it:** run `./wf eject ../<client>-delivery` and hand over that folder, not the factory copy,
+   or `./wf package` if the client will edit pages themselves
+   (see the operator guide). The ejected README and `docs/cloudflare-setup.md` already say how to build and deploy.
 1. **What you have.** One paragraph: the site address, what the pages are, what the form does.
 2. **Who owns what.** A table: Cloudflare account, domain, mailbox, GitHub repo (if any), design files.
    Each row says owner, login email, and where the renewal date is.
@@ -261,21 +262,21 @@ API tokens, confirm the client can deploy or has a care plan, then reduce our me
 
 ---
 
-## Part 4 — Not built or not decided
+## Part 4 — Not built, not decided, or not yet confirmed
 
 1. **R2 images: decided against for now (2026-10-14).** Images stay in the site. Revisit when a client needs
    media over 25 MiB or 20,000 files. It would need a change to: `img-src` in `static/_headers` and the build's CSP, the
    cross-origin image check in `scripts/check_site.py`, and validation of media URLs in
    `scripts/factory.py`. Until then, images live in the site.
-2. **Sending mail from the domain.** Cloudflare Email Sending needs the Workers Paid plan (3,000 messages a month included; it was
-   a public beta at last check). Sending only to a *verified destination address* is free on every
-   plan, so a contact-form alert email to the client's own inbox could be free, via Cloudflare's REST API
-   from the form function. Done 2026-12-03: the function calls that REST API when the four email
-   settings are set (cloudflare-setup.md step 5b). Confirm the plan's sending limits per account.
+2. **Sending mail from the domain.** Cloudflare Email Sending works on the free plan for *verified destination
+   addresses* (checked 2026-12-22), so contact-form alerts to the client's own inbox are free. Sending to anyone else needs
+   the Workers Paid plan. Built 2026-12-03: the form
+   function calls Cloudflare's REST API when the four email settings are set (cloudflare-setup.md step 5b). Confirm the plan's sending limits per account.
 3. **Menu names in the existing runbook.** [cloudflare-setup.md](cloudflare-setup.md)
    step 5 was updated to note Cloudflare's current location under **Compute → Email Service → Email Routing**
    (with the older DNS → Records path noted). Re-confirm against the live dashboard during onboarding.
-4. **Client GitHub deploy workflow** does not exist for client copies.
+4. **Client publishing from GitHub.** Built 2026-12-22: `./wf package` writes a folder the client's own Cloudflare account
+   publishes from GitHub each time a file changes (operator guide). Not yet tried on a real client account.
 5. **Account-level facts to verify on the first real client.** The exact permissions of the Administrator
    role (can it manage Registrar, DNS, Email Routing, Pages and KV?), and whether the invite screen offers
    narrower roles. If Administrator is too broad or too narrow, change Part 1, step 3.

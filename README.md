@@ -12,7 +12,8 @@ in [the remediation record](docs/remediation-2026-10-03.md).
 ./wf backup       # source archive under reports/backups/
 ./wf care         # care-plan check of live sites in care-sites.txt (GET only)
 ./wf upgrade ../client   # send committed factory fixes to a client copy (dry run; add --write)
-./wf stage [../client]   # publish a noindex, form-off copy to https://<preset>.258webco.com/
+./wf package ../client ../site --domain example.com   # a folder the client owns and edits
+./wf stage [../client]   # publish a noindex, form-off copy to https://<client-name>.258webco.com/
 ```
 
 All helper scripts now require **Python 3.11+** for shared TOML parsing. The optional
@@ -151,10 +152,11 @@ Client copies must start without inherited approvals, historical performance gua
 | Cloudflare setup and deployment runbook | `docs/cloudflare-setup.md` |
 | Agency process: client's own Cloudflare account, domain, email, handover outline | `docs/guide-to-hosting-on-cloudflare-on-the-cheap.md` |
 | Final delivery: plain Hugo copy with no factory attached | `scripts/eject.py` (`./wf eject`), `scripts/test_eject.py` |
+| Client-edited site: readable pages, contact form and Cloudflare settings | `scripts/package.py` (`./wf package`), `scripts/test_package.py`, `scripts/check_package.sh` |
 | Weekly care-plan check of live client sites (GET only) | `scripts/care.py` (`./wf care`), `scripts/test_care.py` |
 | Factory fixes into a client copy, never over the client's own changes | `scripts/upgrade.py` (`./wf upgrade`), `scripts/test_upgrade.py` |
 | 258 Web Co. brand layer (newsprint editions, ☀/☾ toggle, sun/moon hero): gated by `brand` in `data/site.yaml`, which client copies drop. It overrides master selectors, so renaming one needs a check here | `assets/scss/brands/258webco.scss`, `assets/js/edition.js`, `layouts/partials/edition-art.html` |
-| Development staging to `https://<preset>.258webco.com/` (noindex, form off) | `scripts/stage.py` (`./wf stage`) |
+| Development staging to `https://<client-name>.258webco.com/` (noindex, form off) | `scripts/stage.py` (`./wf stage`) |
 | Pinned Hugo and Dart Sass installer (`.tools/`) | `scripts/setup.py`, `scripts/test_setup.py` |
 | Moving a client's domain from GoDaddy to Cloudflare | `docs/migrating-domains-from-godaddy-to-cloudflare.md` |
 | Contact form Pages Function endpoint | `functions/api/contact.js` |
@@ -174,7 +176,7 @@ Client copies must start without inherited approvals, historical performance gua
 | Claims to confirm (prices, counts, ratings, absolutes) | `scripts/claims.py` |
 | Shared scaffold core and provenance receipt | `scripts/scaffold_core.py` |
 | Sibling output locking service | `scripts/output_lock.py` |
-| Site state, freshness, and content review verification | `scripts/site_state.py` |
+| Site state, freshness, and content review verification | `scripts/site_state.py`, `scripts/test_ready.py` |
 | AI brief-to-plan drafting (Claude API) | `scripts/draft_plan.py` |
 | One command: brief to checked client copy | `scripts/factory_run.py` |
 | MCP server for agents (registered in `.mcp.json`) | `scripts/mcp_server.py` |
@@ -257,7 +259,7 @@ The new name appears in the header, footer, page titles, structured data, and ge
 | --- | --- |
 | Business name, optional `short_name` (for `<title>` tags under 60 chars), wordmark, contact details, navigation, footer, CTA, font, light/dark palette, social-card text | `data/site.yaml` |
 | Visible headings, introductions, section content and order | `data/presets/<preset>.json` |
-| Browser titles and meta descriptions | Each section's `content/*/_index.md` |
+| Browser titles and meta descriptions | `pages` in the selected preset JSON (`title`, optional `seo_title`, `description`); detail pages use their own Markdown |
 | Contact budget choices, currency hint, and form wording (thank-you copy in `content/contact/received.md`) | `data/contact.yaml` |
 | Contact form service choices | the preset's `services` section (shared with the Services page) |
 | Pricing and comparison sections | Selected preset JSON |

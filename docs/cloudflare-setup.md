@@ -197,8 +197,8 @@ The full method, with DNS records, is in the Jarvis-Vault note `Methods/site-ema
 
 The email is best-effort once the KV copy is stored: if it fails, the visitor is still told the
 enquiry arrived, and it is in KV. Without KV, the email (or webhook) must succeed or the visitor sees
-an error. Check the account's Email Sending limits: at last check, sending to a verified address was free
-and other sending needed the Workers Paid plan.
+an error. Sending to a verified address is free on every plan; sending to anyone else needs
+the Workers Paid plan (checked 2026-12-22).
 
 ## Step 5c — Turn on the spam check (Turnstile)
 

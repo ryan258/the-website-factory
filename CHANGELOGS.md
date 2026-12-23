@@ -4,6 +4,28 @@ All completed milestones, historical fixes, and major iterations for The Website
 
 ## Milestones
 
+### Ready Means Ready (2026-12-22)
+- **Sample wording can no longer go public by accident:** a new copy records its starter text, `./wf status` lists every unchanged line, and a public build refuses it. `./wf approve --keep-sample-text` keeps neutral lines the owner has read; text that calls itself fictional is never kept. Placeholder links and any unfinished line in `data/site.yaml` now count as gaps too.
+- **Claims scan:** catches number words, `percent`, star ratings, "since 1998", bonded and warranty wording, split statistics, and search titles. A "no" before a comma no longer hides the claim after it.
+- **Staging per client:** links and Workers use the client's name, not the preset's, so two restaurants cannot overwrite each other.
+- **Local business copies:** optional phone fact in the footer and search data, better search-engine business types, privacy pages in seven more starters, clinic, restaurant and nonprofit forms without a budget question, and no web-design FAQs in trade starters.
+- **Public form needs a privacy page:** an indexable build with the form on refuses to finish without one.
+- **Handover:** eject writes a real handover guide; the client deployment guide covers domain, form, email, launch and a test message.
+- **Operator safety:** backups appear only once complete and always restore; one broken site no longer stops the care report; a broken plan file or a busy port gives a plain error; unreachable pages fail validation.
+- **Planner:** undo no longer crosses into another project, and leaving with unsaved work warns you.
+- **Phones:** menu and hours tables fit the screen, so prices are visible without scrolling sideways.
+- **Sites a client can edit (`./wf package`):** turns a finished site into a folder for the client's own GitHub and Cloudflare accounts, with readable pages, the contact form, settings, an editing guide and a setup checklist. Covered by `scripts/test_package.py` and `scripts/check_package.sh`.
+- **Local search details:** `./wf facts` asks for street address, town, postcode, opening hours and profile links, and the home page publishes only the ones given.
+- Covered by `scripts/test_ready.py` and new cases in `scripts/check_workflow.cjs`.
+
+### December 2026 Releases (2026-12-03 to 2026-12-21)
+- **Newsprint editions (2026-12-03):** the 258 Web Co. brand layer, `newsprint` palette, day/night toggle and sun/moon hero, left out of client copies.
+- **Studio content (2026-12-03):** the `/guides/` hub with six small-business guides, workbench imagery and paper textures.
+- **Client staging (2026-12-03):** `./wf stage` and the `stage_site` tool publish a noindex, form-off copy for review.
+- **Client upgrades and enquiry email (2026-12-03):** `./wf upgrade` sends committed factory fixes to a client copy; the contact function can email each enquiry through Cloudflare Email Sending.
+- **Agent tools (2026-12-03):** the MCP server covers the full client-copy loop, and presets can set their own form wording.
+- **Optional spam check (2026-12-21):** Cloudflare Turnstile support with a per-page security policy, off until its two settings exist.
+
 ### Milestone 14: Care Plans, Privacy Deletion, Guided Pages, and a Pinned Local Toolchain (2026-11-17)
 - **Pinned Hugo installed privately:** `scripts/setup.py` now installs Hugo Extended 0.166.0 into `.tools/hugo` (SHA-256 checked; macOS `.pkg` unpacked with `pkgutil`, installer never run), alongside Dart Sass. `build.py` and `doctor.py` prefer the private tools, so a Homebrew upgrade (0.168.0 broke every local build) cannot break the pin. Setup skips tools already present and skips Hugo when PATH already has the pinned Extended build (CI). Covered by `scripts/test_setup.py`.
 - **Doctor fixes:** the Hugo version check now accepts official release binaries, which print the commit (`v0.166.0-78400b4…+extended`). Pip advice detects an externally managed Python (Homebrew, PEP 668) and recommends a project `.venv` (now in `.gitignore`).

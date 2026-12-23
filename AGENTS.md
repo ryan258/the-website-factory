@@ -46,7 +46,8 @@ site is the `258webco` preset (258 Web Co.).
 | Validation | `scripts/factory.py` |
 | Contact endpoint | `functions/api/contact.js` (Cloudflare Pages Function: KV storage, plus email via Cloudflare Email Sending when its four settings exist) |
 | Deploy | `.github/workflows/deploy.yml` (manual `workflow_dispatch` only); previews: `preview.yml` |
-| Client staging | `scripts/stage.py` (`./wf stage`): `https://<preset>.258webco.com/`, a static noindex Worker per copy |
+| Client staging | `scripts/stage.py` (`./wf stage`): `https://<client-name>.258webco.com/` (the name in the copy's `wrangler.toml`), a static noindex Worker per copy |
+| Client-edited delivery | `scripts/package.py` (`./wf package`): readable pages plus a Worker for the client's own account; it reuses `functions/api/contact.js` |
 | Schemas (generated; run `scripts/schemas.py` after editing modules or tones) | `schemas/preset.schema.json`, `schemas/plan.schema.json` |
 | 258 Web Co. brand layer (newsprint editions, ☀/☾ toggle, sun/moon hero): gated by `brand` in `data/site.yaml`, which client copies drop. It overrides master selectors, so renaming one needs a check here | `assets/scss/brands/258webco.scss`, `assets/js/edition.js`, `layouts/partials/edition-art.html` |
 | Palettes (contrast-checked by `scripts/contrast.py`) | `data/palettes.json` |
@@ -92,7 +93,8 @@ node scripts/check_workshop.cjs && node scripts/check_components.cjs && node scr
 node scripts/check_planner_fidelity.cjs
 ```
 
-For changes to `functions/`, also run `sh scripts/check_contact.sh`.
+For changes to `functions/` or `scripts/package.py`, also run `sh scripts/check_contact.sh` and
+`sh scripts/check_package.sh`.
 
 If the privacy-relevant behavior of the contact form changes (including setting
 `formAction` to an outside service), update the `privacy` section in

@@ -74,6 +74,11 @@ Unknown creator facts remain “To be confirmed.”
 contrast checks. It is not the full regression suite. Draft previews can build
 with open content questions; strict checks tell you what remains.
 
+A new copy starts with sample wording. `./wf status` lists every sample line you have not changed, and
+a public build stops while any remain. If some neutral lines suit the client as they are, read them,
+then run `./wf approve --keep-sample-text`. Lines that call themselves fictional or sample can never be
+kept this way. `approve` needs a current build, so you approve what you actually looked at.
+
 `status` prints a short plain-text summary (pass `--json` for the full JSON
 payload) comparing current sources with the last build receipt and listing open
 claims, unresolved placeholders, and fields that differ from the most recent
@@ -101,6 +106,31 @@ The unused workshop branches in `head.html`, `compose.html`, `nav.html` and `foo
 
 After ejecting, the new folder is the source of truth: edits here never reach it, and it cannot be
 regenerated from plans. For a care-plan client, keep working here and eject again each time instead.
+
+### A site the client edits themselves
+
+When the client wants to change their own pages, package the finished site for their Cloudflare account:
+
+```sh
+./wf package ../client ../client-website --domain example.com   # --draft to look at unfinished content
+```
+
+The new folder has:
+
+- `site/`: the finished pages as readable HTML, with one file per photo.
+- `worker.js`, `contact.js`, `wrangler.toml`: the contact form and Cloudflare settings. The form refuses
+  every message until the setup steps switch it on.
+- `README.md`: a one-page editing guide for the client. GitHub shows it when they open the repository.
+- `SETUP.md`: your checklist for accounts, domain, email, form, launch and local search.
+
+It passes the same content checks as eject, and also needs a current content review and a privacy page
+if there is a form. Nothing is uploaded.
+
+- **It is one-way.** Once the client edits a page, packaging again would lose their edits.
+- **Menus and footers repeat on every page.** The client changes them with find and replace.
+- For a client who never edits, keep working here and use Pages or eject instead.
+
+`sh scripts/check_package.sh` runs a sample package on Cloudflare's local runtime and tests the form.
 
 After actually reviewing the changed facts, destinations and retained asset rights,
 the owner can record that decision:
@@ -164,7 +194,9 @@ dispatch; no deployment occurred during remediation.
 
 ## Stage a client copy for review
 
-During development the client reviews their site at `https://<preset>.258webco.com/`.
+During development the client reviews their site at `https://<client-name>.258webco.com/`.
+The name comes from the copy's `wrangler.toml`, so two clients on the same preset get two links. The
+factory records each one in `reports/staging.json` and refuses to publish one client over another.
 From the factory:
 
 ```sh
@@ -173,10 +205,10 @@ From the factory:
 
 Run it again after each change; the link stays the same. Agents use the `stage_site` MCP
 tool, and only when asked. Each copy becomes a static-only Cloudflare Worker named
-`stage-<preset>` in the 258webco account, and wrangler creates the subdomain's DNS record and
+`stage-<client-name>` in the 258webco account, and wrangler creates the subdomain's DNS record and
 certificate. Staging is never a release: it is always noindex (page tag and `X-Robots-Tag`),
 the contact form is off, no Functions or KV are deployed, and dotfiles are not uploaded. Anyone
-with the link can open it. It needs `npx wrangler login` once. A preset named `www`, `mail`,
+with the link can open it. It needs `npx wrangler login` once. A client named `www`, `mail`,
 `email`, `forms`, `api`, `staging` or `preview` is refused, because those subdomains are taken.
 
 ### Hand the site to the client
@@ -186,9 +218,10 @@ The client owns the finished site in their own Cloudflare account:
 1. The client creates a free Cloudflare account and adds their domain there, either moving the
    DNS to Cloudflare or transferring the registration (`docs/migrating-domains-from-godaddy-to-cloudflare.md`).
 2. They invite you to that account, or you hand the copy over (`./wf handover`, `./wf eject`).
+   If they will edit pages themselves, use `./wf package` and follow its `SETUP.md` instead of step 3.
 3. Set up hosting in their account (`docs/cloudflare-setup.md`), with the owner's approval for
    the release and for turning on the contact form.
-4. Remove staging: `npx wrangler delete --name stage-<preset>`. Its DNS record goes with it.
+4. Remove staging: `npx wrangler delete --name stage-<client-name>`. Its DNS record goes with it.
 
 ## Upgrade a client copy
 

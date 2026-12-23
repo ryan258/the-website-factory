@@ -1,6 +1,11 @@
 # Plan: host client sites on Cloudflare Workers
 
-**Status:** draft for Ryan's decision, 2026-10-27. Nothing has changed yet.
+**Status:** draft for Ryan's decision, 2026-10-27. Nothing has moved yet.
+
+**Update, 2026-12-22:** the email reason below is out of date. Since 2026-12-03 the Pages function can
+email each enquiry through Cloudflare's REST API, so email alone no longer needs this move.
+`./wf package` now writes a Worker for clients who edit their own site. This plan, about moving the
+factory's own deploys, still waits for a decision.
 
 ## Goal
 

@@ -23,7 +23,7 @@ Plays marked ★ are the strongest earners. They solve a problem that costs the 
 
 - **39 section types** (called modules) with **117 layouts** (called variants, three per module). Listed in `data/modules.json`.
 - **12 presets** (ready-made starting plans): nine business compositions (`agency`, `contractor`, `construction`, `consultant`, `local-service`, `clinic`, `restaurant`, `nonprofit`, `258webco`) plus three creator starters (`creator-portfolio`, `creator-writer`, `creator-audio`).
-- **6 color palettes**, each checked for readable contrast: `studio`, `forest`, `harbor`, `terracotta`, `plum`, `earthworks`.
+- **7 color palettes**, each checked for readable contrast: `studio`, `forest`, `harbor`, `terracotta`, `plum`, `earthworks`, `newsprint`.
 - **5 font pairings**, all self-hosted and free to use: `modern`, `editorial`, `warm`, `friendly`, `readable`.
 - **AI tools:** Claude can draft a page plan from a written brief. An MCP server (a way for an AI assistant to call the factory's tools) is in `.mcp.json`.
 - **Safety checks:** a site cannot go public while it still says "To be confirmed" or uses the example domain.
@@ -196,7 +196,7 @@ A new copy cannot go public by accident. To launch, you change these on purpose:
 
 1. **Search engines:** build with `HUGO_PARAMS_NOINDEX=false`.
 2. **Domain:** build with `--base-url https://their-domain.com/`.
-3. **Contact form:** on Cloudflare Pages, the form stores messages in KV (Cloudflare's simple storage). Turn it on with the deploy workflow's **Accept enquiries** box. On other hosts, set `params.formAction` to an outside form service (for example Formspree). See `docs/cloudflare-setup.md`.
+3. **Contact form:** on Cloudflare Pages, the form stores messages in KV (Cloudflare's simple storage) and can email each one to the owner once its four email settings exist. Turn it on with the deploy workflow's **Accept enquiries** box. On other hosts, set `params.formAction` to an outside form service (for example Formspree). See `docs/cloudflare-setup.md`.
 4. **Sample text:** replace every sample name, price, and result. A new business name does not approve the rest of the words.
 5. **Contact details:** `data/site.yaml` starts with `hello@example.invalid`.
 
@@ -767,7 +767,7 @@ These use the AI tools to work faster. The human still checks every fact.
 
 **84. ★ White-label builds for other agencies**
 - **Need:** Design agencies have clients but no developer.
-- **Build:** Map their designs onto the 62 layouts. Use their palette and fonts.
+- **Build:** Map their designs onto the 117 layouts. Use their palette and fonts.
 - **Charge:** Wholesale price per site. They add their margin.
 - **Watch:** Agree who talks to the end client, and who owns the files.
 

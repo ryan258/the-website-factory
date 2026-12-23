@@ -1,6 +1,6 @@
 # 258 Web Co. visual style guide
 
-258 Web Co. is the service brand. Use the yellow factory silhouette, neutral page surfaces, and Inter typography already in the studio’s storefront. Carry the same visual language into proposals, examples, and the [studio campaign](05-launch-and-marketing.md).
+258 Web Co. is the service brand. Use the yellow factory silhouette, newsprint page surfaces, and Inter typography already in the studio’s storefront. Carry the same visual language into proposals, examples, and the [studio campaign](05-launch-and-marketing.md).
 
 ## Logo and wordmark
 
@@ -10,17 +10,17 @@ Use the yellow-and-ink mark on light and dark surfaces. For one-ink production u
 
 ## Color
 
-The storefront owns these values in [site data](../../data/site.yaml). When creating new material, check the source for changes and verify any new foreground and background pair.
+The live site uses the newsprint editions: cream paper by day, ink-black by night. Those values come from `newsprint` in the [palettes](../../data/palettes.json). The neutral values in [site data](../../data/site.yaml) are only the starting point for client copies; do not use them for 258 Web Co. material. When creating new material, check the source for changes and verify any new foreground and background pair.
 
-| Role | Light | Dark | Use |
+| Role | Morning (light) | Evening (dark) | Use |
 | --- | --- | --- | --- |
-| Canvas | `#FFFFFF` | `#14181F` | Main background |
-| Alternate surface | `#F3F5F7` | `#1E242D` | Steps, examples, and grouped content |
-| Main text | `#14181F` | `#F4F5F7` | Headlines and body |
-| Secondary text | `#555D68` | `#B7C0CA` | Supporting information |
-| Accent and accent text | `#FFC400` with `#14181F` | Same | Mark, primary action, and one focal detail |
-| Links | `#0A5CD6` | `#8ABAFF` | Underlined links in running text |
-| Dividers | `#D8DDE3` | `#434C59` | Decorative grouping |
+| Canvas | `#F4EFE3` | `#0E0F12` | Main background |
+| Alternate surface | `#E9E2D0` | `#1A1B1F` | Steps, examples, and grouped content |
+| Main text | `#111111` | `#EFE9DA` | Headlines and body |
+| Secondary text | `#5A5346` | `#B8B09C` | Supporting information |
+| Accent and accent text | `#FFC400` with `#111111` | Same | Mark, primary action, and one focal detail |
+| Links | `#7A4A00` | `#FFD21A` | Underlined links in running text |
+| Dividers | `#C9BFA6` | `#45433B` | Decorative grouping |
 
 Use Ink for text on yellow. Draw focus and required control boundaries with a color tested against neighboring surfaces. A decorative divider is insufficient as the sole visual boundary of an interactive element. Keep status visible in words and icon shape as well as color.
 
