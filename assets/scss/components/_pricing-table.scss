@@ -28,3 +28,14 @@ td {
 thead {
   background: var(--mist);
 }
+
+// Menus and opening hours have short cells: fit a phone, so the price column is never off-screen.
+@media (max-width: 40rem) {
+  .table-scroll--fit table {
+    min-width: 0;
+  }
+
+  .table-scroll--fit :is(th, td) {
+    padding-inline: var(--s2);
+  }
+}

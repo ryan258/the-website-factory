@@ -1,6 +1,6 @@
 {
   "title": "Red Clay Earthworks",
-  "description": "Fictional construction and earthworks website preview inspired by the Jones Construction project.",
+  "description": "Fictional construction and earthworks website preview.",
   "layout": "composition",
   "preset": "construction",
   "build": {

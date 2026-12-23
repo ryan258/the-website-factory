@@ -56,7 +56,7 @@
     <p>Review the summary, then choose a handoff. No action happens until you choose one.</p>
     <pre data-brief-summary tabindex="0"></pre>
     <div class="project-brief__handoffs">
-      <button class="button" type="button" data-brief-email>Open email draft</button>
+      {{ if and hugo.Data.site.email (not (hasSuffix hugo.Data.site.email "@example.invalid")) }}<button class="button" type="button" data-brief-email>Open email draft</button>{{ end }}
       <button class="button button--outline" type="button" data-brief-copy>Copy brief</button>
       <button class="button button--outline" type="button" data-brief-download>Download text file</button>
       <button class="text-link" type="button" data-brief-reset>Start over</button>

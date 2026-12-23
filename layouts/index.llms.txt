@@ -19,5 +19,5 @@
 {{ end }}{{ end }}
 ## Notes
 
-- Contact: {{ with site.GetPage "/contact" }}{{ .Permalink }}{{ end }}{{ if site.Params.noindex }}
+{{ with site.GetPage "/contact" }}- Contact: {{ .Permalink }}{{ end }}{{ if site.Params.noindex }}
 - This is a preview. Search engines are asked not to index it, and its content awaits review.{{ end }}

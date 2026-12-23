@@ -1,7 +1,7 @@
 {
   "name": "Red Clay Earthworks",
   "label": "Construction and earthworks · fictional example",
-  "description": "A Jones Construction-inspired example composition. All business identity, project stories, contacts, and locations here are fictional placeholders.",
+  "description": "An example construction and earthworks composition. All business identity, project stories, contacts, and locations here are fictional placeholders.",
   "tone": "clay",
   "palette": "earthworks",
   "font_pairing": "editorial",
@@ -403,7 +403,7 @@
     "intro-services": {
       "label": "Fictional earthworks example",
       "title": "Construction work, described with useful detail.",
-      "intro": "The service list below is an illustrative catalog based on the shape of the Jones Construction project. Select only verified services for a real business.",
+      "intro": "The service list below is an illustrative catalog. Select only verified services for a real business.",
       "action": {
         "label": "Build a project brief",
         "url": "/estimate/"

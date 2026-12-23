@@ -6,16 +6,16 @@
 <div class="container">
 {{ if eq $m "hero" }}
 <div class="fm-hero-grid"><div class="fm-hero-copy">
-<p class="eyebrow"><span class="factory-dot" aria-hidden="true"></span> {{ $d.label }}</p>
+{{ with $d.label }}<p class="eyebrow"><span class="factory-dot" aria-hidden="true"></span> {{ . }}</p>{{ end }}
 {{ if .hero }}<h1>{{ $d.title }}</h1>{{ else }}<h2>{{ $d.title }}</h2>{{ end }}
 <p class="fm-intro">{{ $d.intro }}</p>
 {{ if ne $v "compact" }}<div class="button-group">{{ partial "factory/action.html" (dict "action" $d.action "preview" .preview "targets" .targets) }}{{ with $d.secondary }}{{ partial "factory/action.html" (dict "action" . "secondary" true "preview" $.preview "targets" $.targets) }}{{ end }}</div>{{ end }}
 {{ with $d.note }}<p class="caption">{{ . }}</p>{{ end }}</div>
 {{ if eq $v "split" }}<div class="fm-art">{{ if eq $d.art "factory" }}{{ partial "hero-art.html" .page }}{{ else if and (eq $d.art "edition") (eq hugo.Data.site.brand "258webco") }}{{ partial "edition-art.html" . }}{{ else if eq $d.art "edition" }}{{ partial "hero-art.html" .page }}{{ else if eq $d.art "image" }}{{ $img := resources.Get $d.image }}{{ if not $img }}{{ errorf "Missing hero image: %s" $d.image }}{{ else }}{{ $small := $img.Resize "880x webp q82" }}{{ $large := $img.Resize "1440x webp q82" }}<img class="fm-hero-image" src="{{ $small.RelPermalink }}" srcset="{{ $small.RelPermalink }} 880w, {{ $large.RelPermalink }} 1440w" sizes="(min-width: 900px) 48vw, 100vw" width="{{ $small.Width }}" height="{{ $small.Height }}" alt="{{ $d.imageAlt }}" {{ if .hero }}fetchpriority="high"{{ else }}loading="lazy"{{ end }} decoding="async">{{ end }}{{ else }}<div class="abstract-art abstract-art--{{ $d.art }}" aria-hidden="true"><div class="abstract-art__grid"></div><span class="abstract-art__shape"></span><span class="abstract-art__shape second"></span><span class="abstract-art__line"></span><span class="abstract-art__caption">{{ upper hugo.Data.site.wordmark }}</span><span class="abstract-art__number">01—04</span></div>{{ end }}</div>{{ end }}</div>
 {{ else if eq $m "cta" }}
-<div class="fm-cta"><div><p class="eyebrow">{{ $d.label }}</p><h2>{{ $d.title }}</h2><p>{{ $d.intro }}</p></div>{{ partial "factory/action.html" (dict "action" $d.action "preview" .preview "targets" .targets) }}</div>
+<div class="fm-cta"><div>{{ with $d.label }}<p class="eyebrow">{{ . }}</p>{{ end }}<h2>{{ $d.title }}</h2><p>{{ $d.intro }}</p></div>{{ partial "factory/action.html" (dict "action" $d.action "preview" .preview "targets" .targets) }}</div>
 {{ else }}
-<div class="fm-heading"><p class="eyebrow">{{ $d.label }}</p><h2>{{ $d.title }}</h2>{{ with $d.intro }}<p>{{ . }}</p>{{ end }}</div>
+<div class="fm-heading">{{ with $d.label }}<p class="eyebrow">{{ . }}</p>{{ end }}<h2>{{ $d.title }}</h2>{{ with $d.intro }}<p>{{ . }}</p>{{ end }}</div>
 {{ if in (slice "fit" "inclusions" "preparation" "hours" "visit" "menu" "events" "policies" "glossary" "support") $m }}
 {{ partial "factory/practical.html" . }}
 {{ else if in (slice "announcements" "booking" "delivery" "access" "eligibility" "downloads" "specifications" "updates") $m }}
@@ -25,7 +25,7 @@
 {{ else if or (and (eq $m "pricing") (eq $v "table")) (and (eq $m "resources") (eq $v "directory")) (and (eq $m "testimonials") (eq $v "list")) }}
 {{ partial "factory/alternatives.html" . }}
 {{ else if eq $m "about" }}
-<div class="fm-about{{ with $d.image }} fm-about--media{{ end }}">{{ if $d.image }}<div class="fm-about-copy"><p class="fm-body">{{ $d.body }}</p>{{ with $d.aside }}<aside><span aria-hidden="true">↗</span><p>{{ . }}</p></aside>{{ end }}</div>{{ $img := resources.Get $d.image }}{{ if not $img }}{{ errorf "Missing about image: %s" $d.image }}{{ else }}{{ $small := $img.Resize "560x webp q80" }}{{ $large := $img.Resize "1120x webp q80" }}<figure class="fm-about-figure"><img src="{{ $small.RelPermalink }}" srcset="{{ $small.RelPermalink }} 560w, {{ $large.RelPermalink }} 1120w" sizes="(min-width: 900px) 42vw, 100vw" width="{{ $small.Width }}" height="{{ $small.Height }}" alt="{{ $d.imageAlt }}" loading="lazy" decoding="async"></figure>{{ end }}{{ else }}<p class="fm-body">{{ $d.body }}</p><aside><span aria-hidden="true">↗</span><p>{{ $d.aside }}</p></aside>{{ end }}</div>
+<div class="fm-about{{ with $d.image }} fm-about--media{{ end }}">{{ if $d.image }}<div class="fm-about-copy"><p class="fm-body">{{ $d.body }}</p>{{ with $d.aside }}<aside><span aria-hidden="true">↗</span><p>{{ . }}</p></aside>{{ end }}</div>{{ $img := resources.Get $d.image }}{{ if not $img }}{{ errorf "Missing about image: %s" $d.image }}{{ else }}{{ $small := $img.Resize "560x webp q80" }}{{ $large := $img.Resize "1120x webp q80" }}<figure class="fm-about-figure"><img src="{{ $small.RelPermalink }}" srcset="{{ $small.RelPermalink }} 560w, {{ $large.RelPermalink }} 1120w" sizes="(min-width: 900px) 42vw, 100vw" width="{{ $small.Width }}" height="{{ $small.Height }}" alt="{{ $d.imageAlt }}" loading="lazy" decoding="async"></figure>{{ end }}{{ else }}<p class="fm-body">{{ $d.body }}</p>{{ with $d.aside }}<aside><span aria-hidden="true">↗</span><p>{{ . }}</p></aside>{{ end }}{{ end }}</div>
 {{ else if eq $m "faq" }}
 <div class="fm-faq{{ if eq $v "columns" }} fm-faq-columns{{ end }}">{{ range $d.items }}{{ if eq $v "accordion" }}<details><summary>{{ .title }}</summary><p>{{ .text }}</p></details>{{ else }}<article><h3>{{ .title }}</h3><p>{{ .text }}</p></article>{{ end }}{{ end }}</div>
 {{ else if and (eq $m "comparison") (eq $v "table") }}

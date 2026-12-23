@@ -122,6 +122,22 @@
           "content": "hours"
         }
       ]
+    },
+    "privacy": {
+      "title": "Privacy",
+      "description": "What this site stores when you send the contact form, how long it is kept, and how to have it deleted.",
+      "sections": [
+        {
+          "module": "hero",
+          "variant": "compact",
+          "content": "intro-privacy"
+        },
+        {
+          "module": "policies",
+          "variant": "open",
+          "content": "privacy"
+        }
+      ]
     }
   },
   "sections": {
@@ -372,6 +388,57 @@
         }
       ],
       "notice": "Placeholder arrangements. Confirm each option before publishing."
+    },
+    "intro-privacy": {
+      "label": "Privacy",
+      "title": "What we keep, and for how long.",
+      "intro": "This site has no analytics, advertising, or tracking scripts. The only personal information we receive is what you choose to send us.",
+      "action": {
+        "label": "Contact us",
+        "url": "/contact/"
+      }
+    },
+    "privacy": {
+      "label": "Privacy notice",
+      "title": "How we handle your message.",
+      "intro": "Plain answers about the information you send us.",
+      "items": [
+        {
+          "title": "What we collect",
+          "text": "When you send the contact form, we receive the details you type into it and the time it arrived."
+        },
+        {
+          "title": "Why we collect it",
+          "text": "Only to read your message and reply to you. We do not add you to a mailing list, and we do not sell or rent your information."
+        },
+        {
+          "title": "Where it is stored",
+          "text": "Your message is stored with our hosting provider, Cloudflare. A copy may also be sent to our own inbox so we see it quickly."
+        },
+        {
+          "title": "How long we keep it",
+          "text": "Stored messages are deleted automatically after 90 days. A copy in our inbox stays there until we delete it."
+        },
+        {
+          "title": "Spam protection",
+          "text": "To stop repeated automated messages, we keep a short count linked to your internet (IP) address. It expires after 10 minutes."
+        },
+        {
+          "title": "Your choices",
+          "text": "You can ask us to show you or delete the information you sent. Use the contact form and say what you would like us to do."
+        }
+      ],
+      "notice": "Last updated: To be confirmed. The owner checks this page against how the site really works before it goes live."
     }
+  },
+  "contact_form": {
+    "heading": "Send a message",
+    "message_label": "Your message",
+    "message_help": "For a table, include the date, the time, and how many people.",
+    "company_help": "Only if you are booking for a company or group.",
+    "type_label": "What is this about?",
+    "type_placeholder": "Select one",
+    "budgets": [],
+    "submit": "Send message"
   }
 }

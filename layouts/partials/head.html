@@ -105,7 +105,34 @@
   {{ $info := hugo.Data.site.organization | default dict }}
   {{ $org := dict "@context" "https://schema.org" "@type" ($info.type | default "Organization") "name" hugo.Data.site.name "url" site.BaseURL "description" hugo.Data.site.description }}
   {{ with $info.area_served }}{{ $org = merge $org (dict "areaServed" .) }}{{ end }}
-  {{ with $info.locality }}{{ $org = merge $org (dict "address" (dict "@type" "PostalAddress" "addressLocality" . "addressRegion" ($info.region | default "") "addressCountry" ($info.country | default ""))) }}{{ end }}
+  {{/* Only the parts that are filled in are published; ./wf facts asks for them. */}}
+  {{ $address := dict }}
+  {{ range $field, $key := dict "streetAddress" "street" "addressLocality" "locality" "addressRegion" "region" "postalCode" "postcode" "addressCountry" "country" }}
+    {{ with index $info $key }}{{ $address = merge $address (dict $field .) }}{{ end }}
+  {{ end }}
+  {{ if or $info.street $info.locality }}{{ $org = merge $org (dict "address" (merge $address (dict "@type" "PostalAddress"))) }}{{ end }}
+  {{ with $info.profiles }}{{ $org = merge $org (dict "sameAs" (findRE `\S+` .)) }}{{ end }}
+  {{/* schema.org gives opening hours to places, not to a plain Organization or NGO. */}}
+  {{ if and $info.opening_hours (not (in (slice "Organization" "NGO") ($info.type | default "Organization"))) }}
+    {{ $order := dict "Mo" 0 "Tu" 1 "We" 2 "Th" 3 "Fr" 4 "Sa" 5 "Su" 6 }}
+    {{ $names := slice "Monday" "Tuesday" "Wednesday" "Thursday" "Friday" "Saturday" "Sunday" }}
+    {{ $open := slice }}
+    {{ range split $info.opening_hours "," }}
+      {{ $part := findRESubmatch `^\s*(Mo|Tu|We|Th|Fr|Sa|Su)(?:-(Mo|Tu|We|Th|Fr|Sa|Su))? (\d\d:\d\d)-(\d\d:\d\d)\s*$` . }}
+      {{ if not $part }}{{ errorf "site.yaml opening_hours: %q is not in the form Mo-Fr 08:00-17:00" . }}{{ else }}
+        {{ $p := index $part 0 }}
+        {{ $first := index $order (index $p 1) }}
+        {{ $last := index $order (index $p 2 | default (index $p 1)) }}
+        {{ $days := slice }}
+        {{ range $i, $day := $names }}
+          {{ if cond (le $first $last) (and (ge $i $first) (le $i $last)) (or (ge $i $first) (le $i $last)) }}{{ $days = $days | append $day }}{{ end }}
+        {{ end }}
+        {{ $open = $open | append (dict "@type" "OpeningHoursSpecification" "dayOfWeek" $days "opens" (index $p 3) "closes" (index $p 4)) }}
+      {{ end }}
+    {{ end }}
+    {{ $org = merge $org (dict "openingHoursSpecification" $open) }}
+  {{ end }}
   {{ if and hugo.Data.site.email (ne hugo.Data.site.email "hello@example.invalid") }}{{ $org = merge $org (dict "email" hugo.Data.site.email) }}{{ end }}
+  {{ with hugo.Data.site.phone }}{{ $org = merge $org (dict "telephone" .) }}{{ end }}
   <script type="application/ld+json">{{ $org | jsonify | safeJS }}</script>
 {{ end }}
