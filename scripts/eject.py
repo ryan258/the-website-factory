@@ -23,9 +23,8 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 
 KEEP_DIRS = ('assets', 'content', 'data', 'functions', 'layouts', 'static')
 KEEP_FILES = ('hugo.toml', 'wrangler.toml', '.hugo-version', '.sass-version')
-KEEP_DOCS = ('acceptance.md', 'handover.md')
 # Factory-only files, removed from the copy. The workshop templates and styles are unused by a client site.
-DROP = ('data/modules.json', 'data/examples.json', 'data/tones.json', 'content/site-kit',
+DROP = ('data/modules.json', 'data/sample-copy.json', 'data/examples.json', 'data/tones.json', 'content/site-kit',
         'layouts/_default/kit.html', 'layouts/_default/catalog.html', 'layouts/_default/style-guide.html',
         'layouts/_default/composition.html', 'assets/js/workflow', 'assets/js/style-guide.js', 'assets/css/workflow.css',
         'assets/scss/workshop.scss', 'assets/scss/pages/_workshop.scss', 'assets/scss/pages/_style-guide.scss')
@@ -172,7 +171,7 @@ def tree(path):
             for p in sorted(path.rglob('*')) if p.is_file() and p.name not in RECEIPTS}
 
 
-def copy_sources(destination):
+def copy_sources(destination, reference):
     for name in KEEP_DIRS:
         shutil.copytree(ROOT / name, destination / name, symlinks=False,
                         ignore=shutil.ignore_patterns('.DS_Store', '__pycache__'))
@@ -180,11 +179,10 @@ def copy_sources(destination):
         if (ROOT / name).is_file():
             shutil.copy2(ROOT / name, destination / name)
     (destination / 'docs').mkdir()
-    for name in KEEP_DOCS:
-        if (ROOT / 'docs' / name).is_file():
-            (destination / 'docs' / name).write_text(
-                '> Evidence recorded before handover, with build and test tools that are not part of this folder.\n\n'
-                + (ROOT / 'docs' / name).read_text())
+    import handover
+    (destination / 'docs/handover.md').write_text(
+        '> Evidence recorded at handover, with build and test tools that are not part of this folder.\n\n'
+        + handover.report(ROOT, reference)[0])
     for name in DROP:
         path = destination / name
         shutil.rmtree(path) if path.is_dir() else path.unlink(missing_ok=True)
@@ -196,6 +194,7 @@ def copy_sources(destination):
     for path in (destination / 'content').iterdir():
         if path.is_dir() and path.name not in preset['pages']:
             shutil.rmtree(path)
+    factory.add_missing_pages(destination / 'content', preset)
     factory.prune_unlinked_details(destination / 'content', preset)
     for other in (destination / 'data/presets').glob('*.json'):
         if other.stem != json.loads((ROOT / 'data/factory.json').read_text())['preset']:
@@ -241,7 +240,7 @@ def eject(destination, draft=False):
         raise ValueError('Configuration is invalid; fix it first:\n  ' + '\n  '.join(errors))
     state = site_state.readiness(ROOT)
     problems = [f"{f['path']}: unapproved {f['reason']}" for f in state['open_claims']]
-    problems += [f'{path}: To be confirmed' for path in state['placeholders']]
+    problems += [f'{path}: ' + ('unchanged sample text' if path in state['samples'] else 'To be confirmed') for path in state['placeholders']]
     if problems and not draft:
         raise ValueError('Content is not ready to hand over (use --draft to eject anyway):\n  ' + '\n  '.join(problems))
     env = build.environment()
@@ -253,7 +252,7 @@ def eject(destination, draft=False):
             raise ValueError('This project does not build; fix that first:\n' + (built.stderr or built.stdout).strip()[-1500:])
         destination.mkdir()
         try:
-            copy_sources(destination)
+            copy_sources(destination, reference)
             # Plain Hugo copies static/ as it is, so ship the _headers the build finished (form and spam-check rules).
             shutil.copy2(reference / '_headers', destination / 'static/_headers')
             plain = Path(temporary) / 'plain'

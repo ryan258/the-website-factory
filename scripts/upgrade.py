@@ -27,7 +27,7 @@ NAMES = ('update', 'add', 'remove', 'hand-merge')
 
 def factory_only():
     from new_site import MASTER_ONLY_TESTS
-    return {f'scripts/{name}' for name in MASTER_ONLY_TESTS} | {'scripts/vertical_site.py', 'scripts/upgrade.py', RECEIPT}
+    return {f'scripts/{name}' for name in MASTER_ONLY_TESTS} | {'scripts/vertical_site.py', 'scripts/upgrade.py', 'scripts/stage.py', 'scripts/package.py', RECEIPT}
 
 
 def owned(path, skip):
