@@ -2,7 +2,6 @@
 
 The factory turns a selected preset or saved page plan into an independent Hugo
 site. Use the short launcher to create, resume, check and recover local work.
-The October changes have passed owner-run verification (`python3 scripts/verify_review.py`).
 
 ## Start and resume
 
@@ -13,17 +12,28 @@ tools are installed through the existing requirements and package lockfiles.
 ./wf new
 ./wf facts
 ./wf status
-./wf open
+./wf review
+./wf questions
+./wf open          # add --watch to rebuild automatically on edits
+./wf launch-check
 ```
 
 `new` reuses the guided, lettered setup. It creates a separate destination that
 must not exist. Use `./wf new ../my-site --name "My Site" --preset creator-writer`
 when the choices are already known. In the client copy, `facts` walks through the
 confirmed business details in `data/site.yaml` (tagline, description, address,
-email, hours, location, footer notice, and social-card caption) one question at a
-time, validating email syntax and saving atomically. `open` builds and serves the
-current source on localhost. In the master, use `./wf open --workshop` for the
-planner. These commands perform local work. Nothing publishes or enables intake.
+email, phone, hours, location, footer notice, and social-card caption) one question at a
+time, validating syntax and saving atomically. `review` groups changed fields by page
+with `old -> new` text since owner review (pass `--page SLUG` to narrow it); `approve --by NAME`
+also accepts `--page SLUG` for incremental sign-off. `questions` turns open placeholders,
+claims, and missing facts into an email-ready Markdown questionnaire for the client.
+`launch-check` runs a read-only pre-flight check before going live. `open` builds and serves
+the current source on localhost (`--watch` rebuilds automatically on edits). In the master,
+use `./wf open --workshop` for the planner, `./wf stage --list` / `--unstage NAME` to manage
+staging links, `./wf inbox ack` to clear handled undelivered-notice alerts, and `./wf cost`
+to summarize recorded AI draft token usage. See [docs/delivery.md](delivery.md) to choose
+between staging, Cloudflare Pages, `./wf package`, and `./wf eject`. These commands perform
+local work unless noted (`stage`, `care`, `inbox`). Nothing publishes a live site or enables intake.
 
 For a persistent shell shortcut, an optional alias is:
 
@@ -181,7 +191,10 @@ Then run it weekly:
 ./wf care
 ```
 
-It runs every smoke check, plus certificate expiry (WARN within 14 days), the
+Check your own enquiries at the same time: `./wf inbox` says how many are stored, how old the
+oldest is, and whether any arrived with no notice sent.
+
+`./wf care` runs every smoke check, plus certificate expiry (WARN within 14 days), the
 http-to-https redirect, and home page response time (WARN over 2 seconds). It
 sends GET requests only and never submits a form. The report is plain Markdown
 saved under `reports/care/`, ready to send to the client. `care-sites.txt` stays
@@ -201,7 +214,12 @@ From the factory:
 
 ```sh
 ./wf stage ../client        # prints the link to send the client
+./wf stage ../client --draft   # the same, although claims are still unconfirmed
 ```
+
+A staging link is public, so the words are checked first. Until the owner approves the content
+(`./wf approve`), every staged page carries the line "Draft for review. This content is not approved
+for publishing." A site with unconfirmed claims (`./wf status`) is refused unless you add `--draft`.
 
 Run it again after each change; the link stays the same. Agents use the `stage_site` MCP
 tool, and only when asked. Each copy becomes a static-only Cloudflare Worker named
@@ -239,6 +257,10 @@ tone contracts) and only what is committed. Content, presets, `data/site.yaml`, 
 changed is left alone and listed under **Hand-merge**, with the `git diff` command that shows
 the factory's change; it stays listed on later runs until it matches the factory. Then, in
 the copy: `./wf check`, review `git diff`, deploy as usual.
+
+`--write` refuses a client copy with uncommitted changes, so commit the copy first. Then the
+upgrade is one diff you can review and undo. `package.json`, `.gitignore` and the copy's
+workflow file are written for each copy and are not compared; check those by hand.
 
 Copies made before 2026-12-03 do not record their factory commit. Pass it once with
 `--from COMMIT` (the factory commit from around the day the copy was made).
@@ -281,14 +303,12 @@ do not offer a missing master workshop or specialist launcher.
 ## Verification and evidence
 
 ```sh
-python3 scripts/verify_review.py
+npm run verify
 ```
 
-This is the owner-run command for this patch. It stops at the first failed gate
-and writes logs under `reports/review-verification/`. `--full` adds the remaining
-established local gates. It makes no live model request and does not deploy.
-The separate Pages emulator integration command remains `sh scripts/check_contact.sh`;
-it may download its pinned tooling and is not run implicitly by the targeted runner.
+This runs the fast gates on a clean copy of the project, the way CI sees it. It makes
+no live model request and does not deploy. The browser checks and the Pages contact
+test (`sh scripts/check_contact.sh`) are separate; see `AGENTS.md`, **Checks before pushing**.
 
 Accessibility evidence is scoped to the checks and journeys actually exercised.
 Use bounded checks for changed interactions and retain unchanged evidence. Earlier

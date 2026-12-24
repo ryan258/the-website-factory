@@ -4,6 +4,62 @@ All completed milestones, historical fixes, and major iterations for The Website
 
 ## Milestones
 
+### Solo-Pro CLI, Harmony & Diff Hardening (2026-12-24)
+
+Follow-up polish, CI/pin alignment, and Tier 1 solo-pro operator tools on top of Batches L, A1–A6, and F1–F17.
+
+- **Review, intake, launch & watch CLI tools:** added `./wf review [--page SLUG]` (grouped `old -> new` text diffs since owner review), `./wf approve --by NAME [--page SLUG]` (stores reviewed text and allows per-page approval), `./wf questions [-o file.md]` (email-ready client questionnaire from open placeholders/facts), `./wf launch-check` (read-only pre-flight launch check), `./wf open --watch` (auto-rebuilds on source edits), `./wf stage --list` / `--unstage`, `./wf inbox ack`, and `./wf cost`.
+- **Diff & edge-case hardening:** `enquiries.py delete` now clears matching `undelivered:` keys; `factory.py` tracks schema `leftover` errors per preset slug and handles `site.yaml` EOF without a trailing newline; `claims.py` `unsourced_numbers` no longer splits comma-grouped numbers like `$1,200` into `'1'` and `'200'`; `contact.js` trims whitespace-only `NOTIFICATION_WEBHOOK`; `stage.py` checks readiness before building and exits `0` on `--help`.
+- **AI hygiene:** `draft_plan.py` reads `WF_DRAFT_MODEL` and `WF_DRAFTS_DIR`, wraps briefs in `<client_brief>` data tags, sets `timeout=180.0`, names `--max-tokens` on truncation, and logs usage to `reports/usage.jsonl`; `test_ai.py` writes drafts to a temp dir.
+- **SEO, nav, a11y & MCP:** sanitized newlines in `og:image:alt` and added `BreadcrumbList` JSON-LD in `head.html`; `nav.html` supports `path#fragment` and `https://` links; `project-brief.js` falls back cleanly on focus; `mcp_server.py` fixed staging URL docs and `destructiveHint`.
+- **CI, pins & docs harmony:** centralized `.wrangler-version` (`4.136.2`), added `sh scripts/check_package.sh` and scoped `permissions` to `.github/workflows/deploy.yml`, added `.dev.vars` and `.wrangler/` to `.gitignore`, created `docs/delivery.md`, reduced `CLAUDE.md` to `@AGENTS.md`, and aligned `README.md`, `roadmap.md`, `docs/operator-guide.md`, `docs/acceptance.md`, `docs/agency-workflow.md`, and `docs/cloudflare-setup.md`.
+
+### Factory Correctness (2026-12-24)
+
+Batch F of `docs/project-review-2026-12-24.md`, items F3–F17.
+
+- **A refused release explains itself in codes (F3).** `build.py --json` now gives each reason its own code (`RELEASE_REVIEW_STALE`, `RELEASE_CLAIM_UNAPPROVED`, `RELEASE_SAMPLE_TEXT`, and others) instead of guessing one from the wording.
+- **`site.yaml` edits fail out loud (F4).** A key that is missing or repeated, or a blank line inside a block, now stops with a plain message instead of doing nothing or leaving broken YAML.
+- **A client copy has one README (F5).** Four guide files that all held the README text are gone.
+- **Two sections of one kind keep separate anchors (F6).** A starter's anchor goes to the first one only, so a page with two FAQs compiles.
+- **`./wf status` explains a broken site (F7).** It prints the validation errors instead of a traceback, and `--json` gives them with codes.
+- **Broken JSON names its file (F8).**
+- **A page called "Resources" survives the copy (F9).** Only the top-level `public` and `resources` folders are left out of a client copy.
+- **Stale page stubs no longer block a release (F10).** The claims scan skips `_index.md` files, which a visitor never sees.
+- **An ejected copy says how to turn Turnstile on later (F11).** Its Cloudflare guide lists the exact `_headers` lines to add.
+- **A detail link without a closing slash keeps its page (F12).**
+- **The compiler says what it changed (F13).** Added pages and sections, a second hero turned into a call to action, and an unknown layout are listed in the plan review, on the command line, and in the `compile_plan` tool result. Wording it adds is marked "To be confirmed".
+- **Item links fall back to the home page when there is no contact page (F14).** "Mon - Fri: 9 to 5" keeps its whole title.
+- **Safer upgrades (F15).** `./wf upgrade --write` refuses a client copy with uncommitted changes and a commit id that is not hex. A copy made from uncommitted factory work records that.
+- **Small fixes (F16).** A tool of the wrong version is no longer cached under the pinned name. A project name cut at 54 characters cannot end in a hyphen. The build receipt reads `locale`. `./wf new --help` shows that command's own help.
+- **Dead code removed (F17).** `scripts/verify_review.py` (use `npm run verify`), three unused partials, two unused functions in `handover.py`, and the `process` block in `data/site.yaml`.
+
+### Honest Drafts (2026-12-24)
+
+Batch A of `docs/project-review-2026-12-24.md` (A1–A6), plus F1 and F2.
+
+- **A draft has real fields.** The plan a model returns now has a separate `intro`, `items`, and `notice` for each section, so one paragraph no longer shows twice (contact lines as intro and as items; an about paragraph as intro and body). Items can carry a price, a date, or a place where a section needs one.
+- **Planning notes stay private.** Each page has a visitor-facing `description` and an optional `seo_title`. `purpose` and `goal` are no longer published as search text when a plan has those. A planner export without them works as before.
+- **A draft can pick its look.** `tone`, `palette`, and `font_pairing` are in the plan, chosen from the factory's own lists.
+- **Drafts are saved in the planner's own form.** `draft_plan.py` compiles the plan once, so every item is editable in the planner and a plan that cannot be built is refused at once.
+- **One repair, never a loop.** A refused draft is sent back once with the exact reasons. That is a second paid call, and it is announced. A second refusal ends the run. The prompt now states the 8-item limit.
+- **A wider claims net.** `claims.py` now flags opening hours ("24/7"), time promises ("same-day service", "within one business day"), free offers and fee promises, spelled-out counts ("twenty years"), phone numbers, and "family owned". A draft also lists every number its brief never stated.
+- **Staging checks the words.** `./wf stage` refuses a site with unconfirmed claims unless `--draft` is given, and marks every page "Draft for review" until the owner has approved the content.
+- **Every kind of preset error is reported (F1).** An empty name, a missing label, or an unknown key now fails `factory.py` and the build, as it already did in the MCP validator.
+- **Sample wording cannot ship from `site.yaml` (F2).** A client copy drops the unused sample lines, and the release gate refuses "This client is fictional" in a copy's `site.yaml`.
+
+### Lead Safety (2026-12-24)
+From `docs/project-review-2026-12-24.md`, Batch L.
+- **No silent enquiries:** the contact endpoint refuses messages unless an email or webhook notice is set. `STORE_ONLY = "true"` is the explicit way to store without one.
+- **Missed notices are marked:** a stored enquiry whose notice failed leaves an `undelivered:` key with no personal data. `./wf inbox` reports the count, the oldest age, and any of these.
+- **Spam costs less:** the rate limit runs after validation and the spam check, counts an IPv6 /64 as one visitor, and a failed store falls back to the notice.
+- **Trap field renamed** from `website` to `leave-empty`, so browser autofill cannot fill it. The old name is still discarded.
+- **Intake is checkable:** a GET to `/api/contact` answers with `x-intake: open` or `closed`. `scripts/smoke.py --form on` fails when the form is on and the endpoint is closed, and the release workflow runs it that way.
+- **Releases come from `main` only**, and deploy with `--branch=main`.
+- **Cache headers:** asset blocks in `static/_headers` drop the site-wide `Cache-Control` first, so fingerprinted files are cached for a year as intended. The build refuses a header set twice for one address.
+- **Home title:** a home page titled just "Home", with no `seo_title`, is shown as the business name. `seo_title` is in the preset schema.
+- **Exports are private:** `enquiries.py export -o` writes a file only its owner can read, and `./wf status` names any export left in the project folder.
+
 ### Ready Means Ready (2026-12-22)
 - **Sample wording can no longer go public by accident:** a new copy records its starter text, `./wf status` lists every unchanged line, and a public build refuses it. `./wf approve --keep-sample-text` keeps neutral lines the owner has read; text that calls itself fictional is never kept. Placeholder links and any unfinished line in `data/site.yaml` now count as gaps too.
 - **Claims scan:** catches number words, `percent`, star ratings, "since 1998", bonded and warranty wording, split statistics, and search titles. A "no" before a comma no longer hides the claim after it.

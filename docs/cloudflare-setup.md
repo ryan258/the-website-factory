@@ -21,16 +21,6 @@ cd ~/Projects/the-website-factory
 
 Every command below is run from there.
 
-One piece of housekeeping first. The old `public/` folder has leftovers in it from
-builds that ran outside the helper, and the build now refuses to write into a folder
-it does not fully own. Clear it once:
-
-```sh
-rm -rf public
-```
-
-That folder is generated output. Nothing you wrote by hand lives in it.
-
 ---
 
 ## Step 1 — Let Claude talk to Cloudflare
@@ -140,6 +130,8 @@ ENQUIRY_ENABLED = "true"
 
 In `wrangler.toml`, this stays `"false"` in source control. Without `"true"` every submission is refused with a 503 and nothing is stored — safe, but silent to you.
 
+**Someone must be told.** The endpoint also refuses every message until it can tell you about one: the four email settings (step 5b) or a `NOTIFICATION_WEBHOOK` secret. A store nobody reads loses messages after 90 days. To store with no notice on purpose, add `STORE_ONLY = "true"` under `[vars]` and read them with `./wf inbox`.
+
 **The form and the endpoint must be switched on together.** The page's form (`HUGO_PARAMS_FORMENABLED`) and the endpoint (`ENQUIRY_ENABLED`) are two settings. If the form is on but the endpoint is off, every visitor gets an error.
 
 - **From GitHub (recommended):** run the deploy workflow with **Accept enquiries** ticked. It sets both in its own copy of the project and checks they agree before publishing. Nothing is committed.
@@ -162,11 +154,11 @@ replacing it with Cloudflare Email Routing. Do these in order.
 > "Email Routing". An older layout put it under the domain's **DNS → Records → Email Routing**
 > sub-tab; the steps are the same. Not yet confirmed against this account's dashboard.
 
-1. **Destination Addresses** → add `ryanleejwebdev@gmail.com`. Open Gmail and click Cloudflare's
+1. **Destination Addresses** → add your destination email (e.g. `you@example.com`). Open your inbox and click Cloudflare's
    verification link. Rules stay off until you do.
 2. Open **Routing Rules** for **258webco.com**.
 3. Enable Email Routing and accept the DNS records it offers. This replaces the old Outlook MX record.
-4. Add a rule: `ryan@258webco.com` → your Gmail. Add a **catch-all** → your Gmail too,
+4. Add a rule: `ryan@258webco.com` → your destination inbox. Add a **catch-all** → your destination inbox too,
    so nothing else bounces.
 5. Send a message to `ryan@258webco.com` from another account and confirm it arrives.
 
@@ -305,6 +297,7 @@ npx wrangler kv key get --binding ENQUIRY --remote "<paste-key-name>"
 To list or export every stored enquiry later (read-only; needs `npx wrangler login`):
 
 ```sh
+./wf inbox                             # how many are stored, how old, and any nobody was told about
 python3 scripts/enquiries.py list
 python3 scripts/enquiries.py export --format csv -o enquiries.csv
 python3 scripts/enquiries.py summary   # counts by month and project type, no personal data
@@ -388,7 +381,8 @@ adding a domain or changing how you get notified.
 | `Refusing to write generated output` | The `public/` folder contains files the build does not own | `rm -rf public` and build again |
 | `hugo: expected 0.166.0` | Wrong Hugo version installed (often a Homebrew upgrade) | Run `python3 scripts/setup.py`; it installs the pinned Hugo in `.tools/hugo` |
 | `Configuration file for Pages projects does not support "send_email"` | Pages configuration does not support `send_email` in `wrangler.toml` (Workers-only) | Remove any `[[send_email]]` block; enquiries are stored in KV |
-| Every live form submission fails with 503 | The form was built on, but `ENQUIRY_ENABLED` was `"false"` at deploy time | Deploy with the workflow's **Accept enquiries** ticked, or see step 4 |
+| Every live form submission fails with 503 | The form was built on, but `ENQUIRY_ENABLED` was `"false"` at deploy time, or nobody would be told about a message | Deploy with the workflow's **Accept enquiries** ticked and set the email settings (step 5b), a webhook, or `STORE_ONLY`; see step 4 |
+| Smoke check fails on "the contact endpoint takes enquiries" | The form is on but the endpoint refuses messages | Same fix as the row above; `scripts/smoke.py` reads the endpoint's `x-intake` answer |
 | Form says "could not confirm delivery" | The endpoint refused the message | Run `sh scripts/check_contact.sh` to find out which check failed |
 | Form works but no email received | Email is off unless all four email settings are set, or the token is a placeholder | Check step 5b; the function logs "Enquiry email is off" or "An enquiry notification failed". The enquiry is still in KV (step 8) |
 | Every enquiry fails with "The spam check did not finish" | The site key and secret do not match, one is missing, or the domain is not on the widget | Check step 5c; the function logs Cloudflare's reason, such as `invalid-input-secret` |

@@ -35,7 +35,7 @@ Open http://127.0.0.1:1314/site-kit/ for the catalog, business presets, and livi
 - **Client review:** the client's proposed pages, content questions, scope decisions, and acceptance items.
 - **Internal workshop:** component variants, presets, design tokens, build tools, and reusable implementation details.
 
-The current agency is still a demonstration. Preserve fictional-project labels and disabled-contact notices until the relevant facts and delivery are ready. Remove unsupported people, endorsements, results, and turnaround claims from the sales story. Reuse itself does not establish speed savings, profitability, or successful client delivery; measure those through completed projects.
+The live storefront (`258webco`) is 258 Web Co.; the `agency` preset and other starters remain fictional demonstrations. Preserve fictional-project labels and disabled-contact notices on client copies until the relevant facts and delivery are ready. Remove unsupported people, endorsements, results, and turnaround claims from the sales story. Reuse itself does not establish speed savings, profitability, or successful client delivery; measure those through completed projects.
 
 ## Low-fidelity project workspace
 

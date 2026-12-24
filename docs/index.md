@@ -7,6 +7,7 @@ Start with the first three. The rest are for a specific job.
 | Doc | Use it to |
 | --- | --- |
 | [Operator guide](operator-guide.md) | Run the factory day to day: `./wf` commands, client copies, review, handover, sites clients edit, backup, care checks. |
+| [Delivery modes](delivery.md) | Decide between `./wf stage`, managed Cloudflare Pages, `./wf package`, and `./wf eject`. |
 | [Happy path](../HAPPY-PATH.md) | Put 258webco.com live, and walk every client job from copy to handover. |
 | [Roadmap](../roadmap.md) | See what is open and what waits on a decision. Finished work is in [the changelog](../CHANGELOGS.md). |
 
@@ -42,6 +43,7 @@ These record what was true when they were written. Check the roadmap before acti
 | Doc | What it holds |
 | --- | --- |
 | [Acceptance](acceptance.md) | Verification evidence: current, then history. |
+| [December review](project-review-2026-12-24.md) | The 2026-12-24 findings by batch (L, A, F, W, S, D, R) and proposals P1–P14. |
 | [Project review 2](project-review-2.md) | The 2026-09-23 review backlog (C, H, M and Low items) the roadmap grew from. |
 | [October review](project-review-2026-10-03.md) and [its remediation](remediation-2026-10-03.md) | The 2026-10-03 findings and how each was fixed. |
 | [First project review](project-review.md) | The original 2026-09-23 review. |

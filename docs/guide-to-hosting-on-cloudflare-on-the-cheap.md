@@ -240,9 +240,9 @@ review). The sections below are what is still missing.
    Each row says owner, login email, and where the renewal date is.
 3. **What it costs and when.** Domain renewal date and price, anything else that bills, and what happens
    if a payment fails.
-4. **How to get your enquiries.** Where they arrive (webhook channel), how long they are kept (90 days),
-   how to export them (`python3 scripts/enquiries.py export`, or ask us), and a note that the form sends
-   no email.
+4. **How to get your enquiries.** Where they arrive (email or webhook channel), how long they are kept
+   (90 days), and how to export them (`python3 scripts/enquiries.py export`, or ask us). The form
+   refuses messages unless one of those is set, or `STORE_ONLY = "true"` says storing alone is intended.
 5. **Email.** Which addresses forward where, and how to add one. The reply-from limitation.
 6. **How to change things.** Small edits: what they may do themselves and how. Everything else: send us a
    request. Include the deploy steps for whoever does it.

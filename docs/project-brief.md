@@ -249,8 +249,6 @@ Build each piece once as a Hugo **partial** (a reusable template file). Style ea
 | Mobile menu | inside header | Use the `details` element or a CSS-only pattern. Works without JavaScript if possible |
 | Footer | `partials/footer.html` | Links, fictional address, "This is a fictional company" notice, year |
 | Button | `partials/button.html` | Two styles: main (yellow) and second (outline). Takes a link and a label |
-| Card | `partials/card.html` | Used for services, work, and plans |
-| Section | `partials/section.html` | Wraps a heading, intro, and content with standard spacing |
 | Contact form | `partials/contact-form.html` | Fields, labels, error states |
 | Skip link | in `baseof.html` | "Skip to main content" as the first focusable item |
 

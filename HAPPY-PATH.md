@@ -15,7 +15,8 @@ owner-only step (step 5).
 3. **Check the enquiry store** — the `ENQUIRY` KV namespace id is already in `wrangler.toml`. Do not add it in the dashboard: `wrangler.toml` is the only place Cloudflare reads it from ([guide step 4](docs/cloudflare-setup.md#step-4--make-the-box-that-enquiries-get-stored-in)).
 4. **Set up domain email forwarding** (optional, for mail sent to `@258webco.com`) ([guide step 5](docs/cloudflare-setup.md#step-5--set-up-mail-on-the-domain)). This is separate from the contact form.
 5. **Set the rate-limit secret** — `npx wrangler pages secret put RATE_LIMIT_SALT --project-name 258webco`, and paste any long random string. Without it the stored IP hashes use a public default salt and can be reversed.
-6. **Add GitHub secrets** — in the repository, **Settings → Secrets and variables → Actions**, add `CLOUDFLARE_API_TOKEN` (with **Cloudflare Pages: Edit**) and `CLOUDFLARE_ACCOUNT_ID`.
+6. **Decide how you hear about an enquiry** — set the four email settings ([guide step 5b](docs/cloudflare-setup.md#step-5b--email-each-enquiry-to-your-inbox)) or a `NOTIFICATION_WEBHOOK` secret. Without one the form refuses every message. To store with no notice on purpose, add `STORE_ONLY = "true"` under `[vars]` in `wrangler.toml`.
+7. **Add GitHub secrets** — in the repository, **Settings → Secrets and variables → Actions**, add `CLOUDFLARE_API_TOKEN` (with **Cloudflare Pages: Edit**) and `CLOUDFLARE_ACCOUNT_ID`.
 
 ## Every release
 
@@ -54,6 +55,7 @@ Tested end to end on a throwaway copy (2026-11-30): new → facts → approve �
 
 ## Good to know
 
-- The contact form stores enquiries in Cloudflare KV for 90 days. To get each one by email, set the four email settings ([guide step 5b](docs/cloudflare-setup.md#step-5b--email-each-enquiry-to-your-inbox)). A `NOTIFICATION_WEBHOOK` secret sends chat alerts instead or as well.
+- The contact form stores enquiries in Cloudflare KV for 90 days and tells you about each one by email or webhook (one-time setup, step 6). `./wf inbox` shows how many are stored, how old the oldest is, and any that nobody was told about.
+- The release's own check now fails if the form is on but the endpoint refuses messages.
 - Optional Cloudflare Turnstile spam protection stays off until both `TURNSTILE_SECRET` and `turnstileSiteKey` are set ([guide step 5c](docs/cloudflare-setup.md#step-5c--turn-on-the-spam-check-turnstile)).
 - The privacy notice at `/privacy/` describes exactly this. If you change what the form collects or where it goes, update that page too.

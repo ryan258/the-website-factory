@@ -27,8 +27,8 @@ site is the `258webco` preset (258 Web Co.).
 - `--json` on `factory.py`, `build.py`, or `check_site.py` gives each error a stable `code`,
   usually a JSON pointer `path` to the field at fault, and a `hint`. Repair that field, then
   validate again.
-- `scripts/draft_plan.py` and `eval_plans.py --live` make paid Claude API calls. Say so
-  before running them. The tests use a local stand-in, so never run them just to test.
+- `scripts/draft_plan.py` and `eval_plans.py --live` make paid Claude API calls (a draft that
+  cannot be built is repaired once, which is a second call). Say so before running them. The tests use a local stand-in, so never run them just to test.
 - Before editing, trace what depends on the change: imports, callers, Hugo templates and
   partials, preset and module JSON keys, SCSS, and tests. Name any reference you could not
   resolve instead of assuming it is unused.
