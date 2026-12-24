@@ -33,7 +33,7 @@ textarea {
 
 .contact-form small {
   display: block;
-  font-size: .65rem;
+  font-size: .86rem; // help text is read, not skimmed; .65rem was 10.4px
   color: var(--muted);
   margin-top: var(--s2);
 }

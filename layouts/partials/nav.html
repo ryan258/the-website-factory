@@ -1,7 +1,11 @@
 {{ $page := . }}
 {{ range hugo.Data.site.navigation }}
-{{ $key := strings.TrimSuffix "/" (strings.TrimPrefix "/" .url) | default "home" }}
+{{ if or (strings.HasPrefix .url "https://") (strings.HasPrefix .url "http://") }}
+<a href="{{ .url }}">{{ .label }}</a>
+{{ else }}
+{{ $pathOnly := index (split .url "#") 0 }}
+{{ $key := strings.TrimSuffix "/" (strings.TrimPrefix "/" $pathOnly) | default "home" }}
 {{ if index (index hugo.Data.presets hugo.Data.factory.preset).pages $key }}
-<a href="{{ partial "url.html" .url }}"{{ if eq $page.RelPermalink (partial "url.html" .url) }} aria-current="page"{{ end }}>{{ .label }}</a>
-{{ end }}{{ end }}
+<a href="{{ partial "url.html" .url }}"{{ if eq $page.RelPermalink (partial "url.html" $pathOnly) }} aria-current="page"{{ end }}>{{ .label }}</a>
+{{ end }}{{ end }}{{ end }}
 {{ if and hugo.Data.factory.workshop (eq .Section "site-kit") }}<a href="{{ "site-kit/" | relURL }}"{{ if eq $page.Section "site-kit" }} aria-current="page"{{ end }}>Internal workshop</a>{{ end }}

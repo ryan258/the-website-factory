@@ -15,7 +15,7 @@
 {{ partial "cta.html" . }}
 {{ else }}
 {{ $page := . }}{{ range slice "before_score" "after_score" "before_lcp" "after_lcp" "before_weight" "after_weight" }}{{ if not (isset $page.Params.metrics .) }}{{ errorf "%s: metrics.%s is required" $page.File.Path . }}{{ end }}{{ end }}{{ partial "page-intro.html" . }}<article class="container case-study">
-<p class="notice">{{ hugo.Data.site.case_notice }}</p>{{ partial "picture.html" . }}<div class="prose section">{{ .Content }}<h2>Speed, by design.</h2>
+{{ with hugo.Data.site.case_notice }}<p class="notice">{{ . }}</p>{{ end }}{{ partial "picture.html" . }}<div class="prose section">{{ .Content }}<h2>Speed, by design.</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Illustrative speed comparison">
 <table>
 <caption>Sample mobile performance comparison</caption>

@@ -20,7 +20,7 @@
 {{ if $ordered }}<ol class="fm-practical-list">{{ else }}<div class="fm-grid">{{ end }}
 {{ range $item := $d.items }}{{ if $ordered }}<li class="fm-card">{{ else }}<article class="fm-card">{{ end }}
 <h3>{{ .title }}</h3>{{ with .when }}<p><strong>When:</strong> {{ . }}</p>{{ end }}{{ with .place }}<p><strong>Where:</strong> {{ . }}</p>{{ end }}<p>{{ .text }}</p>{{ with .value }}<p><strong>{{ . }}</strong></p>{{ end }}
-{{ with .url }}<a class="text-link" href="{{ if and $.preview (index $.targets .) }}{{ index $.targets . }}{{ else }}{{ partial "url.html" . }}{{ end }}">{{ $item.link_label }}</a>{{ end }}
+{{/* The shared partial names the link after the item when no link_label is given, so it is never empty. */}}{{ partial "factory/collection-link.html" (dict "item" . "context" $ctx) }}
 {{ if $ordered }}</li>{{ else }}</article>{{ end }}{{ end }}
 {{ if $ordered }}</ol>{{ else }}</div>{{ end }}
 {{ end }}

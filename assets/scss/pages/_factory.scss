@@ -366,6 +366,12 @@
   border-color: v.$ink;
 }
 
+// The default ring is the link color, which all but vanishes on the accent band in dark mode.
+// accent-text on accent is a pair scripts/contrast.py already holds to 4.5:1.
+.fm--band :focus-visible {
+  outline-color: var(--accent-text);
+}
+
 .fm--quiet {
   background: var(--mist);
 }
@@ -854,7 +860,8 @@
   width: 100%;
   min-height: 48px;
   padding: 12px 14px;
-  border: 1px solid var(--line);
+  // The border is what shows where a field is, so it needs 3:1; --line is decoration-weight.
+  border: 1px solid var(--muted);
   border-radius: 4px;
   background: var(--paper);
   color: var(--ink);

@@ -64,7 +64,11 @@
       form.hidden = true;
       result.hidden = false;
       status.textContent = 'Your project brief is ready. Choose how to handle it.';
-      widget.querySelector('[data-brief-email]')?.focus();
+      const focusTarget = widget.querySelector('[data-brief-email]') || widget.querySelector('[data-brief-copy]') || result.querySelector('h2, h3');
+      if (focusTarget) {
+        if (!focusTarget.hasAttribute('tabindex') && !focusTarget.matches('a, button, input, select, textarea')) focusTarget.setAttribute('tabindex', '-1');
+        focusTarget.focus();
+      }
     });
 
     backButton.addEventListener('click', () => showStep(Math.max(0, currentStep - 1)));

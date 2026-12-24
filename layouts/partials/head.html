@@ -10,7 +10,9 @@
 {{ if or .IsHome (eq .Kind "section") }}
   {{ $profile := index hugo.Data.presets (.Params.preset | default hugo.Data.factory.preset) }}
   {{ with index $profile.pages (cond .IsHome "home" .Section) }}
-    {{ $title = printf "%s — %s" (.seo_title | default .title) $brand }}
+    {{/* "Home" says nothing in a search result, so a home page titled just that is shown as the
+         business name unless the preset gives it a seo_title. */}}
+    {{ $title = cond (and $.IsHome (not .seo_title) (eq .title "Home")) $brand (printf "%s — %s" (.seo_title | default .title) $brand) }}
     {{ $description = .description }}
   {{ end }}
 {{ end }}
@@ -23,8 +25,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ $title }}</title>
 <meta name="description" content="{{ $description }}">
-{{/* The error page is never a search result, whatever the release's indexing setting. */}}
-{{ if or site.Params.noindex (eq .Kind "404") }}<meta name="robots" content="noindex">{{ end }}
+{{/* The error page and the form's thank-you page are never search results, whatever the release's indexing setting. */}}
+{{ if or site.Params.noindex (eq .Kind "404") (eq .Layout "received") }}<meta name="robots" content="noindex">{{ end }}
 <meta name="color-scheme" content="{{ if eq hugo.Data.site.theme.dark_paper hugo.Data.site.theme.paper }}light{{ else }}light dark{{ end }}">
 <link rel="canonical" href="{{ .Permalink }}">
 <meta property="og:title" content="{{ $title }}">
@@ -32,7 +34,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{ .Permalink }}">
 <meta property="og:image" content="{{ $social.Permalink }}">
-<meta property="og:image:alt" content="{{ strings.TrimSuffix "." hugo.Data.site.name }}. {{ hugo.Data.site.social.heading }}">
+<meta property="og:image:alt" content="{{ strings.TrimSuffix "." hugo.Data.site.name }}. {{ hugo.Data.site.social.heading | replaceRE `\s+` " " | strings.TrimSpace }}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ $title }}">
 <meta name="twitter:description" content="{{ $description }}">
@@ -135,4 +137,14 @@
   {{ if and hugo.Data.site.email (ne hugo.Data.site.email "hello@example.invalid") }}{{ $org = merge $org (dict "email" hugo.Data.site.email) }}{{ end }}
   {{ with hugo.Data.site.phone }}{{ $org = merge $org (dict "telephone" .) }}{{ end }}
   <script type="application/ld+json">{{ $org | jsonify | safeJS }}</script>
+{{ else if and (ne .Kind "404") (ne .Section "site-kit") (ne .Layout "received") }}
+  {{ $crumbs := slice (dict "@type" "ListItem" "position" 1 "name" hugo.Data.site.name "item" site.BaseURL) }}
+  {{ if and .Parent (not .Parent.IsHome) }}
+    {{ $crumbs = $crumbs | append (dict "@type" "ListItem" "position" 2 "name" .Parent.Title "item" .Parent.Permalink) }}
+    {{ $crumbs = $crumbs | append (dict "@type" "ListItem" "position" 3 "name" .Title "item" .Permalink) }}
+  {{ else }}
+    {{ $crumbs = $crumbs | append (dict "@type" "ListItem" "position" 2 "name" .Title "item" .Permalink) }}
+  {{ end }}
+  {{ $bc := dict "@context" "https://schema.org" "@type" "BreadcrumbList" "itemListElement" $crumbs }}
+  <script type="application/ld+json">{{ $bc | jsonify | safeJS }}</script>
 {{ end }}
