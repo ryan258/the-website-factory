@@ -51,7 +51,7 @@ def settings(root, env=None, base_url=None, workshop=None):
     return dict(noindex=boolean('noindex', True), form_enabled=boolean('formenabled', False),
                 form_action=env.get('HUGO_PARAMS_FORMACTION', params.get('formaction', '')).strip(),
                 base_url=base_url or env.get('HUGO_BASEURL', config.get('baseURL', '')),
-                language=env.get('HUGO_LANGUAGECODE', config.get('languageCode', 'en')),
+                language=env.get('HUGO_LOCALE', config.get('locale', config.get('languageCode', 'en'))),  # hugo.toml sets "locale"
                 intake_enabled=str(deployment.get('vars', {}).get('ENQUIRY_ENABLED', 'not set')).lower(),
                 override_digests={key: hashlib.sha256(str(value).encode()).hexdigest() for key, value in env.items() if key.startswith('HUGO_')},
                 contact_mode=preset.get('contact_mode', 'off' if preset.get('site_type') == 'creator' else 'inquiry'),
@@ -115,9 +115,16 @@ def readiness(root, preset=None):
     if site.is_file():
         gaps |= {f'data/site.yaml:{n}' for n, line in enumerate(site.read_text().splitlines(), 1)
                  if unfinished.search(line) and not line.lstrip().startswith('#')}
+        # A client copy (it has a starter fingerprint) cannot ship "Sample project. This client is
+        # fictional." The factory's own site keeps that notice: its sample work really is fictional.
+        if (Path(root) / SAMPLES).is_file():
+            gaps |= {path for path, _, text in claims.site_strings(root)
+                     if path.startswith('data/site.yaml:') and FICTIONAL.search(text)}
     # The two YAML files are reviewed whole (below): their scan paths are line numbers, which move.
     fields = {path: hashlib.sha256(text.encode()).hexdigest() for path, _, text in strings
               if not path.startswith(('data/site.yaml:', 'data/contact.yaml:'))}
+    field_texts = {path: text for path, _, text in strings
+                   if not path.startswith(('data/site.yaml:', 'data/contact.yaml:'))}
     # Claims deliberately skip URLs and contact addresses. Review must still be
     # invalidated when those destinations, page order, or assets change.
     def walk(value, path):
@@ -125,6 +132,7 @@ def readiness(root, preset=None):
             if unfinished.search(value):  # links and addresses too, which the claims scan skips
                 gaps.add(path)
             fields[path] = hashlib.sha256(value.encode()).hexdigest()
+            field_texts[path] = value
         elif isinstance(value, dict):
             for key, item in value.items():
                 walk(item, f'{path}.{key}')
@@ -156,8 +164,10 @@ def readiness(root, preset=None):
         approved = {}
     changed = sorted(path for path, digest in fields.items() if approved.get(path) != digest)
     reviewed = bool(review.get('reviewer') and review.get('reviewed_at') and approved)
+    reviewed_texts = review.get('texts', {}) if isinstance(review.get('texts'), dict) else {}
     return dict(scope='site', findings=findings, open_claims=[f for f in findings if not f['approved']], placeholders=gaps, samples=sorted(samples),
-                fields=fields, changed_fields=changed, reviewed=reviewed, content_review_current=reviewed and not changed)
+                fields=fields, field_texts=field_texts, reviewed_fields=approved, reviewed_texts=reviewed_texts,
+                changed_fields=changed, reviewed=reviewed, content_review_current=reviewed and not changed)
 
 
 def write_receipt(root, output, effective, inputs):

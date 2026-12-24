@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Short factory commands. Everything stays on this computer except `stage`, which publishes a review link. No paid calls."""
+"""Short factory commands. Everything stays on this computer except `stage`, which publishes a review link,
+and `care` and `inbox`, which only read live sites and stored enquiries. No paid calls."""
 import argparse
 from datetime import datetime, timezone
 import json
@@ -9,6 +10,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,14 +24,13 @@ def backup(root):
     import site_state
     files = set(site_state.source_inventory(root))
     files.update(p.relative_to(root).as_posix() for p in (root / 'docs').rglob('*') if p.is_file())
-    files.update(p.relative_to(root).as_posix() for p in (root / 'brand').rglob('*') if p.is_file())
     files.update(p.relative_to(root).as_posix() for p in (root / 'schemas').rglob('*') if p.is_file())
     files.update(p.relative_to(root).as_posix() for p in (root / 'evals').rglob('*') if p.is_file())
     files.update(p.relative_to(root).as_posix() for p in (root / '.github').rglob('*') if p.is_file())
-    files.update(name for name in ('README.md', 'AGENTS.md', 'wf', 'factory-capabilities.json', 'package.json',
+    files.update(name for name in ('README.md', 'AGENTS.md', 'wf', '.wrangler-version', 'package.json',
                                   'package-lock.json', 'requirements-dev.txt', 'requirements-vertical.txt', 'ruff.toml', '.mcp.json', '.gitignore',
                                   'CLAUDE.md', 'HAPPY-PATH.md', 'NEXT.md', 'SECURITY.md', 'CHANGELOGS.md', 'roadmap.md', 'go.sh',
-                                  'care-sites.txt')
+                                  'care-sites.txt', 'reports/staging.json')
                  if (root / name).is_file())
     files = {name for name in files if not any(part == '.env' or part.startswith('.env.') or part in
              ('.git', '.venv', 'node_modules', '__pycache__') for part in Path(name).parts)}
@@ -203,21 +204,167 @@ def facts(root, ask=input):
 
 COMMANDS = {
     'status': 'build freshness, open claims and placeholders, and the next step (the default)',
+    'review': 'show changed content grouped by page with old -> new text since owner review',
+    'questions': 'turn "To be confirmed" placeholders and missing facts into a client questionnaire',
+    'launch-check': 'read-only pre-flight check before going live (claims, review, form, Turnstile, exports)',
+    'cost': 'summarize recorded AI draft token usage from reports/usage.jsonl',
     'new': 'guided client copy, one lettered question at a time',
     'facts': 'business details (email, address, hours, area), one question at a time',
-    'open': 'build and serve the saved source on http://127.0.0.1:1313/',
+    'open': 'build and serve the saved source on http://127.0.0.1:1313/ (--watch rebuilds on edits)',
     'check': 'build, strict claims check, and palette contrast',
     'backup': 'source archive under reports/backups/',
     'restore': 'ARCHIVE NEW_FOLDER: unpack a backup into a new folder',
     'handover': 'build and write the handover report',
-    'approve': '--by NAME: record owner review of the current content (--keep-sample-text accepts neutral starter wording)',
+    'approve': '--by NAME [--page SLUG]: record owner review of current content (--keep-sample-text accepts neutral starter wording)',
     'preview-plan': 'PLAN_JSON NEW_FOLDER: build and serve a saved plan (no API call)',
     'eject': 'NEW_FOLDER: plain Hugo copy with no factory attached',
     'package': 'SITE_FOLDER NEW_FOLDER --domain NAME: readable pages, form and Cloudflare settings for the client to own',
     'care': 'care-plan check of live sites in care-sites.txt (GET only)',
+    'inbox': 'stored contact-form enquiries: how many, how old, any nobody was told about (list, export, ack, delete also work)',
     'upgrade': 'CLIENT_FOLDER [--write]: send committed factory fixes to a client copy (dry run first)',
-    'stage': '[SITE_FOLDER]: publish to https://<client>.258webco.com/ for client review (noindex, form off)',
+    'stage': '[SITE_FOLDER] [--draft | --list | --unstage NAME]: publish or manage https://<client>.258webco.com/ staging links',
 }
+
+
+def review_diff(root, state, page_filter=None):
+    """Group changed fields by page/area and show old -> new text."""
+    import site_state
+    preset = site_state.selected(root)
+    section_to_page = {}
+    for page_key, page_def in preset['pages'].items():
+        for spec in page_def.get('sections', []):
+            section_to_page.setdefault(spec.get('content'), page_key)
+    approved_hashes = set(state.get('reviewed_fields', {}).values())
+    old_texts = state.get('reviewed_texts', {})
+    new_texts = state.get('field_texts', {})
+    groups = {}
+    for path in state['changed_fields']:
+        if path.startswith('pages.'):
+            group = path.split('.')[1]
+        elif path.startswith('sections.'):
+            sec = path.split('.')[1].split('[')[0]
+            group = section_to_page.get(sec, f'section:{sec}')
+        else:
+            group = 'site & assets'
+        if page_filter and group != page_filter:
+            continue
+        groups.setdefault(group, []).append(path)
+    if not groups:
+        return 'No changed fields' + (f' on page "{page_filter}".' if page_filter else '.')
+    lines = []
+    for group, paths in sorted(groups.items()):
+        lines.append(f'=== {group} ({len(paths)} changed) ===')
+        for path in paths:
+            new_val = new_texts.get(path)
+            old_val = old_texts.get(path)
+            digest = state['fields'].get(path)
+            if new_val is None:
+                lines.append(f'  - {path}: (file or binary asset changed)')
+            elif old_val is not None:
+                lines.append(f'  - {path}:\n      old: {old_val[:140]}\n      new: {new_val[:140]}')
+            elif digest in approved_hashes:
+                lines.append(f'  - {path} (moved, same text): {new_val[:140]}')
+            else:
+                lines.append(f'  - {path} (new): {new_val[:140]}')
+    return '\n'.join(lines)
+
+
+def client_questions(root, state):
+    """Build an email-ready Markdown questionnaire from open placeholders and missing site.yaml facts."""
+    import factory
+    import site_state
+    preset = site_state.selected(root)
+    site_text = (root / 'data/site.yaml').read_text() if (root / 'data/site.yaml').is_file() else ''
+    lines = [f'# Client Questions — {preset["name"]}', '',
+             'Please reply with confirmed details for the items below. Leave anything blank if you prefer not to publish it.', '']
+    fact_qs = []
+    for key, label in FACTS:
+        match = re.search(rf'^{key}:(.*)$', site_text, re.M)
+        val = factory.yaml_scalar(match.group(1)) if match else ''
+        if not val or 'example.invalid' in val.lower() or 'to be confirmed' in val.lower() or 'awaiting' in val.lower():
+            fact_qs.append(f'- **{label}** (`{key}`):')
+    if fact_qs:
+        lines += ['## Business details', ''] + fact_qs + ['']
+    tbc = [p for p in state['placeholders'] if p not in state['samples'] and not p.startswith('data/site.yaml')]
+    if tbc:
+        lines += ['## Page copy to confirm', '']
+        for path in tbc:
+            val = state.get('field_texts', {}).get(path, '').strip()
+            snippet = f' — current draft: "{val[:120]}"' if val else ''
+            lines.append(f'- `{path}`{snippet}')
+        lines.append('')
+    if state['open_claims']:
+        lines += ['## Facts & claims to confirm', '']
+        for item in state['open_claims']:
+            lines.append(f'- `{item["path"]}` ({item["reason"]}): "{item["match"]}"')
+        lines.append('')
+    if len(lines) == 4:
+        lines.append('No open questions or placeholders remain.')
+    return '\n'.join(lines).rstrip() + '\n'
+
+
+def launch_check(root, state):
+    """Read-only pre-flight launch check. Returns (report_text, exit_code)."""
+    import site_state
+    import tomllib
+    blockers, notes = [], []
+    _, build_errors = site_state.build_evidence(root, root / 'public')
+    if build_errors:
+        blockers.append('Build is out of date — run ./wf check')
+    if state['open_claims']:
+        blockers.append(f'{len(state["open_claims"])} open claim(s) — confirm in preset approved_claims or rewrite')
+    if state['placeholders']:
+        blockers.append(f'{len(state["placeholders"])} placeholder/sample field(s) remain — run ./wf questions')
+    if not state['content_review_current']:
+        blockers.append(f'Owner content review is not current ({len(state["changed_fields"])} changed) — run ./wf review then ./wf approve --by NAME')
+    exports = sorted(root.glob('enquiries*.*'))
+    if exports:
+        blockers.append('Enquiry export file(s) still in project root: ' + ', '.join(p.name for p in exports))
+    hugo_cfg = tomllib.loads((root / 'hugo.toml').read_text()) if (root / 'hugo.toml').is_file() else {}
+    params = {k.lower(): v for k, v in hugo_cfg.get('params', {}).items()}
+    turnstile_key = str(params.get('turnstilesitekey', '')).strip()
+    preset = site_state.selected(root)
+    privacy_text = json.dumps(preset.get('sections', {}).get('privacy', ''))
+    if 'turnstile' in privacy_text.lower() and not turnstile_key:
+        blockers.append('Privacy page mentions Cloudflare Turnstile, but hugo.toml params.turnstileSiteKey is empty')
+    wrangler_path = root / 'wrangler.toml'
+    if wrangler_path.is_file():
+        w = tomllib.loads(wrangler_path.read_text())
+        if str(w.get('vars', {}).get('ENQUIRY_ENABLED', 'false')).lower() == 'true':
+            blockers.append('wrangler.toml has ENQUIRY_ENABLED = "true" committed; keep "false" and enable via deploy workflow')
+        if not w.get('kv_namespaces'):
+            notes.append('wrangler.toml has no ENQUIRY KV namespace configured (fine if contact form stays off)')
+    notes.append('Before deploying with Accept enquiries enabled: ensure Cloudflare Pages has the 4 email secrets, NOTIFICATION_WEBHOOK, or STORE_ONLY = "true".')
+    lines = ['Launch pre-flight: ' + ('READY' if not blockers else f'{len(blockers)} blocker(s) found')]
+    lines += [f'  [BLOCKER] {b}' for b in blockers]
+    lines += [f'  [NOTE]    {n}' for n in notes]
+    return '\n'.join(lines), (1 if blockers else 0)
+
+
+def cost_report(root):
+    """Summarize AI draft token usage recorded in reports/usage.jsonl."""
+    log = root / 'reports/usage.jsonl'
+    if not log.is_file():
+        return 'No AI draft usage recorded yet (reports/usage.jsonl not found).'
+    calls, inp, out, by_model = 0, 0, 0, {}
+    for line in log.read_text().splitlines():
+        if not line.strip():
+            continue
+        entry = json.loads(line)
+        calls += 1
+        i_tok = int(entry.get('input_tokens') or 0)
+        o_tok = int(entry.get('output_tokens') or 0)
+        inp += i_tok
+        out += o_tok
+        model = entry.get('served_by') or entry.get('requested') or 'unknown'
+        m = by_model.setdefault(model, [0, 0, 0])
+        m[0] += 1
+        m[1] += i_tok
+        m[2] += o_tok
+    lines = [f'AI draft usage: {calls} call(s), {inp:,} input tokens, {out:,} output tokens.']
+    for model, (c, i_t, o_t) in sorted(by_model.items()):
+        lines.append(f'  - {model}: {c} call(s), {i_t:,} in / {o_t:,} out')
+    return '\n'.join(lines)
 
 def summary(status, shown=8):
     """Short plain-text status; ./wf status --json gives every field."""
@@ -231,6 +378,8 @@ def summary(status, shown=8):
     lines += listed('Starter wording not yet rewritten', status['samples']) if status['samples'] else []
     review = status['owner_review']
     lines += [f'Owner review: {review}'] if review != 'changed' else listed('Changed since owner review', status['changed_fields'])
+    lines += [f'{name} holds visitors\' messages, saved {days} days ago. Delete it once each has a reply or a decision.'
+              for name, days in status.get('exports', [])]
     return '\n'.join(lines + [f'Next: {status["next_action"]}'])
 
 
@@ -238,7 +387,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                      epilog='commands:\n' + '\n'.join(f'  {name:<13} {text}' for name, text in COMMANDS.items()))
     parser.add_argument('command', nargs='?', default='status', choices=list(COMMANDS), metavar='command')
-    args, rest = parser.parse_known_args(argv)
+    argv = sys.argv[1:] if argv is None else list(argv)
+    # These hand their arguments to a script with its own help, so "./wf new --help" must reach it.
+    if argv and argv[0] in ('new', 'open', 'eject', 'upgrade', 'stage', 'package', 'care', 'inbox', 'handover'):
+        args, rest = argparse.Namespace(command=argv[0]), argv[1:]
+    else:
+        args, rest = parser.parse_known_args(argv)
     try:
         if args.command == 'new':
             return call('new_site.py', *(rest or ['--guided']))
@@ -260,6 +414,8 @@ def main(argv=None):
             return call('package.py', *rest)
         if args.command == 'care':
             return call('care.py', *rest)
+        if args.command == 'inbox':
+            return call('enquiries.py', *(rest or ['inbox']))
         if args.command == 'handover':
             return call('handover.py', '--build', *rest)
         if args.command == 'preview-plan':
@@ -286,11 +442,44 @@ def main(argv=None):
                 parser.error('restore needs ARCHIVE NEW_DESTINATION')
             print(restore(Path(rest[0]).expanduser(), rest[1]))
             return 0
+        if args.command == 'cost':
+            print(cost_report(ROOT))
+            return 0
+        import factory
         import site_state
+        # A broken preset is the thing status exists to explain, so it is reported, not crashed on.
+        broken = factory.validate(ROOT)
+        if broken:
+            if '--json' in rest:
+                import report
+                return report.emit(broken)
+            raise ValueError('the site does not validate, so nothing else can be checked yet:\n  ' + '\n  '.join(broken))
         state = site_state.readiness(ROOT)
+        if args.command == 'review':
+            rev_parser = argparse.ArgumentParser(prog='./wf review', description='Show changed content grouped by page.')
+            rev_parser.add_argument('--page', help='Show only one page slug')
+            rev_args = rev_parser.parse_args(rest)
+            print(review_diff(ROOT, state, page_filter=rev_args.page))
+            return 0
+        if args.command == 'questions':
+            q_parser = argparse.ArgumentParser(prog='./wf questions', description='Generate a client questionnaire from open placeholders.')
+            q_parser.add_argument('-o', '--output', help='Write Markdown questionnaire to a file')
+            q_args = q_parser.parse_args(rest)
+            md = client_questions(ROOT, state)
+            if q_args.output:
+                Path(q_args.output).write_text(md)
+                print(f'Wrote client questionnaire to {q_args.output}')
+            else:
+                sys.stdout.write(md)
+            return 0
+        if args.command == 'launch-check':
+            text, code = launch_check(ROOT, state)
+            print(text)
+            return code
         if args.command == 'approve':
             review_parser = argparse.ArgumentParser(prog='./wf approve', description='Record owner review of the exact current content.')
             review_parser.add_argument('--by', required=True, help='Person who actually reviewed the facts and asset rights')
+            review_parser.add_argument('--page', help='Approve only one page slug (merges into existing content-review.json)')
             review_parser.add_argument('--keep-sample-text', action='store_true',
                                        help='The owner read the unchanged starter wording and wants to keep it. Wording that calls itself fictional or a sample is still refused')
             review_args = review_parser.parse_args(rest)
@@ -306,15 +495,33 @@ def main(argv=None):
                 state['placeholders'] = [path for path in state['placeholders'] if path not in kept]
             if state['open_claims'] or state['placeholders']:
                 raise ValueError('Open claims/placeholders remain. Review ./wf status and confirm exact claims before approving.')
+            path = ROOT / 'data/content-review.json'
+            if review_args.page:
+                preset = site_state.selected(ROOT)
+                if review_args.page not in preset['pages']:
+                    raise ValueError(f'Unknown page {review_args.page!r}. Choose one of: {", ".join(preset["pages"])}.')
+                page_sections = {spec.get('content') for spec in preset['pages'][review_args.page].get('sections', [])}
+                matches_page = lambda p: p.startswith(f'pages.{review_args.page}.') or (
+                    p.startswith('sections.') and p.split('.')[1].split('[')[0] in page_sections)
+                existing_fields = dict(state.get('reviewed_fields', {}))
+                existing_texts = dict(state.get('reviewed_texts', {}))
+                for p, digest in state['fields'].items():
+                    if matches_page(p):
+                        existing_fields[p] = digest
+                        if p in state['field_texts']:
+                            existing_texts[p] = state['field_texts'][p]
+                fields_to_save, texts_to_save = existing_fields, existing_texts
+            else:
+                fields_to_save, texts_to_save = state['fields'], state['field_texts']
             record = dict(version=1, reviewer=review_args.by.strip(), reviewed_at=datetime.now(timezone.utc).isoformat(),
-                          fields=state['fields'], scope='rendered-content-and-asset-rights')
+                          fields=fields_to_save, texts=texts_to_save, scope='rendered-content-and-asset-rights')
             if kept:
                 record['kept_samples'] = sorted(map(site_state.text_hash, kept.values()))
-            path = ROOT / 'data/content-review.json'
             pending = path.with_suffix('.json.tmp')
-            pending.write_text(json.dumps(record, indent=2) + '\n')
+            pending.write_text(json.dumps(record, indent=2, ensure_ascii=False) + '\n')
             pending.replace(path)
-            print('Owner content review recorded. Rebuild to bind it to the output; this does not publish anything.')
+            scope_msg = f' for page "{review_args.page}"' if review_args.page else ''
+            print(f'Owner content review recorded{scope_msg}. Rebuild to bind it to the output; this does not publish anything.')
             return 0
         receipt, errors = site_state.build_evidence(ROOT, ROOT / 'public')
         # Before any owner review every field counts as changed, so the list says nothing; report "none yet".
@@ -328,7 +535,9 @@ def main(argv=None):
                       build_current=not errors, build_problems=errors, release_id=receipt['release_id'] if receipt else None,
                       open_claims=state['open_claims'], placeholders=state['placeholders'], samples=state['samples'], owner_review=review,
                       changed_fields=state['changed_fields'] if review == 'changed' else [],
-                      content_review_current=state['content_review_current'], next_action=next_action)
+                      content_review_current=state['content_review_current'], next_action=next_action,
+                      # Enquiry exports outlive the 90-day store, so they are named until they are deleted.
+                      exports=[[path.name, int((time.time() - path.stat().st_mtime) // 86400)] for path in sorted(ROOT.glob('enquiries*.*'))])
         if '--json' in rest:
             print(json.dumps(output, indent=2, ensure_ascii=False))
         else:

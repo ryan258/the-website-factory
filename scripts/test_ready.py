@@ -111,6 +111,41 @@ class SampleCopyTests(CopyCase):
 
 
 class StageTests(CopyCase):
+    def test_a_fictional_line_in_site_yaml_blocks_a_client_copy(self):
+        # "Sample project. This client is fictional." used to pass a client's release gate.
+        root, _ = self.copy()
+        site = root / 'data/site.yaml'
+        self.assertNotRegex(site.read_text(), r'(?m)^(work_notice|case_notice|plans):', 'unrendered sample lines stay behind')
+        site.write_text(site.read_text() + 'case_notice: "Sample project. This client is fictional."\n')
+        line = len(site.read_text().splitlines())
+        self.assertIn(f'data/site.yaml:{line}', site_state.readiness(root)['placeholders'])
+        # The factory's own site keeps the notice: its sample work really is fictional.
+        self.assertFalse([p for p in site_state.readiness(ROOT)['placeholders'] if p.startswith('data/site.yaml')])
+
+    def test_a_refused_release_and_a_broken_site_are_explained_with_codes(self):
+        # A public build of a fresh copy is refused. Each reason carries its own code, not one guessed from the prose.
+        root, path = self.copy()
+        refused = self.build(root, '--json', HUGO_PARAMS_NOINDEX='false')
+        self.assertNotEqual(refused.returncode, 0)
+        codes = {e['code'] for e in json.loads(refused.stdout)['errors']}
+        self.assertLessEqual({'RELEASE_REVIEW_STALE', 'RELEASE_PLACEHOLDER_TEXT', 'RELEASE_SAMPLE_TEXT'}, codes, codes)
+        self.assertNotIn('ERROR', codes)
+        self.assertNotIn('OUTPUT_REFERENCE_BROKEN', codes, 'a stale review is not a broken link')
+        # Status exists to explain a broken site, so it names the problem instead of crashing on it.
+        preset = json.loads(path.read_text())
+        preset['sections'].pop(preset['pages']['home']['sections'][0]['content'])
+        path.write_text(json.dumps(preset))
+        status = self.wf(root, 'status')
+        self.assertEqual(status.returncode, 1)
+        self.assertIn('does not validate', status.stderr)
+        self.assertNotIn('Traceback', status.stderr)
+        self.assertTrue(json.loads(self.wf(root, 'status', '--json').stdout)['errors'][0]['code'].startswith(('CONTENT', 'PRESET')))
+        # Broken JSON names its file.
+        (root / 'data/tones.json').write_text('{"yellow": ')
+        errors = factory.validate(root)
+        self.assertIn('tones.json', errors[0])
+        self.assertIn('not valid JSON', errors[0])
+
     def test_two_clients_on_one_preset_get_two_links(self):
         one, _ = self.copy(name='Oak Roofing', folder='one')
         two, _ = self.copy(name='Elm Roofing', folder='two')
@@ -174,6 +209,22 @@ class ClaimRuleTests(unittest.TestCase):
                 data = {'pages': {'home': {'sections': [{'module': 'about', 'content': 'a'}]}}, 'sections': {'a': {'body': text}}}
                 self.assertTrue(claims.find(data))
 
+    def test_invented_everyday_claims_are_flagged(self):
+        # In a probe, 18 of 19 claims an AI draft commonly invents passed the old rules.
+        for text in ('Open 24/7.', 'Free estimates on every job.', 'Twenty years of experience.', 'Call (479) 555-0142.',
+                     'Same-day service.', 'We reply within one business day.', 'Family owned.', 'Emergency call-outs.',
+                     'No call-out fee.', 'Three generations of bakers.', 'Hundreds of happy customers.', 'Decades of experience.'):
+            self.assertTrue(self.flagged(text), text)
+        for text in ('Many websites are slow.', 'You can start the same day and edit pages yourself.',
+                     'We bake bread and cakes for the neighborhood.', 'Tell us the date and what you have in mind.'):
+            self.assertEqual(self.flagged(text), [], text)
+
+    def test_a_number_the_brief_never_states_is_reported(self):
+        preset = {'pages': {'home': {'title': 'Home', 'sections': [{'module': 'about', 'content': 'a'}]}},
+                  'sections': {'a': {'intro': 'Cakes from $45, ordered 3 days ahead.', 'body': 'Call 479-555-0142. Open since 1998.'}}}
+        brief = 'Cakes need 3 days notice. Phone (479) 555 0142.'
+        self.assertEqual([number for _, number in claims.unsourced_numbers(preset, brief)], ['45', '1998'])
+
     def flagged(self, text, module='about', field='body'):
         content = {'items': [{'title': text[0], 'text': text[1]}]} if isinstance(text, tuple) else {field: text}
         return claims.find({'pages': {'home': {'sections': [{'module': module, 'content': 'a'}]}}, 'sections': {'a': content}})
@@ -196,9 +247,9 @@ class ClaimRuleTests(unittest.TestCase):
 
     def test_one_markdown_claim_is_approved_by_its_own_paragraph(self):
         with tempfile.TemporaryDirectory() as tmp:
-            page = Path(tmp) / 'content/_index.md'
+            page = Path(tmp) / 'content/about.md'  # a page whose own text is shown; a section's _index.md is not
             page.parent.mkdir()
-            page.write_text('---\ntitle: Home\n---\n\nA plain opening.\n\nTrusted by 200 clients.\n\nThe best crew.\n')
+            page.write_text('---\ntitle: About\n---\n\nA plain opening.\n\nTrusted by 200 clients.\n\nThe best crew.\n')
             data = {'pages': {'home': {'sections': []}}, 'sections': {}, 'approved_claims': ['Trusted by 200 clients.']}
             found = {f['match']: f['approved'] for f in claims.find(data, root=tmp)}
             self.assertEqual(found, {'200 clients': True, 'best': False})
