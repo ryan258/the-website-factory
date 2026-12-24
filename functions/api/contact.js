@@ -1,9 +1,12 @@
 // The contact form's only delivery path: a Cloudflare Pages Function, or part of the Worker ./wf package writes.
-// Spam: a honeypot and a rate limit always; Cloudflare Turnstile too when the TURNSTILE_SECRET
+// Spam: a hidden trap field and a rate limit always; Cloudflare Turnstile too when the TURNSTILE_SECRET
 // secret is set. The page needs the matching site key (turnstileSiteKey in hugo.toml).
+// The hidden field a person never fills. 'website' was its old name, which browser autofill could fill;
+// a page loaded before that change may still send it.
+const TRAP = 'leave-empty';
 const LIMITS = {name: 120, email: 254, company: 160, 'project-type': 80, budget: 80, message: 5000};
 const OPTIONAL = new Set(['company', 'budget']); // a form can leave the budget question out
-const ALLOWED_FIELDS = new Set(['name', 'email', 'company', 'project-type', 'budget', 'message', 'website', 'cf-turnstile-response']);
+const ALLOWED_FIELDS = new Set(['name', 'email', 'company', 'project-type', 'budget', 'message', TRAP, 'website', 'cf-turnstile-response']);
 const MAX_BODY_BYTES = 65536;
 const MAIL_SETTINGS = ['CF_ACCOUNT_ID', 'CF_EMAIL_TOKEN', 'EMAIL_FROM', 'EMAIL_TO'];
 const SECURITY = {'content-security-policy': "default-src 'self'; script-src 'none'; style-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'", 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'x-robots-tag': 'noindex, nofollow'};
@@ -22,6 +25,14 @@ const errorPage = (status, message) => new Response(`<!doctype html>
 const chatSafe = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/@/g, '@\u200b');
 // Rate-limit keys hold a hash, never the raw address. Set RATE_LIMIT_SALT as a secret so the
 // hash cannot be reversed by trying every address.
+// One IPv6 customer holds a whole /64, so the limit counts the network, not each address in it.
+const rateSubject = ip => {
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [head, tail = ''] = ip.split('::');
+  const left = head ? head.split(':') : [], right = tail ? tail.split(':') : [];
+  const groups = ip.includes('::') ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right] : left;
+  return groups.slice(0, 4).map(group => group.toLowerCase().replace(/^0+(?=.)/, '')).join(':');
+};
 const ipKey = async (ip, salt) => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt || 'enquiry-rate-limit'}:${ip}`));
   return [...new Uint8Array(digest)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -61,13 +72,31 @@ const readCapped = async request => {
   return new Blob(chunks);
 };
 
+// Whether this deployment takes enquiries, and how the owner hears about one.
+const intake = env => {
+  const set = name => String(env[name] || '').trim();
+  // Email goes out through Cloudflare Email Sending only when all four settings exist;
+  // a half-filled set is treated as no email at all.
+  // A Worker can bind Email Sending directly (env.EMAIL), which needs only the two addresses.
+  const binding = typeof env.EMAIL?.send === 'function' && ['EMAIL_FROM', 'EMAIL_TO'].every(set);
+  const mail = binding || MAIL_SETTINGS.every(set);
+  // Intake is an explicit per-deployment decision. Inherited bindings alone never open
+  // this endpoint: ENQUIRY_ENABLED must be set to "true" for the deployment that owns them.
+  const enabled = set('ENQUIRY_ENABLED').toLowerCase() === 'true';
+  // A store nobody is told about loses enquiries quietly: they expire after 90 days. So a store
+  // alone opens intake only when STORE_ONLY = "true" says the owner reads it (./wf inbox).
+  const told = mail || Boolean(set('NOTIFICATION_WEBHOOK'));
+  const storeOnly = !!env.ENQUIRY && set('STORE_ONLY').toLowerCase() === 'true';
+  return {binding, mail, enabled, open: enabled && (told || storeOnly)};
+};
+// A GET never submits anything, so scripts/smoke.py reads x-intake here to see whether a live form can deliver.
+const notAllowed = env => new Response(JSON.stringify({error: 'Method Not Allowed', code: 'METHOD_NOT_ALLOWED'}), {
+  status: 405,
+  headers: {...SECURITY, 'allow': 'POST', 'content-type': 'application/json', 'cache-control': 'no-store', 'x-intake': intake(env).open ? 'open' : 'closed'},
+});
+
 export async function onRequestPost({request, env, waitUntil}) {
-  if (request.method !== 'POST') {
-    return new Response(JSON.stringify({error: 'Method Not Allowed', code: 'METHOD_NOT_ALLOWED'}), {
-      status: 405,
-      headers: {...SECURITY, 'allow': 'POST', 'content-type': 'application/json', 'cache-control': 'no-store'},
-    });
-  }
+  if (request.method !== 'POST') return notAllowed(env);
   // A form posted without JavaScript expects a page, not JSON.
   const wantsPage = !(request.headers.get('accept') || '').includes('application/json');
   const done = (status, body) => {
@@ -86,16 +115,10 @@ export async function onRequestPost({request, env, waitUntil}) {
     return done(413, {error: 'Payload too large.'});
   }
 
-  // Intake is an explicit per-deployment decision. Inherited bindings alone never open
-  // this endpoint: ENQUIRY_ENABLED must be set to "true" for the deployment that owns them.
-  const open = String(env.ENQUIRY_ENABLED || '').trim().toLowerCase() === 'true';
-  // Email goes out through Cloudflare Email Sending only when all four settings exist;
-  // a half-filled set is treated as no email at all.
-  // A Worker can bind Email Sending directly (env.EMAIL), which needs only the two addresses.
-  const binding = typeof env.EMAIL?.send === 'function' && ['EMAIL_FROM', 'EMAIL_TO'].every(name => String(env[name] || '').trim());
-  const mail = binding || MAIL_SETTINGS.every(name => String(env[name] || '').trim());
+  const {binding, mail, enabled, open} = intake(env);
   if (!mail && MAIL_SETTINGS.some(name => env[name])) console.warn(`Enquiry email is off: set all of ${MAIL_SETTINGS.join(', ')}.`);
-  if (!open || (!env.ENQUIRY && !env.NOTIFICATION_WEBHOOK && !mail)) return done(503, {error: 'This site is not configured to accept enquiries.'});
+  if (enabled && !open && env.ENQUIRY) console.warn('Enquiries are refused because nobody would be told about one. Set the email settings or NOTIFICATION_WEBHOOK, or STORE_ONLY = "true".');
+  if (!open) return done(503, {error: 'This site is not configured to accept enquiries.'});
   // Browsers send Origin with a form POST. One from another website is not our form.
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) return done(403, {error: 'Enquiries must be sent from this website.'});
@@ -121,27 +144,9 @@ export async function onRequestPost({request, env, waitUntil}) {
     }
   }
 
-  if (String(form.get('website') || '').trim()) return done(200, {ok: true}); // Honeypot: accept, discard.
+  if ([TRAP, 'website'].some(name => String(form.get(name) || '').trim())) return done(200, {ok: true}); // Trap field: accept, discard.
 
-  // Best-effort IP-based rate limiting via KV (max 5 requests per 10-minute window).
-  // Cloudflare KV is an eventually consistent store without distributed atomic increments;
-  // this provides practical burst throttling against single-IP abuse rather than a strict mutex.
-  // An optional RATE_LIMIT namespace keeps these counters out of the enquiry store.
   const ip = request.headers.get('cf-connecting-ip') || '';
-  const limiter = env.RATE_LIMIT || env.ENQUIRY;
-  if (ip && limiter && typeof limiter.get === 'function') {
-    try {
-      const rlKey = `ratelimit:${await ipKey(ip, env.RATE_LIMIT_SALT)}`;
-      const current = parseInt(await limiter.get(rlKey) || '0', 10);
-      if (current >= 5) {
-        return done(429, {error: 'Too many enquiries submitted. Please wait before trying again.'});
-      }
-      await limiter.put(rlKey, String(current + 1), {expirationTtl: 600});
-    } catch {
-      // Best-effort rate limiting; do not block users if KV get fails
-    }
-  }
-
   const enquiry = {};
   for (const [field, limit] of Object.entries(LIMITS)) {
     const value = String(form.get(field) || '').trim();
@@ -156,20 +161,37 @@ export async function onRequestPost({request, env, waitUntil}) {
     return done(403, {code: 'SPAM_CHECK_FAILED', error: 'The spam check did not pass, so your enquiry was not sent. The check needs JavaScript. Please try again.'});
   }
   if (token && !secret) console.warn('Turnstile is on the page but TURNSTILE_SECRET is not set, so nothing is checked.');
+  // Best-effort IP-based rate limiting via KV (max 5 requests per 10-minute window).
+  // Cloudflare KV is an eventually consistent store without distributed atomic increments;
+  // this provides practical burst throttling against single-IP abuse rather than a strict mutex.
+  // An optional RATE_LIMIT namespace keeps these counters out of the enquiry store.
+  // It runs after validation and the spam check, so a rejected post never costs a KV write.
+  const limiter = env.RATE_LIMIT || env.ENQUIRY;
+  if (ip && limiter && typeof limiter.get === 'function') {
+    try {
+      const rlKey = `ratelimit:${await ipKey(rateSubject(ip), env.RATE_LIMIT_SALT)}`;
+      const current = parseInt(await limiter.get(rlKey) || '0', 10);
+      if (current >= 5) {
+        return done(429, {error: 'Too many enquiries submitted. Please wait before trying again.'});
+      }
+      await limiter.put(rlKey, String(current + 1), {expirationTtl: 600});
+    } catch {
+      // Best-effort rate limiting; do not block users if KV get fails
+    }
+  }
   enquiry.received = new Date().toISOString();
-  // The durable copy is the receipt: nothing is acknowledged until the write succeeds.
+  // Nothing is acknowledged until the durable copy is written or a notification confirms delivery.
   // 90-day retention prevents indefinitely hoarding personal data in KV.
+  const TTL_SECONDS = 90 * 24 * 60 * 60; // 90 days
+  const id = `${enquiry.received}:${crypto.randomUUID()}`;
   let stored = false;
   if (env.ENQUIRY) {
     try {
-      const TTL_SECONDS = 90 * 24 * 60 * 60; // 90 days
-      await env.ENQUIRY.put(`enquiry:${enquiry.received}:${crypto.randomUUID()}`, JSON.stringify(enquiry), {expirationTtl: TTL_SECONDS});
+      await env.ENQUIRY.put(`enquiry:${id}`, JSON.stringify(enquiry), {expirationTtl: TTL_SECONDS});
       stored = true;
-    } catch {
-      return done(502, {error: 'Your enquiry could not be stored, so it has not been received. Please try again.'});
-    }
+    } catch { console.warn('An enquiry could not be stored; trying the notifications instead.'); }
   }
-  // Notifications (webhook, email): best effort once a copy is stored. With no store, at
+  // Notifications (webhook, email): best effort once a copy is stored. With no stored copy, at
   // least one of them must confirm delivery, or the visitor is told it was not received.
   const notifiers = [];
   if (env.NOTIFICATION_WEBHOOK) notifiers.push(async () => {
@@ -198,18 +220,19 @@ export async function onRequestPost({request, env, waitUntil}) {
     });
     return response.ok && (await response.json().catch(() => null))?.success === true;
   });
-  if (notifiers.length) {
-    const notify = async () => {
-      const results = await Promise.all(notifiers.map(send => send().catch(() => false)));
-      if (results.includes(false)) console.warn('An enquiry notification failed.');
-      return results.includes(true);
-    };
-    if (stored && typeof waitUntil === 'function') {
-      // The durable receipt already exists; notification must not delay acknowledgement.
-      waitUntil(notify());
-    } else if (!await notify() && !stored) {
-      return done(502, {error: 'Delivery could not be confirmed.'});
-    }
+  const notify = async () => {
+    const results = await Promise.all(notifiers.map(send => send().catch(() => false)));
+    if (results.includes(false)) console.warn('An enquiry notification failed.');
+    const told = results.includes(true);
+    // Stored, but nobody was told: leave a marker with no personal data, which ./wf inbox reports.
+    if (stored && notifiers.length && !told) await env.ENQUIRY.put(`undelivered:${id}`, '1', {expirationTtl: TTL_SECONDS}).catch(() => {});
+    return told;
+  };
+  if (stored && typeof waitUntil === 'function') {
+    // The durable receipt already exists; notification must not delay acknowledgement.
+    waitUntil(notify());
+  } else if (!await notify() && !stored) {
+    return done(502, {error: env.ENQUIRY ? 'Your enquiry could not be stored, so it has not been received. Please try again.' : 'Delivery could not be confirmed.'});
   }
   return done(200, {ok: true});
 }
@@ -218,8 +241,5 @@ export async function onRequest(context) {
   if (context.request.method === 'POST') {
     return onRequestPost(context);
   }
-  return new Response(JSON.stringify({error: 'Method Not Allowed', code: 'METHOD_NOT_ALLOWED'}), {
-    status: 405,
-    headers: {...SECURITY, 'allow': 'POST', 'content-type': 'application/json', 'cache-control': 'no-store'},
-  });
+  return notAllowed(context.env);
 }

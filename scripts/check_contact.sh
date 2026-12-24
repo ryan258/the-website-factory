@@ -22,10 +22,11 @@ grep -q 'action=/api/contact' "$work/site/contact/index.html" || fail 'enabled f
 cp -R "$root/functions" "$work/functions"
 cd "$work"
 
+wrangler_version=$(cat "$root/.wrangler-version" 2>/dev/null || echo 4.136.2)
 serve() { # serve <extra wrangler args...>
   # A server still listening here would answer for this one and hide its configuration.
   curl -s -o /dev/null "http://127.0.0.1:$port/" && fail "port $port is already in use"
-  npx --yes wrangler@4.136.2 pages dev site --port "$port" --compatibility-date 2026-01-01 "$@" >"$work/dev.log" 2>&1 &
+  npx --yes "wrangler@${wrangler_version}" pages dev site --port "$port" --compatibility-date 2026-01-01 "$@" >"$work/dev.log" 2>&1 &
   pid=$!
   waited=0
   until curl -sf -o /dev/null "http://127.0.0.1:$port/contact/"; do
@@ -59,17 +60,20 @@ post() { # post <expected status> <label> <body> [extra curl args...]
   [ "$code" = "$expected" ] || fail "$label: expected $expected, got $code ($(cat "$work/body"))"
 }
 
-serve --kv ENQUIRY --binding ENQUIRY_ENABLED=true
+# These runs have no notifier, so STORE_ONLY states outright that storing alone is intended.
+intake() { curl -s -D - -o /dev/null "http://127.0.0.1:$port/api/contact" | tr -d '\r' | grep -i '^x-intake:' | cut -d' ' -f2; }
+serve --kv ENQUIRY --binding ENQUIRY_ENABLED=true --binding STORE_ONLY=true
+[ "$(intake)" = open ] || fail 'a GET did not report intake as open'
 post 200 'valid enquiry'      "$VALID" -H 'Accept: application/json'
 grep -q '"ok":true' "$work/body" || fail 'valid enquiry did not return {"ok":true}'
 post 303 'no-JavaScript post' "$VALID"
-post 200 'honeypot'           "$VALID&website=spam" -H 'Accept: application/json'
+post 200 'trap field'         "$VALID&leave-empty=spam" -H 'Accept: application/json'
 post 400 'missing message'    'name=Test&email=test%40example.com&project-type=A&budget=B&message=' -H 'Accept: application/json'
 post 400 'invalid email'      "$(echo "$VALID" | sed 's/test%40example.com/not-an-address/')" -H 'Accept: application/json'
 post 400 'overlong name'      "name=$(printf 'x%.0s' $(seq 121))&email=test%40example.com&project-type=A&budget=B&message=Hi" -H 'Accept: application/json'
 stored=$(grep -rl 'test@example.com' .wrangler/state 2>/dev/null | wc -l)
 [ "$stored" -gt 0 ] || fail 'accepted enquiry was not written to KV'
-grep -rq 'spam' .wrangler/state 2>/dev/null && fail 'honeypot submission was stored'
+grep -rq 'spam' .wrangler/state 2>/dev/null && fail 'trap-field submission was stored'
 fixed_ip=203.0.113.9
 for attempt in 1 2 3 4 5; do
   post 200 "burst $attempt" "$VALID" -H 'Accept: application/json'
@@ -80,7 +84,7 @@ stop
 
 # With a Turnstile secret, only a verified token gets through (this asks Cloudflare, so it needs a network).
 TOKEN='cf-turnstile-response=XXXX.DUMMY.TOKEN.XXXX'
-serve --kv ENQUIRY --binding ENQUIRY_ENABLED=true --binding TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+serve --kv ENQUIRY --binding ENQUIRY_ENABLED=true --binding STORE_ONLY=true --binding TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 post 200 'verified spam check' "$VALID&$TOKEN" -H 'Accept: application/json'
 post 403 'missing spam check'  "$VALID" -H 'Accept: application/json'
 grep -q 'SPAM_CHECK_FAILED' "$work/body" || fail 'a missing spam check did not say so'
@@ -90,7 +94,7 @@ policy() { curl -s -D - -o /dev/null "http://127.0.0.1:$port$1" | grep -i '^cont
 policy /contact/ | grep -q 'frame-src https://challenges.cloudflare.com' || fail 'the contact page CSP blocks the spam check'
 policy / | grep -q 'challenges.cloudflare.com' && fail 'only the contact page may load the spam check'
 stop
-serve --kv ENQUIRY --binding ENQUIRY_ENABLED=true --binding TURNSTILE_SECRET=2x0000000000000000000000000000000AA
+serve --kv ENQUIRY --binding ENQUIRY_ENABLED=true --binding STORE_ONLY=true --binding TURNSTILE_SECRET=2x0000000000000000000000000000000AA
 post 403 'refused spam check' "$VALID&$TOKEN" -H 'Accept: application/json'
 stop
 
@@ -101,6 +105,12 @@ stop
 # A store alone must not open intake: that is what keeps an inherited binding harmless.
 serve --kv ENQUIRY
 post 503 'storage without explicit intake' "$VALID" -H 'Accept: application/json'
+stop
+
+# Enabled with a store but nobody to tell: refused, and a GET says so (scripts/smoke.py reads it).
+serve --kv ENQUIRY --binding ENQUIRY_ENABLED=true
+[ "$(intake)" = closed ] || fail 'a GET did not report intake as closed'
+post 503 'storage with nobody told' "$VALID" -H 'Accept: application/json'
 stop
 
 echo "Contact endpoint checks passed: accepted, stored, redirected, rejected, rate-limited, spam-checked, unconfigured, and not-enabled paths."

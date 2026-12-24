@@ -16,7 +16,7 @@
 <div class="notice">{{ if and site.Params.formEnabled site.Params.formAction }}Your message is sent to our form service, {{ (urls.Parse site.Params.formAction).Host }}. Please do not include passwords, payment details, or other sensitive information.{{ with $profile.pages.privacy }} <a href="{{ partial "url.html" "/privacy/" }}">How we handle your information</a>.{{ end }}{{ else if site.Params.formEnabled }}Your message is stored securely with our host, Cloudflare. Please do not include passwords, payment details, or other sensitive information.{{ with $profile.pages.privacy }} <a href="{{ partial "url.html" "/privacy/" }}">How we handle your information</a>.{{ end }}{{ else }}{{ $c.preview_notice | default "Local preview: message delivery is not enabled. You can explore the form; nothing will be sent." }}{{ end }}</div>
 <form class="contact-form" name="project-enquiry"{{ if site.Params.formEnabled }} method="POST" action="{{ $action }}"{{ end }} data-enabled="{{ site.Params.formEnabled }}"{{ with $spamKey }} data-turnstile-key="{{ . }}"{{ end }}>
 <p hidden>
-<label>Leave this field empty <input name="website" tabindex="-1" autocomplete="off">
+<label>Leave this field empty <input name="leave-empty" tabindex="-1" autocomplete="off">
 </label>
 </p>
 <p class="caption">All fields are required unless marked optional.</p>

@@ -19,9 +19,10 @@ python3 "$root/scripts/new_site.py" "$work/client" --name 'Drop In Co' --preset 
 python3 "$root/scripts/package.py" "$work/client" "$work/site" --domain drop-in.example --draft >/dev/null
 cd "$work/site"
 
+wrangler_version=$(cat "$root/.wrangler-version" 2>/dev/null || echo 4.136.2)
 serve() {
   curl -s -o /dev/null "$base/" && fail "port $port is already in use"
-  WRANGLER_SEND_METRICS=false npx --yes wrangler@4.136.2 dev --port "$port" >"$work/dev.log" 2>&1 &
+  WRANGLER_SEND_METRICS=false npx --yes "wrangler@${wrangler_version}" dev --port "$port" >"$work/dev.log" 2>&1 &
   pid=$!
   waited=0
   until curl -sf -o /dev/null "$base/contact/"; do

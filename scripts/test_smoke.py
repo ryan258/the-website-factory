@@ -65,6 +65,17 @@ class SmokeTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertNotIn('FAIL', out)
 
+    def test_a_live_form_over_a_closed_endpoint_is_caught(self):
+        routes = healthy()
+        routes['/api/contact'] = (405, {'x-intake': 'closed'}, '{}')
+        code, out = self.run_smoke(routes, (404, SECURE, ''), '--form', 'on')
+        self.assertEqual(code, 1)
+        self.assertIn('FAIL  the contact endpoint takes enquiries', out)
+        routes['/api/contact'] = (405, {'x-intake': 'open'}, '{}')
+        self.assertEqual(self.run_smoke(routes, (404, SECURE, ''), '--form', 'on')[0], 0)
+        code, out = self.run_smoke(routes, (404, SECURE, ''), '--form', 'off')
+        self.assertIn('FAIL  the contact endpoint is closed, like the form', out)
+
     def test_a_healthy_preview_passes_only_as_a_preview(self):
         routes = healthy(indexable=False, form='false')
         code, out = self.run_smoke(routes, (404, SECURE, ''), '--noindex', '--form', 'off')

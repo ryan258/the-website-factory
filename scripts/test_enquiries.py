@@ -95,6 +95,33 @@ class EnquiriesTests(unittest.TestCase):
         for private in ('Person', '@example.com', 'HYPERLINK'):
             self.assertNotIn(private, result.stdout)
 
+    def test_inbox_counts_from_key_names_and_flags_the_untold(self):
+        result = self.run_script('inbox')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(result.stdout, r'^2 stored enquiries\. The oldest arrived \d+ days ago')
+        self.assertNotIn('Person', result.stdout)
+        untold = FAKE.replace("['ratelimit:abc']", "['ratelimit:abc', 'undelivered:2026-09-20T10:00:00.000Z:b']")
+        result = self.run_script('inbox', fake=untold)
+        self.assertEqual(result.returncode, 1, 'an enquiry nobody was told about needs action')
+        self.assertIn('1 arrived with no notice sent (from 2026-09-20)', result.stdout)
+
+    def test_delete_removes_matching_undelivered_marker_and_ack_clears_rest(self):
+        untold = FAKE.replace("['ratelimit:abc']", "['ratelimit:abc', 'undelivered:2026-09-20T10:00:00.000Z:b']")
+        result = self.run_script('delete', '--email', 'new@example.com', '--yes', fake=untold)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.deleted, ['enquiry:2026-09-20T10:00:00.000Z:b', 'undelivered:2026-09-20T10:00:00.000Z:b'])
+        cleared = self.run_script('ack', fake=untold)
+        self.assertEqual(cleared.returncode, 0, cleared.stderr)
+        self.assertEqual(cleared.deleted, ['undelivered:2026-09-20T10:00:00.000Z:b'])
+
+    def test_an_export_file_is_private(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / 'out.csv'
+            target.write_text('old')  # an existing, world-readable file is tightened too
+            self.assertEqual(self.run_script('export', '--format', 'csv', '-o', str(target)).returncode, 0)
+            self.assertEqual(target.stat().st_mode & 0o077, 0)
+            self.assertIn('new@example.com', target.read_text())
+
     def test_wrangler_failure_is_reported(self):
         result = self.run_script('list', fake='import sys; sys.exit(3)')
         self.assertNotEqual(result.returncode, 0)

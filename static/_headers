@@ -7,13 +7,18 @@
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'
   Cache-Control: public, max-age=0, must-revalidate
 /css/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 /js/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 /images/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 /fonts/*
+  ! Cache-Control
   Cache-Control: public, max-age=86400
 /.factory-build.json
+  ! Cache-Control
   X-Robots-Tag: noindex, nofollow, noarchive
   Cache-Control: no-store

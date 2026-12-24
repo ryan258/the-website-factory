@@ -17,3 +17,5 @@ enquiries*.json
 care-sites.txt
 
 .superpowers/
+.dev.vars
+.wrangler/

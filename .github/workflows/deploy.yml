@@ -30,11 +30,14 @@ jobs:
     name: Verify Quality Gates
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Setup Hugo
         uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
@@ -75,6 +78,9 @@ jobs:
       - name: Verify Enabled Form & Pages Local KV Integration Gate
         run: sh scripts/check_contact.sh
 
+      - name: Verify Packaged Client Worker Integration Gate
+        run: sh scripts/check_package.sh
+
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
@@ -93,7 +99,8 @@ jobs:
   deploy:
     name: Publish Production Release (Owner Authorized)
     needs: verify
-    if: github.event_name == 'workflow_dispatch' && inputs.confirm_release == true
+    # Only main is released: a run started on another branch stops after the checks.
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_release == true && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     # A newer release waits for the running one instead of racing it to Cloudflare.
@@ -176,7 +183,10 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # The Wrangler that scripts/check_contact.sh tests; keep the two in step. The action's own default is older.
           wranglerVersion: "4.136.2"
-          command: pages deploy public --project-name=258webco
+          command: pages deploy public --project-name=258webco --branch=main
 
       - name: Confirm Deployed Release Identity
-        run: python3 scripts/smoke.py https://258webco.com --expected-release-file public/factory-release.json
+        # --form also checks that the endpoint takes (or refuses) enquiries as the form expects.
+        run: |
+          if [ "$HUGO_PARAMS_FORMENABLED" = "true" ]; then form=on; else form=off; fi
+          python3 scripts/smoke.py https://258webco.com --expected-release-file public/factory-release.json --form "$form"

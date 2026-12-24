@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read contact-form enquiries stored in the live ENQUIRY KV namespace.
 
+  python3 scripts/enquiries.py inbox                    # how many are waiting and how old (./wf inbox)
   python3 scripts/enquiries.py list                     # newest first, one line each
   python3 scripts/enquiries.py export --format csv -o enquiries.csv
   python3 scripts/enquiries.py export --format json
@@ -16,6 +17,7 @@ contain personal data, so keep them out of the repository and delete them when y
 import argparse
 from collections import Counter
 import csv
+from datetime import datetime, timezone
 import io
 import json
 import os
@@ -25,8 +27,9 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-# Same pin as scripts/check_contact.sh. WRANGLER overrides it (the tests use a stand-in).
-WRANGLER = os.environ.get('WRANGLER', 'npx --yes wrangler@4.136.2')
+WRANGLER_VERSION = (ROOT / '.wrangler-version').read_text().strip() if (ROOT / '.wrangler-version').is_file() else '4.136.2'
+# Same pin as .wrangler-version. WRANGLER overrides it (the tests use a stand-in).
+WRANGLER = os.environ.get('WRANGLER', f'npx --yes wrangler@{WRANGLER_VERSION}')
 FIELDS = ['received', 'name', 'email', 'company', 'project-type', 'budget', 'message']
 
 def wrangler(*args):
@@ -60,6 +63,34 @@ def keyed_enquiries():
 def enquiries():
     return [enquiry for _, enquiry in keyed_enquiries()]
 
+def inbox(now=None):
+    """(text, exit status) on what is waiting, from key names alone: no message is read."""
+    def arrivals(prefix):  # key: <prefix><time received>:<id>
+        return sorted(key['name'].removeprefix(prefix).rsplit(':', 1)[0] for key in json_from(wrangler('list', '--prefix', prefix), '['))
+    stored, untold = arrivals('enquiry:'), arrivals('undelivered:')
+    if not stored:
+        return 'No stored enquiries.', 0
+    age = ((now or datetime.now(timezone.utc)) - datetime.fromisoformat(stored[0])).days
+    lines = [f'{len(stored)} stored enquiries. The oldest arrived {age} days ago'
+             + (f' and is deleted in {90 - age} days.' if age < 90 else '.')]
+    if untold:
+        lines.append(f'{len(untold)} arrived with no notice sent (from {untold[0][:10]}). Read them with: ./wf inbox list; clear alerts with: ./wf inbox ack')
+    return '\n'.join(lines), 1 if untold else 0
+
+def ack(key_id=None):
+    """Clear undelivered: markers after you have read/handled the enquiries."""
+    keys = [k['name'] for k in json_from(wrangler('list', '--prefix', 'undelivered:'), '[')]
+    if key_id:
+        wanted = key_id if key_id.startswith('undelivered:') else f'undelivered:{key_id}'
+        keys = [k for k in keys if k == wanted or k.endswith(f':{key_id}')]
+    if not keys:
+        print('No undelivered alerts to clear.')
+        return 0
+    for key in keys:
+        wrangler('delete', key)
+    print(f'Cleared {len(keys)} undelivered alert(s).')
+    return 0
+
 def summary(e):
     return f"{e.get('received', '?')[:16]}  {e.get('name', '')} <{e.get('email', '')}>  {e.get('project-type', '')}"
 
@@ -89,9 +120,13 @@ def delete(email, confirm=input):
         if answer.strip().lower() != 'delete':
             print('\nCancelled. Nothing was deleted.')
             return 1
+    undelivered = {k['name'] for k in json_from(wrangler('list', '--prefix', 'undelivered:'), '[')}
     for done, (key, _) in enumerate(matches):
         try:
             wrangler('delete', key)
+            marker = 'undelivered:' + key.removeprefix('enquiry:')
+            if marker in undelivered:
+                wrangler('delete', marker)
         except SystemExit as error:
             raise SystemExit(f'Deleted {done} of {len(matches)} before a failure; run delete again for the rest.\n{error}')
     print(f'Deleted {len(matches)} enquiries from {email.strip()}. Also delete any copy in your notification '
@@ -101,11 +136,14 @@ def delete(email, confirm=input):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest='command', required=True)
+    sub.add_parser('inbox', help='How many enquiries are stored, how old, and how many nobody was told about')
     sub.add_parser('list', help='Show one line per enquiry, newest first')
     export = sub.add_parser('export', help='Write every enquiry as JSON or CSV')
     export.add_argument('--format', choices=['json', 'csv'], default='json')
     export.add_argument('-o', '--output', help='File to write (default: print to the screen)')
     sub.add_parser('summary', help='Counts by month and project type, with no personal data')
+    clear = sub.add_parser('ack', help='Clear undelivered-notice alerts once you have read them')
+    clear.add_argument('id', nargs='?', help='Optional enquiry id or timestamp:id (default: clear all)')
     remove = sub.add_parser('delete', help='Delete every stored enquiry sent from one email address')
     remove.add_argument('--email', required=True, help='The address the person used on the form')
     remove.add_argument('--yes', action='store_true', help='Skip the confirmation question')
@@ -113,6 +151,12 @@ def main(argv=None):
 
     if args.command == 'delete':
         return delete(args.email, confirm=None if args.yes else input)
+    if args.command == 'ack':
+        return ack(args.id)
+    if args.command == 'inbox':
+        text, status = inbox()
+        print(text)
+        return status
     found = enquiries()
     if args.command == 'summary':
         print(monthly(found))
@@ -136,7 +180,10 @@ def main(argv=None):
         writer.writerows({k: safe(v) for k, v in e.items()} for e in found)
         text = buffer.getvalue()
     if args.output:
-        Path(args.output).write_text(text)
+        output = Path(args.output)
+        output.touch(mode=0o600)
+        output.chmod(0o600)  # personal data: readable by its owner only, even when the file already existed
+        output.write_text(text)
         print(f'Wrote {len(found)} enquiries to {args.output}. It contains personal data; delete it when done.', file=sys.stderr)
     else:
         sys.stdout.write(text)

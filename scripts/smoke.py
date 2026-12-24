@@ -68,8 +68,18 @@ def check_site(base, noindex=False, form='any', endpoint=True, expected_release=
     status, _, _ = fetch(base + '/.factory-build.json')
     check(status == 404, 'the build inventory is not public', str(status))
     if endpoint:
-        status, _, _ = fetch(base + '/api/contact')
+        status, answered, _ = fetch(base + '/api/contact')
         check(status == 405, 'the contact endpoint is the current one (GET answers 405)', str(status))
+        # The endpoint says whether it would take a message. A form switched on over a closed endpoint
+        # looks fine and refuses every visitor.
+        # ponytail: a site released before the endpoint sent x-intake has nothing to compare, so it is
+        # not checked until its next release.
+        intake = answered.get('x-intake')
+        if intake and form != 'any':
+            check(intake == ('open' if form == 'on' else 'closed'),
+                  'the contact endpoint ' + ('takes enquiries' if form == 'on' else 'is closed, like the form'),
+                  'it refuses every message: set ENQUIRY_ENABLED and the email settings, a webhook, or STORE_ONLY'
+                  if form == 'on' else 'the form is off but the endpoint is open')
     if form != 'any':
         status, _, contact = fetch(base + '/contact/')
         flag = re.search(r'data-enabled=["\']?(true|false)', contact)

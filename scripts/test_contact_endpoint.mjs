@@ -32,7 +32,8 @@ const withFetch = async (stub, fn) => {
   try { return await fn(); } finally { globalThis.fetch = originalFetch; }
 };
 const HOOK = {NOTIFICATION_WEBHOOK: 'https://webhook.invalid/notify'};
-const ENABLED = {ENQUIRY_ENABLED: 'true'};
+// STORE_ONLY: these cases store without a notifier on purpose. 'a store alone does not open intake' covers the default.
+const ENABLED = {ENQUIRY_ENABLED: 'true', STORE_ONLY: 'true'};
 
 const cases = [];
 const check = (name, fn) => cases.push([name, fn]);
@@ -526,6 +527,68 @@ check('stored acknowledgement does not wait for background notification', async 
   assert.equal(background.length,1);
   release(new Response('ok'));
   await Promise.all(background);
+});
+
+const OPEN = {ENQUIRY_ENABLED: 'true'};
+const hookAnswers = ok => async () => new Response('x', {status: ok ? 200 : 500});
+const intakeHeader = async env => (await onRequestPost({request: new Request('https://example.invalid/api/contact'), env})).headers.get('x-intake');
+
+check('a store alone does not open intake: nobody would be told', async () => {
+  const ENQUIRY = store();
+  const response = await post({...OPEN, ENQUIRY});
+  assert.equal(response.status, 503);
+  assert.equal(ENQUIRY.written.length, 0);
+  assert.equal((await post({...OPEN, STORE_ONLY: 'true', ENQUIRY})).status, 200, 'STORE_ONLY is the explicit way to store without a notice');
+});
+
+check('a GET reports whether intake is open, without submitting anything', async () => {
+  assert.equal(await intakeHeader({...OPEN, ...HOOK}), 'open');
+  assert.equal(await intakeHeader({...OPEN, NOTIFICATION_WEBHOOK: '   '}), 'closed');
+  assert.equal(await intakeHeader({...OPEN, STORE_ONLY: 'true', ENQUIRY: store()}), 'open');
+  assert.equal(await intakeHeader({...OPEN, ENQUIRY: store()}), 'closed');
+  assert.equal(await intakeHeader({...HOOK, ENQUIRY: store()}), 'closed');
+});
+
+check('a failed store falls back to a notification that confirms delivery', async () => {
+  const env = {...OPEN, ...HOOK, ENQUIRY: failing('KV write quota reached')};
+  assert.equal((await withFetch(hookAnswers(true), () => post(env))).status, 200);
+  const refused = await withFetch(hookAnswers(false), () => post(env));
+  assert.equal(refused.status, 502);
+  assert.match((await refused.json()).error, /not been received/);
+});
+
+check('a stored enquiry nobody was told about leaves a marker with no personal data', async () => {
+  const ENQUIRY = store();
+  assert.equal((await withFetch(hookAnswers(false), () => post({...OPEN, ...HOOK, ENQUIRY}))).status, 200);
+  const marker = ENQUIRY.written.find(([key]) => key.startsWith('undelivered:'));
+  assert.ok(marker, 'no undelivered marker was written');
+  assert.doesNotMatch(marker.join(' '), /test@example|Test Person|Hello/);
+  assert.equal(marker[0].slice('undelivered:'.length), ENQUIRY.written.find(([key]) => key.startsWith('enquiry:'))[0].slice('enquiry:'.length));
+  const told = store();
+  await withFetch(hookAnswers(true), () => post({...OPEN, ...HOOK, ENQUIRY: told}));
+  assert.equal(told.written.filter(([key]) => key.startsWith('undelivered:')).length, 0);
+});
+
+check('a rejected post costs no storage write', async () => {
+  const ENQUIRY = store();
+  const headers = {'cf-connecting-ip': '203.0.113.77'};
+  assert.equal((await post({...ENABLED, ENQUIRY}, {headers, body: VALID.replace('message=Hello', 'message=')})).status, 400);
+  assert.equal((await post({...ENABLED, ENQUIRY, TURNSTILE_SECRET: 'secret'}, {headers})).status, 403);
+  assert.equal(ENQUIRY.written.length, 0);
+});
+
+check('addresses in one IPv6 /64 share a rate limit', async () => {
+  const ENQUIRY = store();
+  const from = ip => post({...ENABLED, ENQUIRY}, {headers: {'cf-connecting-ip': ip}});
+  for (const host of ['1', '2', '3', '4', 'ffff:1']) assert.equal((await from(`2001:db8:0:1::${host}`)).status, 200);
+  assert.equal((await from('2001:0db8:0000:0001:aaaa:bbbb:cccc:dddd')).status, 429);
+  assert.equal((await from('2001:db8:0:2::1')).status, 200, 'the next /64 is a different customer');
+});
+
+check('the trap field is discarded under its new name', async () => {
+  const ENQUIRY = store();
+  assert.equal((await post({...ENABLED, ENQUIRY}, {body: VALID + '&leave-empty=spam'})).status, 200);
+  assert.equal(ENQUIRY.written.length, 0);
 });
 
 let failures = 0;
