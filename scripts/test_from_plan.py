@@ -333,5 +333,57 @@ class FromPlanTests(unittest.TestCase):
         anchors = [spec.get('anchor') for spec in preset['pages']['estimate']['sections']]
         self.assertIn('project-brief', anchors, 'the anchor /estimate/#project-brief points at must survive')
 
+    def test_the_compiler_says_what_it_changed_and_invents_nothing(self):
+        plan = {"version": 1, "projects": [{"name": "Quiet Co", "pages": [
+            {"name": "Home", "sections": [
+                {"kind": "hero", "title": "Quiet Co", "body": "Hello."},
+                {"kind": "hero", "title": "Again", "body": "A second hero."},
+                {"kind": "services", "variant": "no-such-layout", "title": "Services", "body": "Mon - Fri: 9 to 5"},
+                {"kind": "faq", "title": "First", "anchor": "", "body": "Q: A"},
+                {"kind": "faq", "title": "Second", "body": "Q: A"}]}]}]}
+        changes = []
+        slug, preset = convert_plan_to_preset(plan, self.registry, changes)
+        said = ' '.join(changes)
+        for expected in ('no site description', 'no contact page', 'second one became a call to action', 'no-such-layout'):
+            self.assertIn(expected, said)
+        self.assertTrue(preset['description'].startswith('To be confirmed'))
+        self.assertTrue(preset['pages']['contact']['description'].startswith('To be confirmed'))
+        self.assertEqual(validate(ROOT, extra_presets={slug: preset}), [], 'two FAQs on one page still compile')
+        self.assertEqual(preset['sections']['home-services-3']['items'][0]['title'], 'Mon - Fri')
+        # With no contact page, an item link falls back to the home page, not a missing one.
+        plan['projects'][0]['contact_mode'] = 'off'
+        plan['projects'][0]['pages'][0]['sections'].append({"kind": "pricing", "title": "Prices", "body": "Basic: one page"})
+        _, quiet = convert_plan_to_preset(plan, self.registry)
+        self.assertNotIn('contact', quiet['pages'])
+        self.assertNotIn('/contact/', json.dumps(quiet))
+
+    def test_one_paragraph_never_fills_two_places(self):
+        # A contact section showed its lines twice (as the intro and again as the items), and an
+        # about section showed its paragraph twice (as intro and body).
+        plan = {'name': 'Twice Co', 'pages': [
+            {'name': 'Home', 'purpose': 'Planning note.', 'description': 'What a visitor reads.', 'seo_title': 'Twice Co, in short',
+             'sections': [
+                {'kind': 'hero', 'title': 'Hello', 'body': 'One promise.'},
+                {'kind': 'about', 'title': 'About', 'body': 'First sentence. Second sentence. Third.'},
+                {'kind': 'services', 'title': 'Services', 'body': 'Repairs - Small jobs.'}]},
+            {'name': 'Contact', 'purpose': 'Reach us.', 'sections': [
+                {'kind': 'hero', 'title': 'Contact', 'body': 'Say hello.'},
+                {'kind': 'contact', 'title': 'Find us', 'body': 'Phone - To be confirmed.\nEmail - To be confirmed.'},
+                {'kind': 'menu', 'title': 'Menu', 'intro': 'Baked daily.', 'notice': 'Ask about allergens.', 'items': [
+                    {'title': 'Loaf', 'text': 'Sourdough.', 'value': 'To be confirmed', 'when': '', 'place': ''}]}]}]}
+        slug, preset = convert_plan_to_preset(plan, self.registry)
+        self.assertEqual(validate(ROOT, extra_presets={slug: preset}), [])
+        about, contact, menu = (preset['sections'][k] for k in ('home-about-2', 'contact-contact-2', 'contact-menu-3'))
+        self.assertEqual((about['intro'], about['body']), ('First sentence.', 'Second sentence. Third.'))
+        self.assertNotIn('Phone', contact['intro'])
+        self.assertEqual([i['title'] for i in contact['items']], ['Phone', 'Email'])
+        self.assertEqual((menu['intro'], menu['notice']), ('Baked daily.', 'Ask about allergens.'))
+        self.assertEqual(menu['items'], [{'title': 'Loaf', 'text': 'Sourdough.', 'value': 'To be confirmed'}],
+                         'blank item fields are dropped, not published as empty text')
+        # The planning note stays internal when the plan carries visitor-facing words.
+        home = preset['pages']['home']
+        self.assertEqual((home['description'], home['seo_title']), ('What a visitor reads.', 'Twice Co, in short'))
+        self.assertEqual(preset['pages']['contact']['description'], 'Reach us.', 'an older plan still uses its purpose')
+
 if __name__ == '__main__':
     unittest.main()

@@ -64,7 +64,9 @@ class ClaimsTests(unittest.TestCase):
             (root / 'data/contact.yaml').write_text('budgets:\n  - "Under $2,400"\n')
             (root / 'data/site.yaml').write_text('tagline: "The best builder in town"\n')
             (root / 'content').mkdir()
-            (root / 'content/_index.md').write_text('---\ntitle: Home\n---\nTrusted by 200 clients.\n')
+            (root / 'content/thanks.md').write_text('---\ntitle: Thanks\n---\nTrusted by 200 clients.\n')
+            # A home or section file is never shown (the preset draws those pages), so a stale one states nothing.
+            (root / 'content/_index.md').write_text('---\ntitle: Home\ndescription: Rated 4.9 stars.\n---\n')
             data = preset(['Plain words.'])
             self.assertEqual(self.codes(data), [], 'the preset itself states nothing to confirm')
             found = {f['code'] for f in claims.find(data, root=root) if not f['approved']}
@@ -81,10 +83,21 @@ class ClaimsTests(unittest.TestCase):
             (root / 'content/services/orphan.md').write_text('The best in town.\n')
             data = preset(['Plain words.'])
             data['pages']['services'] = {'title': 'Services', 'description': 'd', 'sections': []}
-            data['sections']['main']['items'][0]['url'] = '/services/linked/'
+            data['sections']['main']['items'][0]['url'] = '/services/linked'  # no closing slash: still the same page
             found = {f['code'] for f in claims.find(data, root=root) if not f['approved']}
             self.assertIn('CLAIM_RATING', found, 'a linked detail page renders and must be scanned')
             self.assertNotIn('CLAIM_ABSOLUTE', found, 'an unlinked detail page never renders')
+
+    def test_unsourced_numbers_catches_invented_subnumbers(self):
+        # "$1,200" in the brief must not silently bless an invented "$200" or "200 clients" in copy.
+        brief = 'Website rebuilds start at $1,200. Hours are 9-5. Call 479 555 0100.'
+        bad = preset(['Starts at $200 for 200 clients.'])
+        bad['sections']['main']['items'][0]['title'] = 'Pricing'
+        found = [num for _, num in claims.unsourced_numbers(bad, brief)]
+        self.assertIn('200', found)
+        good = preset(['Starts at $1,200. Open 9-5. Call 479-555-0100.'])
+        good['sections']['main']['items'][0]['title'] = 'Pricing'
+        self.assertEqual(claims.unsourced_numbers(good, brief), [])
 
     def test_testimonials_always_need_confirmation(self):
         self.assertIn('CLAIM_TESTIMONIAL', self.codes(preset(['They were lovely.'], module='testimonials')))

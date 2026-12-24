@@ -7,7 +7,8 @@
   python3 scripts/claims.py --json
 
 Looks at the text a preset actually renders (sections used by its pages) for prices,
-percentages, counts ("200 clients", "10 years"), ratings, testimonials, and absolute
+percentages, counts ("200 clients", "twenty years"), ratings, testimonials, opening hours
+("24/7"), time promises ("same-day service"), free offers, phone numbers, and absolute
 words ("best", "guaranteed", "award-winning"). It cannot tell true from false; it points
 at what a person must confirm.
 
@@ -24,11 +25,28 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+NUMBER_WORDS = (r'(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|'
+                r'seventy|eighty|ninety|a hundred|hundreds of|thousands of|dozens of|a dozen)')
 RULES = [
     ('PRICE', r'[$€£]\s?\d[\d,.]*\s?(?:k\b)?', 'a price or amount'),
     ('PERCENT', r'\b\d+(?:\.\d+)?\s?(?:%|percent\b)', 'a percentage'),
-    ('COUNT', r'(?i)\b\d[\d,]*\+?\s+(?:[a-z-]+\s+){0,2}?(?:clients|customers|projects|years|sites|websites|businesses|reviews|'
-              r'patients|members|families|students|donors|volunteers)\b', 'a count of clients, years, or results'),
+    ('COUNT', r'(?i)\b(?:\d[\d,]*\+?|' + NUMBER_WORDS + r')\s+(?:[a-z-]+\s+){0,2}?(?:clients|customers|projects|years|decades|sites|'
+              r'websites|businesses|reviews|patients|members|families|students|donors|volunteers|locations|generations)\b'
+              r'|\b(?:decades|generations) of\b',
+     'a count of clients, years, or results'),
+    ('HOURS', r'(?i)\b24\s?/\s?7\b|\b24[- ]hours?\b|\bround[- ]the[- ]clock\b|\balways open\b|\bopen (?:every day|7 days|seven days)\b',
+     'opening hours or availability'),
+    ('SPEED', r'(?i)\b(?:same|next)-day\b|\b(?:same|next) day (?:service|delivery|repairs?|appointments?|turnaround|'
+              r'response|call[- ]?outs?|shipping|installation)\b|\b(?:within|in under|in less than)\s+(?:\d+|an?|' + NUMBER_WORDS + r')\s+'
+              r'(?:minutes?|hours?|(?:business |working )?days?|weeks?)\b', 'a time promise'),
+    ('FREE', r'(?i)\bfree\s+(?:[a-z-]+\s+)?(?:estimates?|quotes?|consultations?|delivery|shipping|inspections?|trials?|returns?|'
+             r'call[- ]?outs?|assessments?|audits?|visits?|samples?)\b|\bno[- ](?:obligation|call[- ]?out fees?|hidden fees?)\b|'
+             r'\bat no (?:extra )?(?:cost|charge)\b', 'a free offer or fee promise'),
+    ('STANDING', r'(?i)\bfamily[- ](?:owned|run|operated)\b|\blocally[- ]owned\b|'
+                 r'\bemergency (?:service|call[- ]?outs?|repairs?|appointments?)\b|\bsatisfaction\b',
+     'a statement about who runs the business or what it promises'),
+    # ponytail: North American and plain international shapes; a business's own number still needs confirming.
+    ('PHONE', r'(?<![\w/.-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{3}\)\s?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?!\d)', 'a phone number'),
     ('RATING', r'(?i)\b\d(?:\.\d)?[\s-]?(?:stars?|/\s?5|out of 5)\b', 'a rating'),
     ('SINCE', r'(?i)\b(?:since|established(?: in)?|est\.?|founded in)\s+(?:1[89]|20)\d\d\b', 'a founding date'),
     ('ABSOLUTE', r'(?i)(?<!\w)(?:best|#1|number one|leading|top[- ]rated|award[- ]winning|world[- ]class|unmatched|'
@@ -78,8 +96,13 @@ def content_strings(preset, root):
     keys = set(preset.get('pages', {}))
     kept = {page.resolve() for page in factory.retained_details(content, preset)[0]}
     for source in sorted(content.rglob('*.md')):
+        if source.name == '_index.md':
+            # A home or section page is drawn from the preset alone (head.html and compose.html),
+            # so this file's title, description and body never reach a visitor. Scanning it let a
+            # stale copy of wording already fixed in the preset keep blocking a release.
+            continue
         section = source.relative_to(content).parts[0]
-        if source.name != '_index.md' and source.parent != content and section in ('services', 'work'):
+        if source.parent != content and section in ('services', 'work'):
             if source.resolve() not in kept:
                 continue
         elif source.parent != content and section not in keys:
@@ -119,6 +142,43 @@ def rendered_strings(preset):
         for field in ('title', 'seo_title', 'description'):
             if isinstance(definition.get(field), str):
                 yield f'pages.{page}.{field}', None, definition[field]
+
+def unsourced_numbers(preset, source):
+    """(json path, number) for each number a preset would publish that its source text never states.
+
+    A draft may only use facts from its brief, and an invented price, year, count or phone number
+    is the costliest invention to miss. Digits are compared without their punctuation, so "$1,200"
+    in the copy matches "1200" in the brief."""
+    # ponytail: numbers only. An invented name or place needs a second model pass or a person;
+    # "two owners" in the brief and "2 owners" in the copy is reported, which costs one glance.
+    token_re = re.compile(r'\d(?:[\d,.:/()-]*\d)?')
+    # Preserve full numeric tokens (stripping punctuation) and split range/time/date separators
+    # (like 9-5, 8:00, 12/24) without exploding comma-grouped numbers like 1,200 into 1 and 200.
+    def extract(text):
+        found = set()
+        for m in token_re.findall(text):
+            found.add(re.sub(r'\D', '', m))
+            for part in re.split(r'[:/\-()]', m):
+                d = re.sub(r'\D', '', part)
+                if d:
+                    found.add(d)
+        return found
+    known = extract(source)
+    # Also allow phone numbers written with spaces (e.g. "479 555 0100" matching "479-555-0100").
+    for m in re.findall(r'\d[\d\s()-]{6,}\d', source):
+        known.add(re.sub(r'\D', '', m))
+    unsourced = []
+    for path, _, text in rendered_strings(preset):
+        for m in token_re.findall(text):
+            full = re.sub(r'\D', '', m)
+            if full in known:
+                continue
+            parts = [re.sub(r'\D', '', p) for p in re.split(r'[:/\-()]', m)]
+            parts = [p for p in parts if p]
+            if parts and all(p in known for p in parts):
+                continue
+            unsourced.append((path, m))
+    return unsourced
 
 def denied(sentence, start):
     """A question asks rather than claims, and 'not a guarantee' denies one: neither needs proof.

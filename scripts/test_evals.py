@@ -25,9 +25,10 @@ class EvalTests(unittest.TestCase):
     def test_invented_facts_and_hidden_gaps_fail(self):
         bad = copy.deepcopy(GOOD)
         services = bad['pages'][0]['sections'][1]
-        services['body'] = services['body'].replace('Made to order', 'Award-winning cakes from $45, made to order')
+        cakes = services['items'][2]
+        cakes['text'] = cakes['text'].replace('Made to order', 'Award-winning cakes from $45, made to order')
         contact = bad['pages'][2]['sections'][1]
-        contact['body'] = 'Opening hours - Monday to Saturday, 7am to 3pm.'
+        contact['items'] = [dict(contact['items'][0], text='Monday to Saturday, 7am to 3pm.')]
         bad['unknowns'] = []
         self.assertEqual(self.failed(bad), ['claims', 'no_invention', 'unknowns'])
 

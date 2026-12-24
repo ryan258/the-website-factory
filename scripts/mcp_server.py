@@ -8,7 +8,7 @@ Claude Code picks it up from .mcp.json in the project root. Any MCP client can r
 Tools read the master and its generated output. Four have side effects, and say so:
 build_site writes public/ (generated output only), create_client_site writes a new folder
 outside the master, set_facts rewrites data/site.yaml, stage_site publishes a noindex,
-form-off copy to https://<preset>.258webco.com/, and draft_plan makes a paid Claude
+form-off copy to https://<client-name>.258webco.com/, and draft_plan makes a paid Claude
 API call. build_site, check_site, set_facts, and status take an optional site folder, so one
 session can drive a client copy it created. Nothing commits, pushes, deploys, or enables a
 contact form.
@@ -102,12 +102,13 @@ def check_claims(slug=None, preset=None):
             'findings': found, 'limitation': 'Pattern checks identify review candidates; they do not establish factual truth.'}
 
 def compile_plan(plan, name=None):
-    slug, preset = from_plan.convert_plan_to_preset(plan, registry())
+    changes = []
+    slug, preset = from_plan.convert_plan_to_preset(plan, registry(), changes)
     if name and name.strip():
         # The business name sets both the address-safe slug and the name the site shows.
         slug, preset = from_plan.slugify(name), {**preset, 'name': name.strip()}
     result = validate_preset(preset, slug)
-    return {**result, 'slug': slug, 'preset': preset}
+    return {**result, 'slug': slug, 'preset': preset, 'changes': changes}
 
 def build_site(workshop=False, site=None):
     return run_script('build.py', '--json', *(['--workshop'] if workshop else []), root=site_root(site))
@@ -123,9 +124,9 @@ def set_facts(facts, site=None):
 def status(site=None):
     return run_script('wf.py', 'status', '--json', root=site_root(site))
 
-def stage_site(site=None):
+def stage_site(site=None, draft=False):
     import stage
-    return stage.stage(site_root(site))
+    return stage.stage(site_root(site), draft)
 
 def create_client_site(destination, name, preset=None, plan=None):
     import factory_run
@@ -174,7 +175,8 @@ TOOLS = {
                         schema(['preset'], preset=OBJECT, slug=TEXT)),
     'check_claims': (check_claims, 'Find prices, counts, ratings, testimonials, and absolute words that need the business to confirm them. '
                      'Pass a preset slug, or a preset object.', schema([], slug=TEXT, preset=OBJECT)),
-    'compile_plan': (compile_plan, 'Compile a planner export into a preset and validate it. Writes nothing.',
+    'compile_plan': (compile_plan, 'Compile a planner export into a preset and validate it. Writes nothing. "changes" lists what the '
+                     'compiler added or altered on its own.',
                      schema(['plan'], plan=OBJECT, name=TEXT)),
     'build_site': (build_site, 'Build and check this project or a client copy. Side effect: rewrites generated output in '
                    'public/ (or public-workshop/).', schema([], workshop=BOOL, site=SITE)),
@@ -187,15 +189,19 @@ TOOLS = {
     'status': (status, 'What is left before handover: build freshness, open claims, "To be confirmed" placeholders, content '
                'changed since owner review, and the next step.', schema([], site=SITE)),
     'stage_site': (stage_site, 'Publish this project or a client copy to development staging at '
-                   'https://<preset>.258webco.com/, the link the client reviews: noindex, contact form off, static files '
+                   'https://<client-name>.258webco.com/, the link the client reviews: noindex, contact form off, static files '
                    'only. Side effect: deploys a Cloudflare Worker and its DNS record; anyone with the link can view it. '
-                   'Use only when the user asked to stage.', schema([], site=SITE)),
+                   'Content the owner has not approved is staged with a "Draft for review" line on every page. A site '
+                   'with unconfirmed claims is refused unless draft is true; set it only when the user asked for a draft '
+                   'link. Use only when the user asked to stage.',
+                   schema([], site=SITE, draft={'type': 'boolean', 'description': 'Stage although claims are unconfirmed.'})),
     'create_client_site': (create_client_site, 'Create a separate client copy outside the master from a preset slug, a preset '
                            'object (validated first; keeps every item), or a planner export, then build it. Side effect: writes '
                            'the destination folder (which must not exist).',
                            schema(['destination', 'name'], destination=TEXT, name=TEXT, preset={'type': ['string', 'object']},
                                   plan=OBJECT)),
-    'draft_plan': (draft_plan, 'Draft a planner export from a client brief with Claude. Side effect: a paid API call; needs '
+    'draft_plan': (draft_plan, 'Draft a planner export from a client brief with Claude. Side effect: a paid API call, and one more if '
+                   'the first draft cannot be built; needs '
                    'ANTHROPIC_API_KEY. The draft marks unknown facts "To be confirmed" and needs human review.',
                    schema(['brief'], brief=TEXT)),
 }
@@ -234,7 +240,7 @@ def handle(message):
     if method == 'tools/list':
         return ok({'tools': [{'name': n, 'description': d, 'inputSchema': s,
                              'annotations': {'readOnlyHint': n not in ('build_site', 'create_client_site', 'set_facts', 'stage_site', 'draft_plan'),
-                                             'destructiveHint': False,
+                                             'destructiveHint': n in ('stage_site', 'set_facts'),
                                              'idempotentHint': n not in ('create_client_site', 'draft_plan'),
                                              'openWorldHint': n in ('draft_plan', 'stage_site')}} for n, (_, d, s) in TOOLS.items()]})
     if method == 'tools/call':

@@ -37,7 +37,7 @@ def placeholders(value, path='preset'):
         for i, item in enumerate(value):
             yield from placeholders(item, f'{path}[{i}]')
 
-def review(preset, plan_file, root=None):
+def review(preset, plan_file, root=None, notes='', changes=()):
     lines = [f'# Plan review: {preset["name"]}', '',
              f'Drafted from `{plan_file}`. Nothing here is approved. Confirm every fact with the client.', '',
              f'## Placeholders to replace ("{from_plan.TBC}")', '']
@@ -46,13 +46,16 @@ def review(preset, plan_file, root=None):
     lines += ['', '## Claims to confirm (scripts/claims.py)', '']
     found = claims.find(preset, root=root)
     lines += [f'- `{f["path"]}`: {f["reason"]} — "{f["match"]}"' for f in found] or ['- None found.']
+    lines += ['', '## Notes from the draft', '', notes] if notes else []
+    lines += ['', '## Changed by the compiler', '', *(f'- {change}' for change in changes)] if changes else []
     lines += ['', 'Edit `data/presets/*.json`, then run `python3 scripts/build.py` and `python3 scripts/claims.py`.', '']
     return '\n'.join(lines), len(gaps), len(found)
 
 def run(plan, destination, name=None, plan_file='plan.json'):
     """Create and build a client copy from a planner export. Returns (copy path, build exit code)."""
     registry = json.loads((ROOT / 'data/modules.json').read_text())
-    slug, preset = from_plan.convert_plan_to_preset(plan, registry)
+    changes = []
+    slug, preset = from_plan.convert_plan_to_preset(plan, registry, changes)
     name = name or preset['name']
     preset['name'] = name
     errors = factory.validate(ROOT, extra_presets={slug: preset})
@@ -65,7 +68,9 @@ def run(plan, destination, name=None, plan_file='plan.json'):
         if errors:
             raise ValueError('The new copy did not validate:\n  ' + '\n  '.join(errors))
         (dest / 'docs/plan.json').write_text(json.dumps(plan, indent=2, ensure_ascii=False) + '\n')
-        text, gaps, found = review(preset, plan_file, root=dest)
+        projects = plan.get('projects') if isinstance(plan, dict) else None
+        notes = str(projects[0].get('notes') or '') if isinstance(projects, list) and projects and isinstance(projects[0], dict) else ''
+        text, gaps, found = review(preset, plan_file, root=dest, notes=notes, changes=changes)
         (dest / 'docs/plan-review.md').write_text(text)
     except BaseException:
         shutil.rmtree(dest, ignore_errors=True)

@@ -192,6 +192,24 @@ class MCPTests(unittest.TestCase):
                 self.assertIn('noindex', page)
                 self.assertNotIn('data-enabled=true', page)
             self.assertIn('https://258webco.258webco.com/', done.stdout)
+            # A public link with unreviewed words: a claim nobody confirmed stops it, and a wanted draft is labelled.
+            import new_site
+            copy = new_site.create(Path(tmp) / 'client', 'Stage Co', 'consultant')
+            preset = copy / 'data/presets/consultant.json'
+            data = json.loads(preset.read_text())
+            data['pages']['home']['description'] = 'The best consultants, open 24/7.'
+            preset.write_text(json.dumps(data))
+            record.unlink()
+            run = lambda *args: subprocess.run([sys.executable, str(ROOT / 'scripts/stage.py'), str(copy), *args], cwd=ROOT,
+                                               env=env, capture_output=True, text=True, timeout=300)
+            refused = run()
+            self.assertEqual(refused.returncode, 1, refused.stderr)
+            self.assertIn('not confirmed', refused.stderr)
+            self.assertFalse(record.exists(), 'nothing was sent to Cloudflare')
+            allowed = run('--draft')
+            self.assertEqual(allowed.returncode, 0, allowed.stderr)
+            pages = json.loads(record.read_text())['pages']
+            self.assertTrue(pages and all('Draft for review.' in page for page in pages))
         tools = {t['name']: t for t in self.session.send('tools/list')['result']['tools']}
         self.assertTrue(tools['stage_site']['annotations']['openWorldHint'])
 

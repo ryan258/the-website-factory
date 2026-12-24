@@ -3,6 +3,10 @@
   "business": "Neighborhood bakery",
   "audience": "People who live nearby and visit on foot",
   "goal": "Show what the bakery sells, explain how to order a cake, and make it easy to get in touch.",
+  "description": "Sourdough bread, pastries, and celebration cakes from a small neighborhood bakery run by two owners.",
+  "tone": "",
+  "palette": "",
+  "font_pairing": "",
   "facts": [
     "Small neighborhood bakery run by two owners",
     "Bakes sourdough bread, pastries, and celebration cakes",
@@ -18,29 +22,157 @@
     {
       "name": "Home",
       "purpose": "Say what the bakery makes and point people to cakes and contact.",
+      "description": "Sourdough bread, pastries, and celebration cakes from a small neighborhood bakery run by two owners.",
+      "seo_title": "",
       "action": "Order a cake",
       "sections": [
-        {"kind": "hero", "variant": "split", "title": "Fresh bread and cakes, baked in the neighborhood.", "body": "Sourdough bread, pastries, and celebration cakes from a small bakery run by two owners.", "cta": "Order a cake"},
-        {"kind": "services", "variant": "cards", "title": "What we bake", "body": "Sourdough bread - Baked in our neighborhood bakery.\nPastries - A daily selection from the counter.\nCelebration cakes - Made to order, at least 3 days ahead.", "cta": ""},
-        {"kind": "cta", "variant": "band", "title": "Planning a celebration?", "body": "Cakes need at least 3 days' notice.", "cta": "Order a cake"}
+        {
+          "kind": "hero",
+          "variant": "split",
+          "title": "Fresh bread and cakes, baked in the neighborhood.",
+          "intro": "Sourdough bread, pastries, and celebration cakes from a small bakery run by two owners.",
+          "body": "",
+          "items": [],
+          "notice": "",
+          "cta": "Order a cake"
+        },
+        {
+          "kind": "services",
+          "variant": "cards",
+          "title": "What we bake",
+          "intro": "",
+          "body": "",
+          "items": [
+            {
+              "title": "Sourdough bread",
+              "text": "Baked in our neighborhood bakery.",
+              "value": "",
+              "when": "",
+              "place": ""
+            },
+            {
+              "title": "Pastries",
+              "text": "A daily selection from the counter.",
+              "value": "",
+              "when": "",
+              "place": ""
+            },
+            {
+              "title": "Celebration cakes",
+              "text": "Made to order, at least 3 days ahead.",
+              "value": "",
+              "when": "",
+              "place": ""
+            }
+          ],
+          "notice": "",
+          "cta": ""
+        },
+        {
+          "kind": "cta",
+          "variant": "band",
+          "title": "Planning a celebration?",
+          "intro": "Cakes need at least 3 days' notice.",
+          "body": "",
+          "items": [],
+          "notice": "",
+          "cta": "Order a cake"
+        }
       ]
     },
     {
       "name": "Cakes",
       "purpose": "Explain how ordering a celebration cake works.",
+      "description": "Celebration cakes made to order. Cakes need at least 3 days' notice.",
+      "seo_title": "",
       "action": "Get in touch to order",
       "sections": [
-        {"kind": "hero", "variant": "compact", "title": "Celebration cakes", "body": "Made to order for your occasion.", "cta": "Get in touch"},
-        {"kind": "process", "variant": "steps", "title": "How to order", "body": "Get in touch - Tell us the date and what you have in mind.\nOrder ahead - Cakes need at least 3 days' notice.\nCollect - To be confirmed: how and where orders are collected.", "cta": ""}
+        {
+          "kind": "hero",
+          "variant": "compact",
+          "title": "Celebration cakes",
+          "intro": "Made to order for your occasion.",
+          "body": "",
+          "items": [],
+          "notice": "",
+          "cta": "Get in touch"
+        },
+        {
+          "kind": "process",
+          "variant": "steps",
+          "title": "How to order",
+          "intro": "",
+          "body": "",
+          "items": [
+            {
+              "title": "Get in touch",
+              "text": "Tell us the date and what you have in mind.",
+              "value": "",
+              "when": "",
+              "place": ""
+            },
+            {
+              "title": "Order ahead",
+              "text": "Cakes need at least 3 days' notice.",
+              "value": "",
+              "when": "",
+              "place": ""
+            },
+            {
+              "title": "Collect",
+              "text": "To be confirmed: how and where orders are collected.",
+              "value": "",
+              "when": "",
+              "place": ""
+            }
+          ],
+          "notice": "",
+          "cta": ""
+        }
       ]
     },
     {
       "name": "Contact",
       "purpose": "Help nearby customers visit or get in touch.",
+      "description": "Visit or get in touch with Rise & Crumb Bakery, a small neighborhood bakery.",
+      "seo_title": "",
       "action": "Send a message",
       "sections": [
-        {"kind": "hero", "variant": "compact", "title": "Visit or get in touch", "body": "We are a small neighborhood bakery.", "cta": "Send a message"},
-        {"kind": "contact", "variant": "panel", "title": "Find us", "body": "Opening hours - To be confirmed: opening hours for the new season.\nAddress - To be confirmed: bakery address.", "cta": ""}
+        {
+          "kind": "hero",
+          "variant": "compact",
+          "title": "Visit or get in touch",
+          "intro": "We are a small neighborhood bakery.",
+          "body": "",
+          "items": [],
+          "notice": "",
+          "cta": "Send a message"
+        },
+        {
+          "kind": "contact",
+          "variant": "panel",
+          "title": "Find us",
+          "intro": "",
+          "body": "",
+          "items": [
+            {
+              "title": "Opening hours",
+              "text": "To be confirmed: opening hours for the new season.",
+              "value": "",
+              "when": "",
+              "place": ""
+            },
+            {
+              "title": "Address",
+              "text": "To be confirmed: bakery address.",
+              "value": "",
+              "when": "",
+              "place": ""
+            }
+          ],
+          "notice": "",
+          "cta": ""
+        }
       ]
     }
   ]

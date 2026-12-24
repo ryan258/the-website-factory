@@ -74,6 +74,20 @@ class SchemaTests(unittest.TestCase):
         for variant in registry['services']['variants']:
             self.assertIn(variant, hint)
 
+    def test_every_kind_of_shape_error_is_reported(self):
+        # Only wrong types used to be kept, so an empty name, a missing label and a misspelt key all
+        # passed the CLI and the build while the MCP validator refused them.
+        base = json.loads((ROOT / 'data/presets/consultant.json').read_text())
+        cases = {'must not be empty': lambda p: p.update(name=''),
+                 'missing label': lambda p: p.pop('label'),
+                 'unexpected field varient': lambda p: p['pages']['home']['sections'][0].update(varient='split')}
+        for expected, change in cases.items():
+            with self.subTest(expected=expected):
+                preset = copy.deepcopy(base)
+                change(preset)
+                errors = factory.validate(ROOT, extra_presets={'probe': preset})
+                self.assertTrue([e for e in errors if expected in e and e.code == 'PRESET_SHAPE_INVALID'], errors)
+
     def test_a_missing_content_entry_points_at_the_sections_own_field(self):
         preset = json.loads((ROOT / 'data/presets/consultant.json').read_text())
         del preset['pages']['home']['sections'][1]['content']

@@ -81,11 +81,11 @@ def parse_items(text, default_title="Detail", where=''):
                          'list so every entry is carried deliberately.')
     items = []
     for i, line in enumerate(lines[:MAX_PARSED_ITEMS]):
-        if ' - ' in line:
-            parts = line.split(' - ', 1)
-            items.append({"title": parts[0].strip(), "text": parts[1].strip()})
-        elif ': ' in line:
+        if ': ' in line:  # before the dash, so "Mon - Fri: 9 to 5" keeps its whole title
             parts = line.split(': ', 1)
+            items.append({"title": parts[0].strip(), "text": parts[1].strip()})
+        elif ' - ' in line:
+            parts = line.split(' - ', 1)
             items.append({"title": parts[0].strip(), "text": parts[1].strip()})
         elif ':' in line:
             parts = line.split(':', 1)
@@ -175,6 +175,7 @@ def plan_project(project_data, registry):
     schema['properties'].pop('unknowns', None)
     schema['properties'].update({k: {'type': 'string'} for k in ('label', 'tone', 'palette', 'font_pairing', 'scope')})
     section['properties'].update({k: {'type': 'string'} for k in ('target', 'anchor', 'notice', 'a11y')})
+    section['properties'].pop('items')  # a planner item carries more keys (url, image, group); checked below
     kind = section['properties']['kind']
     kind.pop('enum', None)
     kind['type'] = 'string'
@@ -207,7 +208,12 @@ def plan_project(project_data, registry):
                 raise ValueError(f'{path}.services: expected service names')
     return project
 
-def convert_plan_to_preset(project_data, registry):
+def convert_plan_to_preset(project_data, registry, changes=None):
+    """Compile a planner export into (slug, preset).
+
+    Pass a list as `changes` to learn what the compiler added or altered on its own: one plain
+    sentence each, for the plan review. Whatever it adds is marked "To be confirmed", never invented."""
+    changes = [] if changes is None else changes
     project = plan_project(project_data, registry)
     names = module_names(registry)
     unknown = sorted({str(s.get('kind') or '(missing)') for p in project.get('pages', []) for s in p.get('sections', [])
@@ -221,14 +227,18 @@ def convert_plan_to_preset(project_data, registry):
     
     preset = {
         "name": preset_name,
-        "label": project.get('label', project.get('business', preset_name)).strip() or "Digital studio",
-        "tone": project.get('tone', 'yellow'),
-        "description": project.get('goal', project.get('scope', 'A high-performance small-business website.')).strip(),
+        "label": project.get('label', project.get('business', preset_name)).strip() or TBC,
+        "tone": project.get('tone') or 'yellow',
+        # "goal" is a planning note. A plan that carries visitor-facing words uses those instead.
+        "description": (project.get('description') or project.get('goal') or project.get('scope') or '').strip(),
         "pages": {},
         "sections": {}
     }
+    if not preset['description']:
+        preset['description'] = f'{TBC}: one sentence describing this site.'
+        changes.append('The plan had no site description, so it is marked "To be confirmed".')
     for key in ('palette', 'font_pairing', 'site_type', 'contact_mode'):
-        if key in project:
+        if project.get(key):
             preset[key] = project[key]
     content_schema = schemas.generated()['preset.schema.json']
 
@@ -254,19 +264,21 @@ def convert_plan_to_preset(project_data, registry):
     if 'home' not in page_map:
         page_map['home'] = {
             'name': 'Home',
-            'purpose': 'Clear promise and high-converting introduction.',
+            'purpose': preset['description'],
             'sections': [{'kind': 'hero', 'title': preset_name, 'body': preset['description']}]
         }
+        changes.append('The plan had no home page, so one was added with the site description.')
     contact_mode = preset.get('contact_mode', 'off' if preset.get('site_type') == 'creator' else 'inquiry')
     if contact_mode == 'inquiry' and 'contact' not in page_map:
         page_map['contact'] = {
             'name': 'Contact',
-            'purpose': 'Direct enquiry path for new client projects.',
+            'purpose': f'{TBC}: one sentence on how to reach this business.',
             'sections': [
-                {'kind': 'hero', 'variant': 'compact', 'title': 'Get in touch', 'body': 'Start a project conversation.'},
+                {'kind': 'hero', 'variant': 'compact', 'title': 'Get in touch', 'body': f'{TBC}: how to reach this business.'},
                 {'kind': 'contact', 'title': 'Contact details', 'body': f'{TBC}: contact hours and details.'}
             ]
         }
+        changes.append('The plan had no contact page, so one was added. Its wording is marked "To be confirmed".')
 
     # Ensure services module exists across the preset
     has_services = any(
@@ -281,6 +293,7 @@ def convert_plan_to_preset(project_data, registry):
             'title': 'Services',
             'body': f'Services {TBC.lower()}: list the services this business actually offers.'
         })
+        changes.append('The plan had no services section, so one was added to the home page, marked "To be confirmed".')
 
     # Keep the order the plan gave, with home first because it is the site root. Pages the
     # compiler added itself go last; it must not silently reshuffle a navigation someone chose.
@@ -292,7 +305,7 @@ def convert_plan_to_preset(project_data, registry):
     for p_slug in ordered_slugs:
         pg = page_map[p_slug]
         p_title = pg.get('name', p_slug.replace('-', ' ').title()).strip()
-        p_desc = pg.get('purpose', f'{p_title} page for {preset_name}.').strip()
+        p_desc = (pg.get('description') or pg.get('purpose') or f'{p_title} page for {preset_name}.').strip()
 
         raw_sections = pg.get('sections', [])
         page_sections = []
@@ -305,6 +318,7 @@ def convert_plan_to_preset(project_data, registry):
                 'title': p_title,
                 'body': p_desc
             })
+            changes.append(f'{p_title}: the page did not open with a hero, so one was added from its title and description.')
 
         for idx, s in enumerate(raw_sections):
             kind = s['kind']
@@ -312,11 +326,14 @@ def convert_plan_to_preset(project_data, registry):
             # Exactly one hero per page
             if kind == 'hero' and idx > 0:
                 kind = 'cta'
+                changes.append(f'{p_title}: a page has one hero, so the second one became a call to action.')
 
             mod_meta = registry[kind]
             allowed_variants = mod_meta.get('variants', ['default'])
             variant = s.get('variant')
             if variant not in allowed_variants:
+                if variant:
+                    changes.append(f'{p_title} / {kind}: layout "{variant}" does not exist, so "{allowed_variants[0]}" is used.')
                 variant = allowed_variants[0]
 
             content_key = f"{p_slug}-{kind}-{idx+1}"
@@ -325,7 +342,10 @@ def convert_plan_to_preset(project_data, registry):
                 "variant": variant,
                 "content": content_key
             }
-            anchor = str(s.get('anchor') or starter_anchors.get((p_slug, kind), '')).strip()
+            # The starter's anchor belonged to one section, so only the first of its kind inherits it.
+            # Giving it to a second FAQ on the same page made two sections share an anchor.
+            inherited = starter_anchors.pop((p_slug, kind), '')
+            anchor = str(s.get('anchor') or inherited).strip()
             if anchor:
                 if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,60}', anchor):
                     raise ValueError(f'{p_title} / {kind}: anchor {anchor!r} is not usable. Use lowercase '
@@ -375,11 +395,19 @@ def convert_plan_to_preset(project_data, registry):
             }
 
             if 'intro' in req_fields or 'body' in req_fields:
-                intro_text = s.get('body', '').strip() or p_desc
+                # One paragraph never fills two places. A plan with its own "intro" uses it. Without
+                # one, copy that is about to become the items is not repeated as the intro, and a
+                # single paragraph for a section that shows two is split at its first sentence.
+                lead, text = (s.get('intro') or '').strip(), (s.get('body') or '').strip()
+                if 'items' in req_fields and not s.get('items'):
+                    text = ''
+                if 'intro' in req_fields and 'body' in req_fields and text and not lead:
+                    parts = re.split(r'(?<=[.!?])\s+', text, maxsplit=1)
+                    lead, text = parts if len(parts) == 2 else (p_desc, text)
                 if 'intro' in req_fields:
-                    content_block['intro'] = intro_text
+                    content_block['intro'] = lead or text or p_desc
                 if 'body' in req_fields:
-                    content_block['body'] = intro_text
+                    content_block['body'] = text or f'{TBC}: a longer paragraph for this section.'
 
             if 'action' in req_fields:
                 fallback = "/contact/" if "contact" in ordered_slugs else "/"
@@ -400,7 +428,9 @@ def convert_plan_to_preset(project_data, registry):
                     if known and body_text == legacy_body(starter_content.get((p_slug, kind), {})):
                         source_items = known
                 if source_items is not None:
-                    items = deepcopy(source_items)
+                    # A blank field means "not given", so it is filled or refused below like a missing one.
+                    items = [{k: v for k, v in item.items() if not (isinstance(v, str) and not v.strip())}
+                             for item in deepcopy(source_items)]
                     for item in items:
                         item.setdefault('title', f'Item {TBC.lower()}')
                         item.setdefault('text', TBC)
@@ -437,7 +467,7 @@ def convert_plan_to_preset(project_data, registry):
                     if 'place' in item_req:
                         it.setdefault('place', TBC)
                     if 'url' in item_req:
-                        it.setdefault('url', '/contact/')
+                        it.setdefault('url', '/contact/' if 'contact' in ordered_slugs else '/')
                         it.setdefault('link_label', 'Enquire')
                     if kind == 'comparison':
                         it.setdefault('scope', TBC)
@@ -463,6 +493,8 @@ def convert_plan_to_preset(project_data, registry):
             "description": p_desc,
             "sections": page_sections
         }
+        if (pg.get('seo_title') or '').strip():
+            preset['pages'][p_slug]['seo_title'] = pg['seo_title'].strip()
 
     return slug, preset
 
@@ -481,9 +513,12 @@ def main():
     registry = json.loads((ROOT / 'data/modules.json').read_text())
     try:
         plan_data = json.loads(plan_path.read_text())
-        slug, preset = convert_plan_to_preset(plan_data, registry)
+        changes = []
+        slug, preset = convert_plan_to_preset(plan_data, registry, changes)
     except ValueError as error:
         parser.error(str(error))
+    for change in changes:
+        print(f'Changed by the compiler: {change}', file=sys.stderr)
     if args.name:
         slug = slugify(args.name)
 

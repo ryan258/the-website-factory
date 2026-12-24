@@ -17,6 +17,40 @@
     "goal": {
       "type": "string"
     },
+    "description": {
+      "type": "string"
+    },
+    "tone": {
+      "enum": [
+        "",
+        "yellow",
+        "clay",
+        "sage",
+        "blue"
+      ]
+    },
+    "palette": {
+      "enum": [
+        "",
+        "studio",
+        "forest",
+        "harbor",
+        "terracotta",
+        "plum",
+        "earthworks",
+        "newsprint"
+      ]
+    },
+    "font_pairing": {
+      "enum": [
+        "",
+        "modern",
+        "editorial",
+        "warm",
+        "friendly",
+        "readable"
+      ]
+    },
     "facts": {
       "type": "array",
       "items": {
@@ -38,6 +72,12 @@
             "type": "string"
           },
           "purpose": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "seo_title": {
             "type": "string"
           },
           "action": {
@@ -94,7 +134,44 @@
                 "title": {
                   "type": "string"
                 },
+                "intro": {
+                  "type": "string"
+                },
                 "body": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "when": {
+                        "type": "string"
+                      },
+                      "place": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "text",
+                      "value",
+                      "when",
+                      "place"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "notice": {
                   "type": "string"
                 },
                 "cta": {
@@ -105,7 +182,10 @@
                 "kind",
                 "variant",
                 "title",
+                "intro",
                 "body",
+                "items",
+                "notice",
                 "cta"
               ],
               "additionalProperties": false
@@ -115,6 +195,8 @@
         "required": [
           "name",
           "purpose",
+          "description",
+          "seo_title",
           "action",
           "sections"
         ],
@@ -127,6 +209,10 @@
     "business",
     "audience",
     "goal",
+    "description",
+    "tone",
+    "palette",
+    "font_pairing",
     "facts",
     "unknowns",
     "pages"

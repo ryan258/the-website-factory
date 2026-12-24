@@ -26,7 +26,9 @@ class FakeAPI(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers['content-length'])))
         FakeAPI.requests.append(dict(path=self.path, headers=dict(self.headers), body=body))
-        payload = json.dumps(FakeAPI.reply).encode()
+        # A list answers one request each, in order, so a test can script a refused draft and its repair.
+        reply = FakeAPI.reply.pop(0) if isinstance(FakeAPI.reply, list) else FakeAPI.reply
+        payload = json.dumps(reply).encode()
         self.send_response(200)
         self.send_header('content-type', 'application/json')
         self.send_header('content-length', str(len(payload)))
@@ -43,15 +45,18 @@ def message(text, stop='end_turn'):
 class AITests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.drafts_tmp = tempfile.TemporaryDirectory(prefix='test-ai-drafts-')
         cls.server = ThreadingHTTPServer(('127.0.0.1', 0), FakeAPI)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
-        cls.env = {'ANTHROPIC_BASE_URL': f'http://127.0.0.1:{cls.server.server_address[1]}', 'ANTHROPIC_API_KEY': 'test-key'}
+        cls.env = {'ANTHROPIC_BASE_URL': f'http://127.0.0.1:{cls.server.server_address[1]}', 'ANTHROPIC_API_KEY': 'test-key',
+                   'WF_DRAFTS_DIR': cls.drafts_tmp.name}
         cls.saved = {k: os.environ.get(k) for k in cls.env}
         os.environ.update(cls.env)
 
     @classmethod
     def tearDownClass(cls):
         cls.server.shutdown()
+        cls.drafts_tmp.cleanup()
         for key, value in cls.saved.items():
             os.environ.pop(key, None) if value is None else os.environ.__setitem__(key, value)
 
@@ -84,6 +89,47 @@ class AITests(unittest.TestCase):
         self.assertEqual([p['name'] for p in project['pages']], ['Home', 'Cakes', 'Contact'])
         self.assertEqual(project['pages'][0]['sections'][0]['kind'], 'Introduction', 'planner labels, not module keys')
         self.assertTrue(all(s['state'] == 'draft' for p in project['pages'] for s in p['sections']))
+
+    def test_a_draft_keeps_intro_items_and_search_text_apart(self):
+        project = draft_plan.draft('A bakery brief.')['projects'][0]
+        contact = project['pages'][2]
+        find_us = contact['sections'][1]
+        self.assertEqual(find_us['contentVersion'], 1, "the planner's own structured form, so each item is editable")
+        self.assertEqual([i['title'] for i in find_us['content']['items']], ['Opening hours', 'Address'])
+        self.assertNotIn('Opening hours', find_us['content']['intro'], 'the items are not repeated as the intro')
+        self.assertNotEqual(contact['description'], contact['purpose'], 'the planning note is not the search text')
+        import from_plan
+        _, preset = from_plan.convert_plan_to_preset({'version': 1, 'projects': [project]}, json.loads((ROOT / 'data/modules.json').read_text()))
+        self.assertEqual(preset['pages']['contact']['description'], contact['description'])
+        self.assertEqual(list(preset['pages']), ['home', 'cakes', 'contact'], 'a second compile changes nothing')
+
+    def test_a_number_the_brief_never_gave_is_named_for_the_reviewer(self):
+        invented = json.loads(RECORDED)
+        invented['pages'][0]['sections'][0]['intro'] += ' Baking since 1987.'
+        FakeAPI.reply = message(json.dumps(invented))
+        notes = draft_plan.draft('Cakes must be ordered at least 3 days ahead.')['projects'][0]['notes']
+        self.assertIn('1987', notes)
+        self.assertNotIn('3 (', notes, 'a number the brief states is not reported')
+
+    def test_a_refused_draft_gets_exactly_one_repair_call(self):
+        crowded = json.loads(RECORDED)
+        services = crowded['pages'][0]['sections'][1]
+        services['items'] = [dict(services['items'][0], title=f'Loaf {n}') for n in range(9)]
+        FakeAPI.reply = [message(json.dumps(crowded)), message(RECORDED)]
+        usage = {}
+        project = draft_plan.draft('A bakery brief.', usage=usage)['projects'][0]
+        self.assertEqual(len(FakeAPI.requests), 2)
+        asked = FakeAPI.requests[1]['body']['messages'][0]['content']
+        self.assertIn('9 items, but a section holds 8 at most', asked, 'the model is told exactly what was refused')
+        self.assertIn('Loaf 8', asked, 'and shown the plan it has to correct')
+        self.assertIn('8 at most', FakeAPI.requests[0]['body']['system'], 'the limit is in the first prompt too')
+        self.assertEqual((usage['input_tokens'], usage['repaired']), (20, True), 'both paid calls are counted')
+        self.assertEqual(len(project['pages'][0]['sections'][1]['content']['items']), 3)
+        FakeAPI.requests.clear()
+        FakeAPI.reply = [message(json.dumps(crowded)), message(json.dumps(crowded)), message(RECORDED)]
+        with self.assertRaisesRegex(SystemExit, 'could not be built either'):
+            draft_plan.draft('A bakery brief.')
+        self.assertEqual(len(FakeAPI.requests), 2, 'never a third paid call')
 
     def test_refusal_and_truncation_fail_plainly(self):
         FakeAPI.reply = message('', stop='refusal')
