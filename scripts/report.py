@@ -13,8 +13,9 @@ import sys
 # so anchoring on it keeps them from matching checker prose. Without these, "$: missing name" was
 # reported as a broken output reference and a wrong shape fell through to the generic code.
 # ponytail: plain-string errors are still matched by pattern. factory.validate raises Issue for the
-# preset, page, section, and content rules, so those carry their own code, path, and hint. Convert
-# the remaining producers (check_site, build, fonts) the same way when an agent needs their fields.
+# preset, page, section, and content rules, and build.py for a refused release, so those carry their
+# own code, path, and hint. Convert the remaining producers (check_site, fonts) the same way when an
+# agent needs their fields.
 SCHEMA_POINTER = r'^\$[\w.\[\]]*: '
 # First match wins. Keep patterns in step with the messages the checkers print.
 CODES = [
@@ -47,6 +48,14 @@ CODES = [
     (r'link to omitted page|link has no content page|module links must be local', 'CONTENT_LINK_INVALID'),
     (r'needs label and url|URL must be text', 'CONTENT_ACTION_INVALID'),
     (r'title and description required', 'PAGE_METADATA_MISSING'),
+    (r'Content review is missing or stale', 'RELEASE_REVIEW_STALE'),
+    (r': unapproved ', 'RELEASE_CLAIM_UNAPPROVED'),
+    (r'unchanged sample text', 'RELEASE_SAMPLE_TEXT'),
+    (r'internal workshop cannot be', 'RELEASE_WORKSHOP'),
+    (r'contact form is off', 'RELEASE_CONTACTABILITY_MISSING'),
+    (r'does not enable intake', 'RELEASE_INTAKE_DISABLED'),
+    (r'has no privacy page', 'RELEASE_PRIVACY_MISSING'),
+    (r'not valid JSON', 'SOURCE_JSON_INVALID'),
     (r'placeholder domain', 'RELEASE_PLACEHOLDER_DOMAIN'),
     (r'placeholder text|To be confirmed', 'RELEASE_PLACEHOLDER_TEXT'),
     (r'no usable enquiry path', 'RELEASE_CONTACTABILITY_MISSING'),

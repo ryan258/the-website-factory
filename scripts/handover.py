@@ -13,7 +13,6 @@ import argparse
 from datetime import date
 import json
 from pathlib import Path
-import re
 import subprocess
 import sys
 
@@ -32,19 +31,6 @@ MANUAL = [
     'Live host: HTTPS, security headers, compression, and caching',
     'A real test enquiry sent through the live form and confirmed received (if the form is on)',
 ]
-
-def setting(pattern, text, default):
-    found = re.search(pattern, text, re.M)
-    return found.group(1) if found else default
-
-def placeholders(value, path=''):
-    if isinstance(value, str):
-        return [path] if from_plan.TBC.lower() in value.lower() else []
-    if isinstance(value, dict):
-        return [p for k, v in value.items() for p in placeholders(v, f'{path}.{k}' if path else k)]
-    if isinstance(value, list):
-        return [p for i, v in enumerate(value) for p in placeholders(v, f'{path}[{i}]')]
-    return []
 
 def report(root=ROOT, output_dir=None):
     output_dir = output_dir or root / 'public'

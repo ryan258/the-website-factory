@@ -191,16 +191,18 @@ def main():
     parser.add_argument('--workshop', action='store_true', help='Include the internal catalog in a separate local build')
     parser.add_argument('--base-url')
     parser.add_argument('--serve', action='store_true')
+    parser.add_argument('--watch', action='store_true', help='With --serve, rebuild automatically when source files change')
     parser.add_argument('--port', type=int, default=1313)
     parser.add_argument('--json', action='store_true', help='Print a machine-readable result instead of prose')
     args = parser.parse_args()
     if args.json and args.serve:
         parser.error('--json and --serve cannot be combined.')
-    def fail(message):
-        # Every failure goes through here, so --json always gets a structured answer.
+    def fail(message, issues=None):
+        # Every failure goes through here, so --json always gets a structured answer. A caller that
+        # knows what went wrong passes coded issues; only plain prose is left to report.py's patterns.
         if args.json:
             from report import emit
-            raise SystemExit(emit([line for line in message.splitlines() if line.strip()] or [message]))
+            raise SystemExit(emit(issues or [line for line in message.splitlines() if line.strip()] or [message]))
         parser.error(message)
     args.destination = args.destination or ('public-workshop' if args.workshop else 'public')
     if args.workshop and (ROOT/args.destination).resolve() == (ROOT/'public').resolve():
@@ -217,21 +219,31 @@ def main():
         effective = settings(ROOT, env, args.base_url, True if args.workshop else None)
         if not effective['noindex']:
             state = readiness(ROOT)
-            problems = [f"{f['path']}: unapproved {f['reason']}" for f in state['open_claims']]
-            problems += [f'{path}: ' + ('unchanged sample text' if path in state['samples'] else 'To be confirmed') for path in state['placeholders']]
+            from report import Issue
+            problems = [Issue(f"{f['path']}: unapproved {f['reason']}", 'RELEASE_CLAIM_UNAPPROVED', None,
+                              'confirm it with the business and add the exact text to approved_claims, or rewrite it')
+                        for f in state['open_claims']]
+            problems += [Issue(f'{path}: unchanged sample text', 'RELEASE_SAMPLE_TEXT', None, 'rewrite the starter wording')
+                         if path in state['samples'] else
+                         Issue(f'{path}: To be confirmed', 'RELEASE_PLACEHOLDER_TEXT', None, 'replace it with a confirmed fact')
+                         for path in state['placeholders']]
             if not state['content_review_current']:
-                problems.append('Content review is missing or stale. Review changed fields with ./wf status; the owner records review with ./wf approve --by NAME.')
+                problems.append(Issue('Content review is missing or stale. Review changed fields with ./wf status; the owner records review with ./wf approve --by NAME.',
+                                      'RELEASE_REVIEW_STALE', None, 'run ./wf status, then ./wf approve --by NAME'))
             if effective['workshop']:
-                problems.append('The internal workshop cannot be an indexable release.')
+                problems.append(Issue('The internal workshop cannot be an indexable release.', 'RELEASE_WORKSHOP', None, 'build without --workshop'))
             if effective['contact_mode'] == 'inquiry' and not effective['form_enabled']:
-                problems.append('The contact form is off, so a public release would show visitors a disabled form and no other way to get in touch. Turn the form on (owner-authorized), or choose contact_mode "email" or "link".')
+                problems.append(Issue('The contact form is off, so a public release would show visitors a disabled form and no other way to get in touch. Turn the form on (owner-authorized), or choose contact_mode "email" or "link".',
+                                      'RELEASE_CONTACTABILITY_MISSING'))
             if (effective['contact_mode'] == 'inquiry' and effective['form_enabled']
                     and not effective['form_action'] and effective['intake_enabled'] != 'true'):
-                problems.append('The built-in form is on but wrangler.toml does not enable intake. Keep the form off or configure the owner-authorized deployment consistently.')
+                problems.append(Issue('The built-in form is on but wrangler.toml does not enable intake. Keep the form off or configure the owner-authorized deployment consistently.',
+                                      'RELEASE_INTAKE_DISABLED'))
             if effective['contact_mode'] == 'inquiry' and effective['form_enabled'] and 'privacy' not in selected(ROOT)['pages']:
-                problems.append('The contact form is on but the site has no privacy page. Add a "privacy" page that says what the form stores and for how long.')
+                problems.append(Issue('The contact form is on but the site has no privacy page. Add a "privacy" page that says what the form stores and for how long.',
+                                      'RELEASE_PRIVACY_MISSING', '/pages', 'add a "privacy" page to the preset'))
             if problems:
-                fail('Release content is not ready:\n' + '\n'.join(problems))
+                fail('Release content is not ready:\n' + '\n'.join(problems), problems)
         inputs = source_inventory(ROOT)
     except (OSError, ValueError) as error:
         fail(str(error))
@@ -327,7 +339,31 @@ def main():
             print(f'Port {args.port} is already in use. The build is fine; preview it with --port {args.port + 1}.', file=sys.stderr)
             return 1
         with server:
-            print(f'Preview: http://127.0.0.1:{args.port}/ — serving verified output; rebuild after edits.', flush=True)
+            if args.watch:
+                import threading
+                import time
+                def snapshot():
+                    return {str(p): p.stat().st_mtime_ns for folder in ('data', 'content', 'assets', 'layouts')
+                            if (ROOT / folder).is_dir() for p in (ROOT / folder).rglob('*') if p.is_file()}
+                def watch_loop():
+                    last = snapshot()
+                    rebuild_cmd = [sys.executable, str(ROOT / 'scripts/build.py'), '--destination', args.destination]
+                    if args.workshop:
+                        rebuild_cmd.append('--workshop')
+                    if args.base_url:
+                        rebuild_cmd += ['--base-url', args.base_url]
+                    while True:
+                        time.sleep(1.0)
+                        current = snapshot()
+                        if current != last:
+                            last = current
+                            print('Source changed — rebuilding...', flush=True)
+                            res = subprocess.run(rebuild_cmd, cwd=ROOT, env=env, capture_output=True, text=True)
+                            print('Rebuild ok.' if res.returncode == 0 else f'Rebuild failed:\n{(res.stderr or res.stdout).strip()[-500:]}', flush=True)
+                threading.Thread(target=watch_loop, daemon=True).start()
+                print(f'Preview: http://127.0.0.1:{args.port}/ — watching data/, content/, assets/, layouts/ for changes.', flush=True)
+            else:
+                print(f'Preview: http://127.0.0.1:{args.port}/ — serving verified output; rebuild after edits.', flush=True)
             try:
                 server.serve_forever()
             except KeyboardInterrupt:

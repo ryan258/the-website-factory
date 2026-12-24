@@ -9,7 +9,10 @@ from pathlib import Path
 import shutil
 
 VERSION = 1
-EXCLUDED = {".git", ".env", ".DS_Store", "__pycache__", "node_modules", ".venv", "public", "resources"}
+EXCLUDED = {".git", ".env", ".DS_Store", "__pycache__", "node_modules", ".venv"}
+# Hugo's build output and cache at the top of a project. Deeper down these are ordinary names:
+# a site's "Resources" page lives in content/resources.
+GENERATED = {"public", "resources"}
 
 
 def _ignored(_directory, names):
@@ -32,7 +35,7 @@ def copy_sources(source, destination, folders, files):
         raise ValueError("Duplicate scaffold source entry")
     for name in names:
         relative = Path(name)
-        if relative.is_absolute() or ".." in relative.parts or _ignored("", relative.parts):
+        if relative.is_absolute() or ".." in relative.parts or _ignored("", relative.parts) or relative.parts[0] in GENERATED:
             raise ValueError(f"Invalid scaffold source entry: {name}")
         path = source / name
         if not path.exists() or path.is_symlink():

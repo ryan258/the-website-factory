@@ -268,7 +268,7 @@ def page_list(site):
     def row(path):
         name = path.relative_to(site).as_posix()
         heading = re.search(r'<title>(.*?)</title>', path.read_text(), re.S).group(1)
-        title = 'Page not found' if name == '404.html' else html.unescape(heading).rsplit(' — ', 1)[0].replace('|', '\\|')
+        title = 'Page not found' if name == '404.html' else 'Home' if name == 'index.html' else html.unescape(heading).rsplit(' — ', 1)[0].replace('|', '\\|')
         return f'| {title} | [{name}](site/{name}) |'
     pages = sorted(site.rglob('*.html'), key=lambda p: (p != site / 'index.html', p.name == '404.html', p.as_posix()))
     return '\n'.join(map(row, pages))

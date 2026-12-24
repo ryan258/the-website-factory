@@ -120,7 +120,8 @@ def install_sass(system, machine):
     if destination.exists():
         print(f'Dart Sass: {destination.relative_to(ROOT)} already exists; not overwritten. '
               'Run scripts/build.py to check its version.')
-        share(destination, shared)
+        if sass_matches(destination, version):  # never cache another version under the pinned name
+            share(destination, shared)
         return
     if from_cache(shared, destination, lambda folder: sass_matches(folder, version)):
         print(f'Installed Dart Sass {version} from the shared cache (no download).')
@@ -185,7 +186,8 @@ def install_hugo(system, machine):
     if destination.exists():
         print(f'Hugo: {destination.relative_to(ROOT)} already exists; not overwritten. '
               'Delete it and run setup again to reinstall.')
-        share(destination, shared)
+        if hugo_matches(destination / 'hugo', version):  # never cache another version under the pinned name
+            share(destination, shared)
         return
     on_path = shutil.which('hugo')
     if on_path and hugo_matches(on_path, version):

@@ -21,6 +21,23 @@ class FactoryTests(unittest.TestCase):
         result=subprocess.run(['python3',str(root/'scripts/build.py'),*args],env=build.environment(),capture_output=True,text=True)
         self.assertEqual(result.returncode==0,ok,result.stdout+result.stderr)
         return result
+    def test_a_site_yaml_edit_that_cannot_be_made_cleanly_is_refused(self):
+        # A missing key used to be a silent no-op, and a blank line inside a block left broken YAML behind.
+        from factory import replace_block
+        text = 'name: "A"\ncta:\n  label: "Go"\n  heading: "Hi"\ntheme:\n  accent: "#fff"\n'
+        self.assertEqual(replace_block(text, 'cta', {'label': 'New'}), 'name: "A"\ncta: {"label": "New"}\ntheme:\n  accent: "#fff"\n')
+        with self.assertRaisesRegex(ValueError, 'exactly one top-level "social:"'):
+            replace_block(text, 'social', {})
+        with self.assertRaisesRegex(ValueError, 'blank line inside the "cta:" block'):
+            replace_block(text.replace('  heading', '\n  heading'), 'cta', {})
+
+    def test_a_header_set_twice_for_one_address_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            headers=Path(tmp)/'_headers'
+            headers.write_text("/*\n  Cache-Control: max-age=0\n/css/*\n  Cache-Control: immutable\n/js/*\n  ! Cache-Control\n  Cache-Control: immutable\n/x/\n  X-Robots-Tag: noindex\n")
+            self.assertEqual(check_site.joined_headers(headers),['_headers: /css/* sets cache-control on top of the /* value; put "! cache-control" first in that block'])
+        self.assertEqual(check_site.joined_headers(ROOT/'static/_headers'),[])
+
     def test_preview_sends_the_site_wide_headers(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp)/'_headers').write_text("/*\n  X-Frame-Options: DENY\n  Content-Security-Policy: default-src 'self'; form-action 'self' https://forms.example\n/css/*\n  Cache-Control: immutable\n")
@@ -49,6 +66,7 @@ class FactoryTests(unittest.TestCase):
                         home=(output/'index.html').read_text()
                         self.assertNotIn('site-kit/',home)
                         self.assertNotIn(MASTER_NAME,home)
+                        self.assertNotIn('<title>Home —',home,'a search result titled "Home" says nothing')
                         original_name=json.loads((ROOT/'data/presets'/f'{slug}.json').read_text())['name']
                         for page in output.rglob('*.html'):
                             self.assertNotIn(original_name,page.read_text(),str(page))

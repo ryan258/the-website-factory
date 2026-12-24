@@ -76,6 +76,19 @@ class UpgradeTests(unittest.TestCase):
             self.run_upgrade(False)
         self.assertEqual(upgrade.upgrade(self.client, factory=self.factory, origin=self.origin)['update'], ['layouts/a.html'])
 
+    def test_a_bad_commit_or_uncommitted_client_work_is_refused(self):
+        with self.assertRaisesRegex(ValueError, 'must be a commit id'):
+            upgrade.upgrade(self.client, factory=self.factory, origin='--output=/tmp/x')
+        git(self.client, 'init', '-q')
+        with self.assertRaisesRegex(ValueError, 'uncommitted changes'):
+            self.run_upgrade(True)
+        self.assertEqual((self.client / 'layouts/a.html').read_text(), 'a1', 'nothing was written')
+        self.assertEqual(self.run_upgrade(False)['update'], ['layouts/a.html'], 'a dry run is still allowed')
+        git(self.client, 'add', '.')
+        git(self.client, 'commit', '-qm', 'client work')
+        self.run_upgrade(True)
+        self.assertEqual((self.client / 'layouts/a.html').read_text(), 'a2')
+
     def test_symlinked_client_path_is_refused(self):
         (self.client / 'layouts/c.html').symlink_to(self.temp / 'outside.html')
         with self.assertRaisesRegex(ValueError, 'symlink'):
@@ -90,6 +103,8 @@ class UpgradeTests(unittest.TestCase):
         # A factory without Git history (npm run verify's clean copy) records no commit: --from is then required.
         self.assertEqual(receipt['factory_commit'], head.stdout.strip() if head.returncode == 0 else None)
         self.assertFalse((client / 'scripts/upgrade.py').exists(), 'upgrades run from the factory, not the copy')
+        self.assertIn('factory_dirty', receipt, 'a copy made from uncommitted factory work says so')
+        self.assertEqual(new_site.project_slug('a' * 53 + ' b'), 'a' * 53, 'a name cut at a hyphen does not end in one')
 
 
 if __name__ == '__main__':

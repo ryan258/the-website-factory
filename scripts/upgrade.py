@@ -11,6 +11,7 @@ import argparse
 import io
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tarfile
@@ -79,7 +80,18 @@ def origin_of(client, origin=None):
     if not origin:
         raise ValueError('This copy does not record the factory commit it was made from. '
                          'Pass --from COMMIT (git log in the factory, around the day the copy was made).')
+    # The value goes to git as an argument, and it comes from a file in the client folder.
+    if not re.fullmatch(r'[0-9a-f]{7,40}', str(origin)):
+        raise ValueError(f'The factory commit must be a commit id (7 to 40 hex characters), not {origin!r}.')
     return client, receipt, origin
+
+
+def uncommitted(folder):
+    """True when `folder` is its own Git repository and has changes that are not committed."""
+    top = subprocess.run(['git', '-C', str(folder), 'rev-parse', '--show-toplevel'], capture_output=True, text=True)
+    if top.returncode or Path(top.stdout.strip()).resolve() != Path(folder).resolve():
+        return False  # not a repository of its own, so there is nothing to compare against
+    return bool(git(folder, 'status', '--porcelain').strip())
 
 
 def upgrade(client, factory=ROOT, origin=None, write=False):
@@ -90,6 +102,9 @@ def upgrade(client, factory=ROOT, origin=None, write=False):
     new = snapshot(factory, head, skip)
     changes = plan(snapshot(factory, origin, skip), new, client, receipt.get('hand_merge', []))
     if write:
+        # An upgrade is undone with Git. On top of uncommitted work it could not be told apart from it.
+        if uncommitted(client):
+            raise ValueError('The client copy has uncommitted changes. Commit them first, so the upgrade can be reviewed and undone on its own.')
         for path in changes['update'] + changes['add'] + changes['remove']:
             target = client / path
             if any(p.is_symlink() for p in [target, *target.parents] if p == client or client in p.parents):
@@ -115,13 +130,16 @@ def main(argv=None):
     parser.add_argument('--from', dest='origin', metavar='COMMIT', help='factory commit the copy came from, if it does not record one')
     args = parser.parse_args(argv)
     try:
-        client, _, origin = origin_of(args.client, args.origin)
+        client, receipt, origin = origin_of(args.client, args.origin)
         head = git(ROOT, 'rev-parse', 'HEAD').decode().strip()
         changes = upgrade(client, origin=origin, write=args.write)
     except (OSError, ValueError) as error:
         print(f'Not upgraded: {error}', file=sys.stderr)
         return 1
     print(f'Factory {origin[:7]} -> {head[:7]} for {client}')
+    if receipt.get('factory_dirty'):
+        print('Note: this copy was made while the factory had uncommitted changes, so some files may be listed '
+              'for a hand merge that the client never touched.')
     if git(ROOT, 'status', '--porcelain').strip():
         print('Note: uncommitted factory changes are not included. Only committed work is sent.')
     labels = {'update': 'Update', 'add': 'Add', 'remove': 'Remove', 'hand-merge': 'Hand-merge (the client changed these; left alone)'}
@@ -130,6 +148,7 @@ def main(argv=None):
             print(f'\n{labels[name]}: {len(changes[name])}\n' + '\n'.join(f'  - {path}' for path in changes[name]))
     if changes['hand-merge']:
         print(f'\nSee what the factory changed: git -C {ROOT} diff {origin[:7]} {head[:7]} -- ' + ' '.join(changes['hand-merge']))
+    print('\nNot compared: package.json, .gitignore and .github/workflows/ are written for each copy. Check those by hand.')
     if not any(changes.values()):
         print('Nothing to do: the copy has every committed factory change.')
     elif args.write:

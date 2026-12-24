@@ -37,9 +37,6 @@ navigation:
 cta:
   label: "Your next chapter starts here"
   heading: "Ready for a website\nthat pulls its weight?"
-process:
-  label: "A simple process"
-  title: "From first idea to the finish line."
 work_notice: "Sample projects. All clients are fictional."
 case_notice: "Sample project. This client is fictional. All scores below are illustrative, not measured results."
 # Fonts are self-hosted from static/fonts with their licenses. Pairings live in

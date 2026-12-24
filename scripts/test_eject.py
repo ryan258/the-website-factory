@@ -29,6 +29,19 @@ class EjectTests(unittest.TestCase):
         return subprocess.run([sys.executable, str(client / 'scripts/eject.py'), str(destination), *flags],
                               env=build.environment(), capture_output=True, text=True)
 
+    def test_a_copy_ejected_without_the_spam_check_says_which_lines_to_add(self):
+        import eject
+        with tempfile.TemporaryDirectory() as temporary:
+            out = Path(temporary)
+            (out / 'contact').mkdir()
+            (out / 'contact/index.html').write_text('<form class=contact-form name=project-enquiry></form>')
+            (out / 'index.html').write_text('<h1>Home</h1>')
+            (out / '_headers').write_text("/*\n  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'\n")
+            note = eject.turnstile_note(out)
+            self.assertIn("/contact/\n  ! Content-Security-Policy\n  Content-Security-Policy: default-src 'self'; "
+                          "script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'\n", note)
+            self.assertNotIn('\n/\n', note, 'only pages that show the form need the rule')
+
     def test_client_copy_ejects_to_plain_hugo(self):
         preset = new_site.available_presets()[0]
         with tempfile.TemporaryDirectory() as temporary:
@@ -59,6 +72,7 @@ class EjectTests(unittest.TestCase):
             self.assertIn('hugo --minify', (out / 'README.md').read_text())
             self.assertNotIn('scripts/', (out / 'docs/cloudflare-setup.md').read_text())
             self.assertIn('frame-src https://challenges.cloudflare.com', (out / 'static/_headers').read_text())
+            self.assertIn('already carries the security rule', (out / 'docs/cloudflare-setup.md').read_text())
             self.assertFalse((out / 'resources').exists())
             again = self.eject(client, out, '--draft')
             self.assertNotEqual(again.returncode, 0, 'an existing destination must be refused')

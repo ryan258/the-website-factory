@@ -28,7 +28,11 @@ def contact_link_error(url):
 
 
 def read(path):
-    return json.loads(path.read_text())
+    try:
+        return json.loads(path.read_text())
+    except ValueError as error:
+        # json's own message has a line and column but no file, and a site has many JSON files.
+        raise ValueError(f'{path}: not valid JSON ({error})') from None
 
 
 def yaml_scalar(raw):
@@ -75,6 +79,9 @@ def validate(root=ROOT, workshop=None, extra_presets=None):
     from schemas import preset_schema, validate as validate_shape
 
     shape = preset_schema(registry, tones, palettes, font_pairings)
+    # Missing fields, empty text and unknown keys. The rules below name most of these with a
+    # sharper code and pointer, so these are reported per preset when those rules found nothing.
+    leftover = {}
     for slug, profile in profiles.items():
         for problem in validate_shape(profile, shape):
             if ': expected ' in problem:
@@ -84,6 +91,8 @@ def validate(root=ROOT, workshop=None, extra_presets=None):
                     '',
                     'repair the named field before semantic validation',
                 )
+            else:
+                leftover.setdefault(slug, []).append(f'{slug}: {problem}')
     if errors:
         return errors
     if config.get('preset') not in profiles:
@@ -541,6 +550,11 @@ def validate(root=ROOT, workshop=None, extra_presets=None):
             fail(f'Unknown catalog module {module}', 'MODULE_UNKNOWN', None, f'choose one of: {", ".join(registry)}')
         else:
             check_content(module, content, f'catalog/{module}')
+    semantic_slugs = {str(e).split(':', 1)[0] for e in errors}
+    for slug, problems in leftover.items():
+        if slug not in semantic_slugs:
+            for problem in problems:
+                fail(problem, 'PRESET_SHAPE_INVALID', '', 'repair the named field')
     return errors
 
 
@@ -586,15 +600,26 @@ def add_missing_pages(content_root, profile):
             path.write_text(text)
 
 
+def site_block(text, key):
+    """The match for the one top-level `key:` of site.yaml: its line, then every indented line under it.
+
+    ponytail: site.yaml is edited as text, since PyYAML is not on a bare machine and a parser would
+    drop the file's comments. So the two ways text editing goes wrong are refused out loud instead:
+    a key that is missing or repeated (the edit would silently do nothing, or too much), and a blank
+    line inside the block (the lines after it would be left behind as broken YAML)."""
+    found = list(re.finditer(r'(?m)^' + re.escape(key) + r':.*(?:\n|\Z)(?:[ \t]+.*(?:\n|\Z))*', text))
+    if len(found) != 1:
+        raise ValueError(f'data/site.yaml needs exactly one top-level "{key}:" and has {len(found)}.')
+    if re.match(r'(?:[ \t]*\n)+[ \t]+\S', text[found[0].end():]):
+        raise ValueError(f'data/site.yaml: remove the blank line inside the "{key}:" block, then run this again.')
+    return found[0]
+
+
 def replace_block(text, key, value):
     """Set a top-level site.yaml key to one-line JSON, whether it is currently a block or already
     one line (a copy can be re-sculpted with another preset, which runs this twice)."""
-    return re.sub(
-        r'^' + key + r':(?:[ \t]*\n(?:[ \t]+.*\n)*|[ \t]+\S.*\n)',
-        lambda _: key + ': ' + json.dumps(value) + '\n',
-        text,
-        flags=re.M,
-    )
+    block = site_block(text, key)
+    return text[: block.start()] + key + ': ' + json.dumps(value) + '\n' + text[block.end() :]
 
 
 def internal_links(value):
@@ -618,7 +643,10 @@ def internal_links(value):
             # matches a page that actually exists.
             for raw in [node] + re.findall(r'\]\(([^)\s]+)\)', node) + re.findall(r'["\'](/[^"\'\s]*)["\']', node):
                 if raw.startswith('/'):
-                    found.add(re.split(r'[#?]', raw, maxsplit=1)[0])
+                    path = re.split(r'[#?]', raw, maxsplit=1)[0]
+                    # "/services/audit" and "/services/audit/" are one page. Without this, a link
+                    # written without the slash passed validation and then pruned its own page.
+                    found.add(path if path.endswith('/') or '.' in path.rsplit('/', 1)[-1] else path + '/')
 
     walk(value)
     return found
@@ -681,13 +709,13 @@ def apply_palette(destination, palette):
         raise ValueError(f"Unknown palette {palette!r}. Choose one of: {', '.join(palettes)}.")
     site = root / 'data/site.yaml'
     text = site.read_text()
-    block = re.search(r'(?m)^theme:\n((?:[ \t]+.*\n)+)', text)
-    theme = block.group(1)
+    block = site_block(text, 'theme')
+    theme = block.group(0)
     for key, color in palettes[palette]['colors'].items():
         theme, count = re.subn(r'(?m)^([ \t]+' + key + r':).*$', lambda m: m.group(1) + ' ' + json.dumps(color), theme)
         if not count:
             raise ValueError(f'data/site.yaml theme has no {key} to replace.')
-    site.write_text(text[: block.start(1)] + theme + text[block.end(1) :])
+    site.write_text(text[: block.start()] + theme + text[block.end() :])
 
 
 FONT_KEYS = (
@@ -759,9 +787,9 @@ def apply_fonts(destination, pairing):
     )
     site = root / 'data/site.yaml'
     text = site.read_text()
-    block = re.search(r'(?m)^font:\n((?:[ \t]+.*\n)+)', text)
+    block = site_block(text, 'font')
     site.write_text(
-        text[: block.start(1)] + ''.join(f'  {k}: {json.dumps(values[k])}\n' for k in FONT_KEYS) + text[block.end(1) :]
+        text[: block.start()] + 'font:\n' + ''.join(f'  {k}: {json.dumps(values[k])}\n' for k in FONT_KEYS) + text[block.end() :]
     )
     used = {Path(values['file']).name, Path(values['heading_file']).name}
     for font in (root / 'static/fonts').glob('*.woff2'):
@@ -845,14 +873,22 @@ def apply_preset(destination, slug, name):
         location='Service location to be confirmed',
     )
     for key, value in values.items():
-        text = re.sub(r'^' + key + r':.*$', lambda _: key + ': ' + json.dumps(value), text, flags=re.M)
+        text = replace_block(text, key, value)
     # Remove agency-specific footer/legacy copy from the client source.
     text = replace_block(text, 'cta', dict(label='Your next step', heading='Let’s talk about what you need.'))
     # The master's search-engine business details (type, city) belong to the master's business.
     text = replace_block(text, 'organization', dict(type=ORGANIZATION_TYPES.get(slug, 'Organization')))
     text = replace_block(text, 'social', dict(heading=name, caption='Fictional preview · Content awaiting review'))
+    # No template renders these two, and their sample wording would block a release for nothing.
+    text = re.sub(r'^work_notice:.*\n|^plans:\n(?:[ \t]+.*\n)*', '', text, flags=re.M)
+    # Only a project page (layouts/work/single.html) shows this one. A copy that kept sample
+    # projects keeps the notice, and the release gate refuses it until someone rewrites it.
+    if not any(p.name != '_index.md' for p in (root / 'content/work').glob('*.md')):
+        text = re.sub(r'^case_notice:.*\n', '', text, flags=re.M)
     accent = read(root / 'data/tones.json')[profile['tone']]
-    text = re.sub(r'^  accent:.*$', '  accent: ' + json.dumps(accent), text, flags=re.M)
+    text, count = re.subn(r'^  accent:.*$', '  accent: ' + json.dumps(accent), text, flags=re.M)
+    if count != 1:
+        raise ValueError(f'data/site.yaml needs exactly one theme accent and has {count}.')
     primary = next(
         (
             profile['sections'][s['content']].get('action')

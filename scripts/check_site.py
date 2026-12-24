@@ -81,6 +81,25 @@ def _unique(references):
     return list(seen.items())
 
 
+def joined_headers(path):
+    """Cloudflare joins a header set in /* with the same header in a narrower block, so the browser gets
+    both values (two Cache-Control max-ages, two policies). The narrower block must drop it first with "! Name"."""
+    errors, sitewide, block, dropped = [], set(), None, set()
+    for line in path.read_text().splitlines() if path.is_file() else []:
+        text = line.strip()
+        if text and not line[0].isspace():
+            block, dropped = text, set()
+        elif text.startswith('!'):
+            dropped.add(text[1:].strip().lower())
+        elif ':' in text:
+            name = text.split(':', 1)[0].strip().lower()
+            if block == '/*':
+                sitewide.add(name)
+            elif name in sitewide and name not in dropped:
+                errors.append(f'_headers: {block} sets {name} on top of the /* value; put "! {name}" first in that block')
+    return errors
+
+
 def check(output, noindex=None, contact_required=None):
     output = Path(output).resolve()
     noindex = noindex_expected() if noindex is None else noindex
@@ -239,6 +258,7 @@ def check(output, noindex=None, contact_required=None):
                 target = (sheet.parent / path).resolve()
             if not target.exists():
                 errors.append(f'{sheet.relative_to(output)}: missing {ref}')
+    errors += joined_headers(output / '_headers')
     for directory, extension, budget in [('css', 'css', 20000), ('js', 'js', 5000)]:
         # The internal editor's structured fields, undo/redo and file saving have a
         # 15 KB gzip budget. Public-site bundles retain their 5 KB limit.

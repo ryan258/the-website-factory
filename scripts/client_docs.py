@@ -75,8 +75,6 @@ output directory or preserve those edits first. For a storage failure, export th
 browser project before leaving that page.
 '''
     (destination / 'README.md').write_text(intro)
-    for filename in ('starter-guide.md', 'factory-guide.md', 'agency-workflow.md', 'component-library.md'):
-        (destination / 'docs' / filename).write_text(intro)
     (destination / 'AGENTS.md').write_text('''# Client site rules
 
 Read README.md and factory-capabilities.json. Preserve owner edits. Validate before

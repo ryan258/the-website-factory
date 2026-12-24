@@ -13,6 +13,7 @@ no longer reach it.
 import argparse
 import hashlib
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -95,11 +96,15 @@ HUGO_PARAMS_FORMENABLED=true HUGO_PARAMS_NOINDEX=false hugo --minify --baseURL h
 npx wrangler pages deploy public --project-name <project-name>
 ```
 
-The form stores each enquiry in KV for 90 days. To get each one by email, set `CF_EMAIL_TOKEN`,
-`CF_ACCOUNT_ID`, `EMAIL_FROM` and `EMAIL_TO` with `npx wrangler pages secret put <NAME> --project-name <project-name>`
-(all four, or email stays off). Or add a chat webhook as `NOTIFICATION_WEBHOOK` the same way.
+The form stores each enquiry in KV for 90 days, and refuses every message until someone would be told
+about it. Set `CF_EMAIL_TOKEN`, `CF_ACCOUNT_ID`, `EMAIL_FROM` and `EMAIL_TO` with
+`npx wrangler pages secret put <NAME> --project-name <project-name>` (all four, or email stays off), or add
+a chat webhook as `NOTIFICATION_WEBHOOK` the same way. To store with no notice on purpose, add
+`STORE_ONLY = "true"` under `[vars]` in `wrangler.toml`.
 Also set `RATE_LIMIT_SALT` the same way. If `turnstileSiteKey` is set in `hugo.toml`, the form uses Cloudflare Turnstile:
 set its secret as `TURNSTILE_SECRET` before you deploy, from a widget in your own account. Update the privacy page to match what the form stores.
+
+{turnstile}
 
 Send yourself a real test enquiry, then read it back:
 
@@ -219,8 +224,23 @@ def copy_sources(destination, reference):
     name, slug = preset['name'], json.loads((ROOT / 'data/factory.json').read_text())['preset']
     (destination / 'README.md').write_text(README.format(
         name=name, preset=slug, **pins))
-    (destination / 'docs/cloudflare-setup.md').write_text(DEPLOYING.format(name=name, **pins))
+    (destination / 'docs/cloudflare-setup.md').write_text(DEPLOYING.format(name=name, turnstile=turnstile_note(reference), **pins))
     (destination / '.gitignore').write_text('public/\nresources/\n.hugo_build.lock\n.DS_Store\n')
+
+
+def turnstile_note(reference):
+    """What the guide says about the spam check's security rule. The factory build writes that rule
+    per page; plain Hugo cannot, so a copy ejected without it would block Turnstile silently."""
+    import build
+    if 'challenges.cloudflare.com' in (reference / '_headers').read_text():
+        return 'This copy already carries the security rule Turnstile needs in `static/_headers`.'
+    host = 'https://challenges.cloudflare.com'
+    csp = build.site_headers(reference)['Content-Security-Policy'].replace("script-src 'self';", f"script-src 'self' {host}; frame-src {host};")
+    pages = ['/' + page.relative_to(reference).as_posix().removesuffix('index.html') for page in sorted(reference.rglob('*.html'))
+             if re.search(r'class=["\']?contact-form', page.read_text())]
+    return ('This copy was made with Turnstile off, so its security policy blocks the spam check. Before you set\n'
+            '`turnstileSiteKey`, add these lines to the end of `static/_headers`, exactly as written:\n\n```\n'
+            + ''.join(f'{page}\n  ! Content-Security-Policy\n  Content-Security-Policy: {csp}\n' for page in pages) + '```')
 
 
 def eject(destination, draft=False):

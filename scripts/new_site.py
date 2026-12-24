@@ -19,7 +19,7 @@ MASTER_ONLY_TESTS = ('test_factory.py', 'test_starter.py', 'test_from_plan.py', 
                      'test_ai.py', 'test_mcp.py', 'test_evals.py', 'test_handover.py', 'test_library.py', 'test_enquiries.py',
                      'test_links.py', 'test_doctor.py', 'test_setup.py', 'test_smoke.py', 'test_care.py', 'test_plan_fidelity.py', 'test_scaffold_core.py',
                      'test_review_fixes.py', 'test_three_layouts.py', 'test_component_expansion.py', 'test_upgrade.py', 'test_ready.py', 'test_package.py', 'check_package.sh', 'check_planner_fidelity.cjs',
-                     'check_workshop.cjs', 'check_components.cjs', 'check_workflow.cjs', 'verify.py', 'verify_review.py')
+                     'check_workshop.cjs', 'check_components.cjs', 'check_workflow.cjs', 'verify.py')
 CLIENT_TEST = ('python3 scripts/factory.py && python3 scripts/check_site.py && python3 scripts/claims.py --strict '
                '&& python3 scripts/contrast.py && node scripts/test_contact_endpoint.mjs')
 
@@ -40,6 +40,9 @@ def record_factory_commit(destination):
     receipt = destination / 'scripts/scaffold-origin.json'
     data = json.loads(receipt.read_text())
     data['factory_commit'] = head.stdout.strip() if head.returncode == 0 else None
+    # A copy is made from the files on disk, which can be ahead of that commit. ./wf upgrade says so.
+    dirty = subprocess.run(['git', '-C', str(ROOT), 'status', '--porcelain'], capture_output=True, text=True)
+    data['factory_dirty'] = bool(dirty.stdout.strip()) if dirty.returncode == 0 else None
     receipt.write_text(json.dumps(data, indent=2) + '\n')
 
 def available_presets():
@@ -48,7 +51,7 @@ def available_presets():
 
 def project_slug(name):
     """A Cloudflare-safe project name derived from the client name."""
-    slug = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')[:54]
+    slug = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')[:54].strip('-')  # the cut can land on a hyphen
     return slug or 'client-site'
 
 CLIENT_CI = """name: Check
@@ -113,9 +116,11 @@ def write_deployment(destination, name):
     (destination / 'wrangler.toml').write_text(f"""# Deployment configuration for {name.rstrip('.')}. Nothing is configured yet, and no resource from
 # the source project is carried over: no bucket, no namespace id, no notification address.
 #
-# /api/contact returns 503 until BOTH of the following are true for this deployment:
-#   1. it declares this client's own ENQUIRY namespace (below), and
-#   2. its environment sets ENQUIRY_ENABLED = "true".
+# /api/contact returns 503 until ALL of the following are true for this deployment:
+#   1. it declares this client's own ENQUIRY namespace (below),
+#   2. its environment sets ENQUIRY_ENABLED = "true", and
+#   3. someone is told about each message: the four email settings or a NOTIFICATION_WEBHOOK
+#      secret (docs/cloudflare-setup.md). A store alone does not open the form.
 # Enabling the rendered form in hugo.toml does not open the endpoint on its own.
 # See docs/cloudflare-setup.md.
 
@@ -132,6 +137,8 @@ compatibility_date = "{compatibility.group(1)}"
 # Step 3 — open intake for this deployment, once the namespace above is this client's.
 # [vars]
 # ENQUIRY_ENABLED = "true"
+# Only if nobody is to be emailed and someone reads stored messages with `./wf inbox`:
+# STORE_ONLY = "true"
 """)
     (destination / 'docs/cloudflare-setup.md').write_text(f"""# Deploying {name}
 
@@ -170,11 +177,15 @@ The contact form stays off until all of these are done, in this order:
    reads it from: a variable set in the dashboard is ignored. Without it every message is refused.
 4. `npx wrangler pages secret put RATE_LIMIT_SALT --project-name {slug}`, with any long random text.
    Without it the stored IP hashes can be reversed.
-5. Read the privacy page against what the form really does, and set its date.
+5. Make sure someone is told about each message. Set all four of `CF_EMAIL_TOKEN`, `CF_ACCOUNT_ID`,
+   `EMAIL_FROM` and `EMAIL_TO` with `npx wrangler pages secret put NAME --project-name {slug}` (three out of
+   four means no email), or set a `NOTIFICATION_WEBHOOK` secret. With neither, the form refuses every message:
+   a store nobody reads loses them after 90 days. To store without a notice on purpose, add
+   `STORE_ONLY = "true"` under `[vars]` and read them with `./wf inbox`.
+6. Read the privacy page against what the form really does, and set its date.
 
-To email each message to the client, set all four of `CF_EMAIL_TOKEN`, `CF_ACCOUNT_ID`, `EMAIL_FROM` and
-`EMAIL_TO` with `npx wrangler pages secret put NAME --project-name {slug}`. Three out of four means no email.
 Agree who reads messages, and how often, before launch. Stored messages delete themselves after 90 days.
+`./wf inbox` shows how many are stored, how old the oldest is, and any that nobody was told about.
 
 If spam arrives, add Cloudflare Turnstile. Create a widget for this client's domain only, set its secret key first
 (`npx wrangler pages secret put TURNSTILE_SECRET --project-name {slug}`), then put its site key in `hugo.toml` as
@@ -212,7 +223,9 @@ TITLE_LIMIT = 60  # scripts/check_site.py fails a page title of 60 characters or
 
 def page_titles(root, profile):
     """Every title a copy built from this profile can show, before its " — name" ending."""
-    titles = ['404 Page not found'] + [page.get('seo_title') or page['title'] for page in profile['pages'].values()]
+    # A home page titled just "Home" is shown as the name alone (layouts/partials/head.html).
+    titles = ['404 Page not found'] + [page.get('seo_title') or page['title'] for key, page in profile['pages'].items()
+                                       if key != 'home' or (page.get('seo_title') or page['title']) != 'Home']
     for key in profile['pages']:
         if key == 'home':
             continue
@@ -262,10 +275,6 @@ def create(destination, name, preset="agency", palette=None, fonts=None, *, prof
         record_factory_commit(destination)
         shutil.rmtree(destination / 'scripts/fixtures', ignore_errors=True)  # recorded planner exports for the master's tests
         client_package(destination)
-        shutil.copy2(ROOT / 'docs/starter-guide.md', destination / 'docs/starter-guide.md')
-        shutil.copy2(ROOT / 'docs/factory-guide.md', destination / 'docs/factory-guide.md')
-        shutil.copy2(ROOT / 'docs/agency-workflow.md', destination / 'docs/agency-workflow.md')
-        shutil.copy2(ROOT / 'docs/component-library.md', destination / 'docs/component-library.md')
         write_deployment(destination, name)
         write_ci(destination)
         config = destination / 'data/site.yaml'

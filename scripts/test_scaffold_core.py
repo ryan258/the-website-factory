@@ -13,7 +13,12 @@ class SourceCopyTests(unittest.TestCase):
             (source / "scripts").mkdir(); (source / "scripts/tool.py").write_text("pass\n")
             (source / "scripts/.env").write_text("private")
             (source / "README.md").write_text("Example")
+            (source / "scripts/resources").mkdir(); (source / "scripts/resources/page.md").write_text("A page called Resources")
+            (source / "public").mkdir()
+            with self.assertRaisesRegex(ValueError, "Invalid scaffold source entry"):
+                copy_sources(source, root / "built", ("public",), ())
             target = copy_sources(source, root / "client", ("scripts",), ("README.md",))
+            self.assertTrue((target / "scripts/resources/page.md").is_file(), "only the top-level build folders are left out")
             self.assertFalse((target / "scripts/.env").exists())
             self.assertTrue((target / "scripts/scaffold_core.py").is_file())
             self.assertFalse(json.loads((target / "scripts/scaffold-origin.json").read_text())["approval_inherited"])
