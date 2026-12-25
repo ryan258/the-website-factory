@@ -68,9 +68,13 @@ def site_strings(root):
     # promise to need no packages. Every value is read as text, so a block scalar is still scanned;
     # the path of a finding is its line number. Swap in yaml.safe_load if the files gain flow syntax.
     import factory
-    for name in ('data/site.yaml', 'data/contact.yaml'):
+    for name in ('data/site.yaml', 'data/contact.yaml', 'data/strings.json'):
         source = Path(root) / name
         if not source.is_file():
+            continue
+        if name.endswith('.json'):  # fixed template wording: one "key": "value" per entry
+            for key, value in json.loads(source.read_text()).items():
+                yield f'{name}:{key}', None, value
             continue
         for number, line in enumerate(source.read_text().splitlines(), 1):
             key, value = re.match(r'\s*(?:-\s+)?(?:([A-Za-z_][\w-]*):(?:\s+|$))?(.*)$', line).groups()
@@ -138,6 +142,7 @@ def rendered_strings(preset):
                 yield from walk(item, f'{path}[{i}]', module)
     for key, module in used.items():
         yield from walk(preset.get('sections', {}).get(key), f'sections.{key}', module)
+    yield from walk(preset.get('strings') or {}, 'strings', None)
     for page, definition in preset.get('pages', {}).items():
         for field in ('title', 'seo_title', 'description'):
             if isinstance(definition.get(field), str):

@@ -118,6 +118,18 @@ def validate(root=ROOT, workshop=None, extra_presets=None):
     )
     site_name = yaml_scalar(named.group(1)) if named else None
     errors += font_errors(root)
+    logo = re.search(r'(?m)^logo:[ \t]*(.*)$', (root / 'data/site.yaml').read_text())
+    logo = yaml_scalar(logo.group(1)) if logo else ''
+    if logo and not (re.fullmatch(r'images/[\w./-]+\.(?:svg|png|webp|jpe?g)', logo) and '..' not in logo and (root / 'assets' / logo).is_file()):
+        fail(f'data/site.yaml: logo {logo!r} must be an image file under assets/images/', 'SITE_LOGO_INVALID', None,
+             'put the file in assets/images/ and set logo: "images/<file>"')
+    # The same rule as layouts/partials/validate-site.html, so ./wf status and the build agree.
+    menu = re.search(r'(?m)^navigation:.*(?:\n[ \t]+.*)*', (root / 'data/site.yaml').read_text())
+    for raw in re.findall(r'"?\burl"?:\s*("(?:[^"\\]|\\.)*"|\'[^\']*\'|[^\s,}\]]+)', menu.group(0) if menu else ''):
+        url = yaml_scalar(raw)
+        if not re.fullmatch(r'/([^/\\].*)?|https://[^\s/]+\.\S+', url):
+            fail(f'data/site.yaml: a menu link must be a local path or a full https:// address: {url}', 'SITE_MENU_LINK_INVALID', None,
+                 'use "/page/", "/page/#section" or "https://example.com/..."')
     if config.get('preset') in profiles and site_name != profiles[config['preset']].get('name'):
         preset_name = profiles[config['preset']].get('name')
         fail(
@@ -545,6 +557,8 @@ def validate(root=ROOT, workshop=None, extra_presets=None):
                     continue
                 check_content(module, profile['sections'][content_key], label, profile, at=f'/sections/{content_key}')
     errors += unreachable_pages(root, config.get('preset'), profiles.get(config.get('preset')))
+    if not errors and config.get('preset') in profiles:
+        errors += fact_disagreements(root, config['preset'], profiles[config['preset']])
     for module, content in examples.items():
         if module not in registry:
             fail(f'Unknown catalog module {module}', 'MODULE_UNKNOWN', None, f'choose one of: {", ".join(registry)}')
@@ -575,6 +589,64 @@ def unreachable_pages(root, slug, profile):
         for key in profile['pages']
         if key not in ('home', 'privacy') and not linked & {f'/{key}/', f'/{key}'}  # the footer links privacy
     ]
+
+
+# A contact section repeats these site.yaml facts as page copy, under one of these item titles.
+FACT_ITEMS = {'email': ('email', 'e-mail', 'email address', 'e-mail address'), 'phone': ('phone', 'telephone', 'tel', 'phone number', 'telephone number'),
+              'hours': ('hours', 'opening hours', 'office hours')}
+
+
+def fact_items(profile):
+    """(fact key, item) for each contact-section item that states a site.yaml fact."""
+    used = {spec['content'] for page in profile['pages'].values() for spec in page['sections'] if spec['module'] == 'contact'}
+    for content in used:
+        for item in profile['sections'].get(content, {}).get('items', []):
+            title = str(item.get('title', '')).strip().lower() if isinstance(item, dict) else ''
+            for key, titles in FACT_ITEMS.items():
+                if title in titles:
+                    yield key, item
+
+
+def fact_disagreements(root, slug, profile):
+    """The email or phone on the contact page must be the one in data/site.yaml (footer, search data).
+
+    Phone numbers match on their last seven digits, so a missing country code or an extension is not
+    a disagreement. ponytail: the facts still live in two files, kept in step by ./wf facts and
+    checked here. Hours are prose in both places, so they are synced but not compared. One facts
+    object that the templates read directly is the full fix (review R1)."""
+    text = (Path(root) / 'data/site.yaml').read_text()
+
+    def fact(key):
+        found = re.search(rf'(?m)^{key}:[ \t]*(.*)$', text)
+        return yaml_scalar(found.group(1)).strip().lower() if found else ''
+
+    def digits(value):
+        return re.sub(r'\D', '', value)
+
+    # An extension is not part of the number: "555-0142 ext. 12" is still 555-0142.
+    email, phone = fact('email'), digits(re.sub(r'\s*(?:x|ext\.?|extension)\s*\d+\s*$', '', fact('phone')))[-7:]
+    problems = []
+    for key, item in fact_items(profile):
+        shown, link = str(item.get('text', '')).lower(), str(item.get('url', '')).lower()
+        if key == 'email' and email and not email.endswith('@example.invalid'):
+            named = re.findall(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', shown)
+            wrong = named and email not in named or link.startswith('mailto:') and link[7:] != email
+        elif key == 'phone' and phone:
+            # Opening times such as "8.00-17.00" are digits too, but not a number to ring.
+            named = any(len(digits(run)) >= 7 for run in re.findall(r'\d[\d\s().-]{5,}\d', re.sub(r'\b\d{1,2}[.:]\d{2}\b', ' ', shown)))
+            wrong = named and phone not in digits(shown) or link.startswith('tel:') and digits(link)[-7:] != phone
+        else:
+            continue
+        if wrong:
+            problems.append(
+                Issue(
+                    f'{slug}: the contact page item {item["title"]!r} does not match the {key} in data/site.yaml',
+                    'FACTS_DISAGREE',
+                    None,
+                    'run ./wf facts, which sets the text and the link together',
+                )
+            )
+    return problems
 
 
 def page_file(key, page, name):
@@ -860,6 +932,11 @@ def apply_preset(destination, slug, name):
         dict(label=p['title'], url='/' if k == 'home' else '/' + k + '/') for k, p in profile['pages'].items()
         if k != 'privacy'  # the footer links it
     ]
+    if len(navigation) == 1:  # a one-page site: its own named sections are the menu
+        navigation += [
+            dict(label=profile['sections'][s['content']]['title'], url='/#' + s['anchor'])
+            for s in profile['pages']['home']['sections'] if s.get('anchor')
+        ]
     text = replace_block(text, 'navigation', navigation)
     values = dict(
         notice='Preview · Content awaiting review',

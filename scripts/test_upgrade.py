@@ -7,9 +7,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
+import new_site  # noqa: E402
 import upgrade  # noqa: E402
 
 
@@ -66,6 +68,7 @@ class UpgradeTests(unittest.TestCase):
         self.assertFalse((self.client / 'scripts/test_factory.py').exists(), 'master-only tests stay out of client copies')
         receipt = json.loads((self.client / 'scripts/scaffold-origin.json').read_text())
         self.assertEqual(receipt['factory_commit'], self.head)
+        self.assertEqual(receipt['seal'], new_site.seal(self.client), 'an older copy joins the ones the MCP tools may run')
         self.assertEqual(self.run_upgrade(False)['hand-merge'], ['layouts/b.html'], 'still listed until merged by hand')
         (self.client / 'layouts/b.html').write_text('b2')
         self.assertEqual(self.run_upgrade(False), {'update': [], 'add': [], 'remove': [], 'hand-merge': []})
@@ -95,8 +98,25 @@ class UpgradeTests(unittest.TestCase):
             self.run_upgrade(True)
         self.assertFalse((self.temp / 'outside.html').exists())
 
+    def test_the_seal_key_is_private_whole_and_made_once(self):
+        # An interrupted or doubled first run must never leave an empty key: anyone could make that seal.
+        root = self.temp / 'fresh-factory'
+        key = root / 'reports/copy-seal.key'
+        with patch.object(new_site, 'ROOT', root):
+            with patch.object(new_site.secrets, 'token_hex', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+                new_site.seal(self.client)
+            self.assertFalse(key.exists(), 'stopped halfway, no key is left behind')
+            first = new_site.seal(self.client)
+            self.assertEqual(new_site.seal(self.client), first)
+            self.assertEqual((len(key.read_text()), key.stat().st_mode & 0o777), (64, 0o600))
+            self.assertEqual([p.name for p in key.parent.iterdir()], [key.name], 'no half-made file stays')
+            # Another run makes the key between the look and the write: both must end up using that one.
+            made = key.read_text()
+            with patch.object(Path, 'is_file', return_value=False):
+                self.assertEqual(new_site.seal(self.client), first)
+            self.assertEqual(key.read_text(), made)
+
     def test_new_copy_records_the_factory_commit(self):
-        import new_site
         client = new_site.create(self.temp / 'real-client', 'Upgrade Co', 'consultant')
         receipt = json.loads((client / 'scripts/scaffold-origin.json').read_text())
         head = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], capture_output=True, text=True)
@@ -104,6 +124,8 @@ class UpgradeTests(unittest.TestCase):
         self.assertEqual(receipt['factory_commit'], head.stdout.strip() if head.returncode == 0 else None)
         self.assertFalse((client / 'scripts/upgrade.py').exists(), 'upgrades run from the factory, not the copy')
         self.assertIn('factory_dirty', receipt, 'a copy made from uncommitted factory work says so')
+        self.assertEqual(receipt['seal'], new_site.seal(client))
+        self.assertNotEqual(receipt['seal'], new_site.seal(self.temp / 'elsewhere'), 'the seal holds for one place only')
         self.assertEqual(new_site.project_slug('a' * 53 + ' b'), 'a' * 53, 'a name cut at a hyphen does not end in one')
 
 

@@ -3,14 +3,19 @@
 
   python3 scripts/package.py SITE_FOLDER NEW_FOLDER --domain example.com
   ./wf package SITE_FOLDER NEW_FOLDER --domain example.com
+  ./wf package --list                      # who has a packaged site, and whose contact form code is out of date
 
 The folder goes into the client's own GitHub repository, and their own Cloudflare account publishes it.
 README.md in it tells the client how to edit; SETUP.md is the checklist for whoever sets it up. This command
 only writes the folder: nothing is uploaded, and the contact form refuses messages until SETUP.md switches it on.
 
-It is one-way. Once the client edits their pages, packaging the site again would not include those edits.
+It is one-way. Once the client edits their pages, packaging the site again would not include those edits, and
+./wf upgrade cannot reach it. reports/packages.json remembers each site handed over (docs/operator-guide.md says
+how to send one a fix).
 """
 import argparse
+from datetime import date
+import hashlib
 import html
 import json
 from pathlib import Path
@@ -21,6 +26,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+REGISTER = ROOT / 'reports/packages.json'  # who has a packaged site
+CONTACT = ROOT / 'functions/api/contact.js'
 DOMAIN = re.compile(r'(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]')
 
 WORKER = """// Sends the contact form to contact.js. Every other address is a plain file from site/.
@@ -57,6 +64,12 @@ html_handling = "auto-trailing-slash"
 # Where contact form messages are kept. Cloudflare creates this store on the first deploy.
 [[kv_namespaces]]
 binding = "ENQUIRY"
+
+# Errors from the contact form show in Cloudflare under this Worker's Observability tab. The record of every
+# request stays off: it would keep each visitor's IP address, and the privacy page does not say so.
+[observability.logs]
+enabled = true
+invocation_logs = false
 
 # Email for each message (SETUP.md, Contact form).
 #: [[send_email]]
@@ -115,8 +128,8 @@ If the whole site looks wrong: Cloudflare → Workers & Pages → {worker} → D
 
 ## Leave these alone
 
-`worker.js`, `contact.js`, `wrangler.toml`, `site/_headers`, `site/css` and `site/js` run the site and
-the contact form. Your privacy page describes what the contact form keeps, so check before changing it.
+`worker.js`, `contact.js`, `wrangler.toml`, `package.json`, `site/_headers`, `site/css` and `site/js` run the
+site and the contact form. Your privacy page describes what the contact form keeps, so check before changing it.
 
 ## Stuck?
 
@@ -151,7 +164,7 @@ git push -u origin main
 
 - [ ] Workers & Pages → Create → Import a repository → pick the repository.
 - [ ] Name it exactly **{worker}**. It must match `name` in `wrangler.toml`.
-- [ ] Leave the build command empty and the deploy command as `npx wrangler deploy`.
+- [ ] Leave the build command empty and the deploy command as `npx wrangler deploy`. `package.json` sets its version.
 - [ ] Open the `workers.dev` address it shows and look at every page.
 
 ## 4. Email on the domain (pick one)
@@ -204,11 +217,13 @@ FORM_STEPS = """The form is on the page but refuses every message until this is 
 - [ ] Workers & Pages → {worker} → Settings → Variables and Secrets: add a secret `RATE_LIMIT_SALT` with any long random text.
 {turnstile}- [ ] Send a real test message from the `workers.dev` address. Check that the email arrives and that Reply goes to the sender.
 - [ ] Check that Storage & Databases → KV has a copy. Copies are deleted after 90 days.
+- [ ] If the email does not arrive, open Workers & Pages → {worker} → Observability. The form says there what went wrong.
 
 Do not skip the test. A form that looks fine and drops messages is worse than none.
 """
-TURNSTILE_STEP = """- [ ] This site uses Cloudflare Turnstile. Make a widget in the client's account for {domain}, put its site key in
-      `site/contact/index.html` (`data-turnstile-key`), and add its secret as `TURNSTILE_SECRET`.
+TURNSTILE_STEP = """- [ ] This site uses Cloudflare Turnstile. Make a widget in the client's account for {domain} and the
+      `workers.dev` address you test on, put its site key in `site/contact/index.html` (`data-turnstile-key`),
+      and add its secret as `TURNSTILE_SECRET`.
 """
 
 
@@ -274,9 +289,36 @@ def page_list(site):
     return '\n'.join(map(row, pages))
 
 
+def packaged():
+    """{domain: details} for every finished site handed over as a package."""
+    if not REGISTER.is_file():
+        return {}
+    try:
+        return json.loads(REGISTER.read_text())
+    except ValueError as error:
+        raise ValueError(f'{REGISTER} is damaged ({error}). Restore it from a ./wf backup.') from error
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def list_packages():
+    sites, current = packaged(), digest(CONTACT)
+    if not sites:
+        print('No packaged sites recorded.')
+    for domain, site in sorted(sites.items()):
+        # A fix put in that folder counts. Without the folder, go by the code that was handed over.
+        theirs = Path(site['folder']) / 'contact.js'
+        old = (digest(theirs) if theirs.is_file() else site['contact_js']) != current
+        print(f'- {domain}: {site["name"]}, {site["packaged"]}, {site["folder"]}\n'
+              f'  Contact form code: {"OLDER than the factory. See Send a fix to a packaged site, docs/operator-guide.md." if old else "current."}')
+
+
 def package(source, destination, domain, draft=False):
     import build
     import check_site
+    import new_site
     import site_state
     import stage
     source = Path(source).expanduser().resolve()
@@ -285,6 +327,7 @@ def package(source, destination, domain, draft=False):
         raise ValueError(f'{source} is not a factory site: it needs data/factory.json and scripts/eject.py.')
     if not DOMAIN.fullmatch(domain):
         raise ValueError(f'{domain!r} is not a domain name. Use the bare name, such as example.com.')
+    handed_over = {} if draft else packaged()  # read before any folder is written: a damaged list stops here
     if destination.exists():
         raise ValueError(f'{destination} already exists; choose a new folder.')
     if not destination.parent.is_dir():
@@ -327,16 +370,35 @@ def package(source, destination, domain, draft=False):
         smoke = f'--form {"on" if has_form else "off"}' + ('' if own_form else ' --no-endpoint')
         (folder / 'worker.js').write_text(WORKER)
         # The factory's own endpoint: it knows the Worker email setting, which an older copy's may not.
-        shutil.copy2(ROOT / 'functions/api/contact.js', folder / 'contact.js')
+        shutil.copy2(CONTACT, folder / 'contact.js')
         (folder / 'wrangler.toml').write_text(WRANGLER.format(name=worker, domain=domain))
         (folder / 'README.md').write_text(README.format(pages=page_list(site), **names))
         (folder / 'SETUP.md').write_text(SETUP.format(form=form, smoke=smoke, **names))
         (folder / '.gitignore').write_text('.DS_Store\n.wrangler/\nnode_modules/\n.dev.vars\n')
+        # Cloudflare publishes with the Wrangler named here, or with the newest one when nothing names it.
+        # ponytail: no lockfile, so Wrangler's own dependencies still float. Add one if a client's deploy ever breaks on that.
+        version = new_site.factory_version()
+        (folder / 'package.json').write_text(json.dumps(dict(
+            name=worker, private=True, devDependencies=dict(wrangler=(ROOT / '.wrangler-version').read_text().strip()),
+            made_from=version), indent=2) + '\n')
         shutil.copytree(folder, destination)
+    if not draft:
+        REGISTER.parent.mkdir(parents=True, exist_ok=True)
+        REGISTER.write_text(json.dumps({**handed_over, domain: dict(
+            name=preset['name'], packaged=date.today().isoformat(), folder=str(destination), site=str(source),
+            contact_js=digest(CONTACT), **version)}, indent=2) + '\n')
     return destination
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv == ['--list']:
+        try:
+            list_packages()
+        except ValueError as error:
+            print(f'Cannot list: {error}', file=sys.stderr)
+            return 1
+        return 0
     parser = argparse.ArgumentParser(prog='./wf package', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('site', help='The finished site folder')
     parser.add_argument('destination', help='A new folder (its parent must exist)')

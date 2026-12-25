@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """Create a source-only client starter without overwriting an existing path."""
 import argparse
+import contextlib
+import hmac
 import json
+import os
 from pathlib import Path
 import re
+import secrets
 import shutil
 import subprocess
+import tempfile
 from factory import apply_fonts, apply_palette, apply_preset, validate
 from scaffold_core import copy_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDERS = ('assets', 'content', 'data', 'functions', 'layouts', 'static', 'scripts', 'schemas')
-FILES = ('hugo.toml', '.hugo-version', '.sass-version', '.gitignore', 'README.md', 'package.json', 'package-lock.json',
+FILES = ('hugo.toml', '.hugo-version', '.sass-version', '.wrangler-version', '.gitignore', 'README.md', 'package.json', 'package-lock.json',
          '.mcp.json', 'requirements-dev.txt', 'ruff.toml', 'wf')
 # These test or gate the master itself (every preset, the scaffold, the eval fixtures, a git
 # checkout), so they cannot pass in a one-preset client copy. The copy's npm test runs checks that fit a client site.
@@ -34,15 +39,31 @@ def client_package(destination):
     scripts['test'] = CLIENT_TEST
     package.write_text(json.dumps(data, indent=2) + '\n')
 
+def seal(folder):
+    """A mark only this factory can make, for one folder in one place. The MCP tools run scripts only in folders
+    that carry it: a download can copy every file name, even a real copy's receipt, but it cannot make this."""
+    key = ROOT / 'reports/copy-seal.key'
+    if not key.is_file():
+        key.parent.mkdir(parents=True, exist_ok=True)
+        # Written aside, then linked into place whole: an empty key would let anyone make a seal.
+        with tempfile.NamedTemporaryFile('w', dir=key.parent) as fresh:  # readable by this user only
+            fresh.write(secrets.token_hex(32))
+            fresh.flush()
+            with contextlib.suppress(FileExistsError):  # another run made it first: use that one
+                os.link(fresh.name, key)
+    return hmac.new(key.read_bytes(), str(Path(folder).resolve()).encode(), 'sha256').hexdigest()
+
+def factory_version():
+    """The factory commit in use, and whether the files on disk are ahead of it (./wf upgrade says so)."""
+    head, changes = (subprocess.run(['git', '-C', str(ROOT), *command], capture_output=True, text=True)
+                     for command in (('rev-parse', 'HEAD'), ('status', '--porcelain')))
+    return {'factory_commit': head.stdout.strip() if head.returncode == 0 else None,
+            'factory_dirty': bool(changes.stdout.strip()) if changes.returncode == 0 else None}
+
 def record_factory_commit(destination):
     """Note which factory commit this copy came from, so ./wf upgrade can tell factory changes from client ones."""
-    head = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], capture_output=True, text=True)
     receipt = destination / 'scripts/scaffold-origin.json'
-    data = json.loads(receipt.read_text())
-    data['factory_commit'] = head.stdout.strip() if head.returncode == 0 else None
-    # A copy is made from the files on disk, which can be ahead of that commit. ./wf upgrade says so.
-    dirty = subprocess.run(['git', '-C', str(ROOT), 'status', '--porcelain'], capture_output=True, text=True)
-    data['factory_dirty'] = bool(dirty.stdout.strip()) if dirty.returncode == 0 else None
+    data = {**json.loads(receipt.read_text()), **factory_version(), 'seal': seal(destination)}
     receipt.write_text(json.dumps(data, indent=2) + '\n')
 
 def available_presets():
@@ -72,6 +93,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: {checkout}
+        with:
+          persist-credentials: false
       - uses: {python}
         with:
           python-version: '3.11'
@@ -241,6 +264,16 @@ def long_title(root, profile, name):
     title = f'{max(page_titles(root, profile), key=len)} — {name}'
     return title if len(title) >= TITLE_LIMIT else None
 
+def without_switches(text):
+    """.mcp.json without WF_ALLOW: a person turns staging or paid drafting on for one job, and a copy made that day must not inherit it."""
+    settings = json.loads(text)
+    for server in settings.get('mcpServers', {}).values():
+        server.get('env', {}).pop('WF_ALLOW', None)
+        if server.get('env') == {}:
+            del server['env']
+    return json.dumps(settings, indent=2) + '\n'
+
+
 def create(destination, name, preset="agency", palette=None, fonts=None, *, profile=None, short_name=None):
     """Apply the final profile once, before pruning any source pages, images, or fonts."""
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', preset):
@@ -271,7 +304,10 @@ def create(destination, name, preset="agency", palette=None, fonts=None, *, prof
         (destination / 'scripts/vertical_site.py').unlink(missing_ok=True)
         (destination / 'scripts/upgrade.py').unlink(missing_ok=True)  # ./wf upgrade runs from the factory
         (destination / 'scripts/stage.py').unlink(missing_ok=True)  # one shared staging project, run from the factory
+        (destination / '.mcp.json').write_text(without_switches((destination / '.mcp.json').read_text()))
         (destination / 'scripts/package.py').unlink(missing_ok=True)  # reads the factory's own contact endpoint
+        for icon in ('favicon.svg', 'apple-touch-icon.png'):  # the 258 Web Co. mark; a copy's icon comes from its own name or logo
+            (destination / 'static' / icon).unlink(missing_ok=True)
         record_factory_commit(destination)
         shutil.rmtree(destination / 'scripts/fixtures', ignore_errors=True)  # recorded planner exports for the master's tests
         client_package(destination)

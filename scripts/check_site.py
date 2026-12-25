@@ -100,6 +100,10 @@ def joined_headers(path):
     return errors
 
 
+# layouts/partials/head.html hides these from search in every build: the error page and the thank-you page.
+NEVER_INDEXED = ('404.html', 'contact/received/index.html')
+
+
 def check(output, noindex=None, contact_required=None):
     output = Path(output).resolve()
     noindex = noindex_expected() if noindex is None else noindex
@@ -173,7 +177,7 @@ def check(output, noindex=None, contact_required=None):
             errors.append(f'{label}: description must be under 155 characters')
         if noindex and p.meta.get('robots') != 'noindex':
             errors.append(f'{label}: noindex missing')
-        if not noindex and p.meta.get('robots') == 'noindex' and label != '404.html':
+        if not noindex and p.meta.get('robots') == 'noindex' and label not in NEVER_INDEXED:
             errors.append(f'{label}: noindex present in an indexable build')
         if len(set(p.ids)) != len(p.ids):
             errors.append(f'{label}: duplicate IDs')

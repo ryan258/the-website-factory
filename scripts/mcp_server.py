@@ -5,17 +5,23 @@ Claude Code picks it up from .mcp.json in the project root. Any MCP client can r
 
   python3 scripts/mcp_server.py
 
-Tools read the master and its generated output. Four have side effects, and say so:
+Tools read the master and its generated output. Five have side effects, and say so:
 build_site writes public/ (generated output only), create_client_site writes a new folder
-outside the master, set_facts rewrites data/site.yaml, stage_site publishes a noindex,
-form-off copy to https://<client-name>.258webco.com/, and draft_plan makes a paid Claude
-API call. build_site, check_site, set_facts, and status take an optional site folder, so one
-session can drive a client copy it created. Nothing commits, pushes, deploys, or enables a
-contact form.
+outside the master, set_facts rewrites data/site.yaml and the contact page's email, phone
+and hours, stage_site publishes a noindex, form-off copy to
+https://<client-name>.258webco.com/, and draft_plan makes a paid Claude API call.
+
+stage_site and draft_plan are off until a person starts the server with WF_ALLOW="stage draft"
+(or just one of the two words) in its environment.
+
+build_site, check_site, set_facts, status, and stage_site take an optional site folder, so one
+session can drive a client copy. They run the scripts in that folder, so it must be a copy this
+factory made. Nothing commits, pushes, deploys a live site, or enables a contact form.
 """
 import contextlib
 import io
 import json
+import os
 import re
 from pathlib import Path
 import subprocess
@@ -42,12 +48,19 @@ def preset_file(slug):
     return json.loads(path.read_text())
 
 def site_root(site=None):
-    """The master, or a client copy folder (one with its own data/site.yaml and scripts/wf.py)."""
+    """The master, or a client copy this factory made. The tools run the scripts they find there, so any other folder is refused."""
     if not site:
         return ROOT
+    import hmac
+    import new_site
     root = Path(site).expanduser().resolve()
-    if not (root / 'data/site.yaml').is_file() or not (root / 'scripts/wf.py').is_file():
-        raise ValueError(f'{site} is not a factory site: it needs data/site.yaml and scripts/wf.py.')
+    try:
+        ours = hmac.compare_digest(json.loads((root / 'scripts/scaffold-origin.json').read_text())['seal'], new_site.seal(root))
+    except (OSError, ValueError, LookupError, TypeError):
+        ours = False
+    if not ours:
+        raise ValueError(f'{site} is not a copy this factory made in that place, so nothing in it was run. For an older or moved '
+                         f'copy, a person can run ./wf upgrade {site} --write in the factory once, or work from inside that folder.')
     return root
 
 def run_script(*args, root=ROOT):
@@ -64,7 +77,8 @@ def run_script(*args, root=ROOT):
 
 def list_modules():
     return {key: {'name': m['name'], 'purpose': m['purpose'], 'variants': m['variants'], 'required': m['required'],
-                  'item_required': m.get('item_required', []), 'item_choices': m.get('item_choices', {}),
+                  'optional': m.get('optional', []), 'item_required': m.get('item_required', []),
+                  'item_optional': m.get('item_optional', []), 'item_choices': m.get('item_choices', {}),
                   'dependencies': m.get('dependencies', [])} for key, m in registry().items()}
 
 def list_presets():
@@ -157,8 +171,12 @@ def draft_plan(brief):
     import draft_plan as drafting
     return drafting.draft(brief, source='mcp brief')
 
+# These two act outside this computer, one in public and one for money, so a person switches each on where the
+# server starts: WF_ALLOW="stage draft".
+SWITCHES = {'stage_site': 'stage', 'draft_plan': 'draft'}
+
 TEXT, OBJECT, BOOL = {'type': 'string'}, {'type': 'object'}, {'type': 'boolean'}
-SITE = {'type': 'string', 'description': 'A client copy folder; omit for this project.'}
+SITE = {'type': 'string', 'description': 'A client copy this factory made; omit for this project.'}
 FACTS = {'type': 'object', 'additionalProperties': False,
          'properties': {key: TEXT for key in (
              'tagline', 'description', 'address', 'email', 'phone', 'hours', 'location', 'notice', 'caption',
@@ -167,7 +185,7 @@ def schema(required=(), **props):
     return {'type': 'object', 'properties': props, 'required': list(required), 'additionalProperties': False}
 
 TOOLS = {
-    'list_modules': (list_modules, 'List all section modules: purpose, variants, required content, and dependencies.', schema()),
+    'list_modules': (list_modules, 'List all section modules: purpose, variants, required and optional content, and dependencies.', schema()),
     'list_presets': (list_presets, 'List available business and creator presets; marks the selected one in this project.', schema()),
     'get_preset': (get_preset, 'Read one preset (pages, sections, copy) by slug.', schema(['slug'], slug=TEXT)),
     'get_schema': (get_schema, 'Get the JSON Schema for a "preset" or an AI-drafted "plan".', schema(['name'], name={'enum': ['preset', 'plan']})),
@@ -185,7 +203,7 @@ TOOLS = {
     'set_facts': (set_facts, 'Set business details in data/site.yaml: tagline, description, address, email, phone, hours, location, '
                   'notice, caption (link-preview image), and for search engines street, locality, region, postcode, country, '
                   'opening_hours (Mo-Fr 08:00-17:00, Sa 09:00-12:00) and profiles (https links, spaces between). Only facts the business confirmed; never invent them. "" clears one. '
-                  'Side effect: rewrites data/site.yaml; build_site afterwards.', schema(['facts'], facts=FACTS, site=SITE)),
+                  'Side effect: rewrites data/site.yaml, and the Email, Phone and Hours items on the contact page; build_site afterwards.', schema(['facts'], facts=FACTS, site=SITE)),
     'status': (status, 'What is left before handover: build freshness, open claims, "To be confirmed" placeholders, content '
                'changed since owner review, and the next step.', schema([], site=SITE)),
     'stage_site': (stage_site, 'Publish this project or a client copy to development staging at '
@@ -193,7 +211,7 @@ TOOLS = {
                    'only. Side effect: deploys a Cloudflare Worker and its DNS record; anyone with the link can view it. '
                    'Content the owner has not approved is staged with a "Draft for review" line on every page. A site '
                    'with unconfirmed claims is refused unless draft is true; set it only when the user asked for a draft '
-                   'link. Use only when the user asked to stage.',
+                   'link. Use only when the user asked to stage. Off unless a person started this server with WF_ALLOW=stage.',
                    schema([], site=SITE, draft={'type': 'boolean', 'description': 'Stage although claims are unconfirmed.'})),
     'create_client_site': (create_client_site, 'Create a separate client copy outside the master from a preset slug, a preset '
                            'object (validated first; keeps every item), or a planner export, then build it. Side effect: writes '
@@ -202,7 +220,8 @@ TOOLS = {
                                   plan=OBJECT)),
     'draft_plan': (draft_plan, 'Draft a planner export from a client brief with Claude. Side effect: a paid API call, and one more if '
                    'the first draft cannot be built; needs '
-                   'ANTHROPIC_API_KEY. The draft marks unknown facts "To be confirmed" and needs human review.',
+                   'ANTHROPIC_API_KEY. The draft marks unknown facts "To be confirmed" and needs human review. '
+                   'Off unless a person started this server with WF_ALLOW=draft.',
                    schema(['brief'], brief=TEXT)),
 }
 
@@ -240,13 +259,18 @@ def handle(message):
     if method == 'tools/list':
         return ok({'tools': [{'name': n, 'description': d, 'inputSchema': s,
                              'annotations': {'readOnlyHint': n not in ('build_site', 'create_client_site', 'set_facts', 'stage_site', 'draft_plan'),
-                                             'destructiveHint': n in ('stage_site', 'set_facts'),
+                                             'destructiveHint': n in ('stage_site', 'set_facts', 'build_site'),
                                              'idempotentHint': n not in ('create_client_site', 'draft_plan'),
                                              'openWorldHint': n in ('draft_plan', 'stage_site')}} for n, (_, d, s) in TOOLS.items()]})
     if method == 'tools/call':
         name = params.get('name')
         if not isinstance(name, str) or name not in TOOLS:
             return error(-32602, f'Unknown tool: {name}')
+        switch = SWITCHES.get(name)
+        if switch and switch not in os.environ.get('WF_ALLOW', '').split():
+            return ok({'content': [{'type': 'text', 'text': f'{name} is switched off, so nothing was done. The person running this '
+                                    f'factory can start the server with WF_ALLOW={switch}, or run the command themselves '
+                                    '(docs/operator-guide.md).'}], 'isError': True})
         function, _, input_schema = TOOLS[name]
         arguments = params.get('arguments', {})
         problems = schemas.validate(arguments, input_schema)

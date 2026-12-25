@@ -79,12 +79,13 @@ def text_hash(text):
 def prose(preset, root):
     """(path, text) for wording a business should write itself: five words or more, so shared short
     labels such as "Get in touch" never count. The privacy page is excluded: it describes how the
-    form really works, and its own "To be confirmed" date forces a review."""
+    form really works, and its own "To be confirmed" date forces a review. A preset's "strings" are
+    excluded too: they are form labels and table headings, which the factory wrote for that trade."""
     pages = {key: page for key, page in preset['pages'].items() if key != 'privacy'}
     strings = list(claims.rendered_strings({**preset, 'pages': pages}))
     strings += [(f'{path}:{number}', None, part) for path, _, whole in claims.content_strings({**preset, 'pages': pages}, root)
                 if not path.endswith(('_index.md', 'contact/received.md')) for number, part in claims.paragraphs(whole)]
-    return [(path, text) for path, _, text in strings if len(text.split()) >= 5]
+    return [(path, text) for path, _, text in strings if len(text.split()) >= 5 and not path.startswith('strings.')]
 
 
 def record_samples(root):
@@ -142,11 +143,13 @@ def readiness(root, preset=None):
     walk(preset['pages'], 'pages')
     for key in {spec['content'] for page in preset['pages'].values() for spec in page['sections']}:
         walk(preset['sections'][key], f'sections.{key}')
-    for name in ('data/site.yaml', 'data/contact.yaml'):
+    walk(preset.get('strings') or {}, 'strings')
+    for name in ('data/site.yaml', 'data/contact.yaml', 'data/strings.json'):
         if (Path(root) / name).is_file():
             fields[name] = file_hash(Path(root) / name)
-    from factory import referenced_assets
-    for name in referenced_assets(preset, Path(root) / 'content'):
+    from factory import IMAGE_REF, referenced_assets
+    site_images = set(IMAGE_REF.findall((Path(root) / 'data/site.yaml').read_text()))  # the logo
+    for name in referenced_assets(preset, Path(root) / 'content') | site_images:
         asset = Path(root) / 'assets' / name
         if asset.is_file():
             fields['assets/' + name] = file_hash(asset)

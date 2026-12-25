@@ -81,8 +81,11 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(config['kv_namespaces'], [{'binding': 'ENQUIRY'}], 'the client account makes its own store')
         self.assertEqual(config['assets']['run_worker_first'], ['/api/*'])
         self.assertNotIn('routes', config, 'the domain is attached on purpose, not on the first deploy')
+        # The form's own error lines are kept. Cloudflare's record of each request is not: it holds the visitor's IP address.
+        self.assertEqual(config['observability'], {'logs': {'enabled': True, 'invocation_logs': False}})
         ready = re.sub(r'(?m)^#: ?', '', text)  # every optional line, switched on
         config = tomllib.loads(ready)
+        self.assertEqual(set(config['observability']), {'logs'}, 'switching a line on does not move another setting')
         self.assertEqual(config['routes'], [{'pattern': 'package.example', 'custom_domain': True}])
         self.assertEqual(config['send_email'][0]['name'], 'EMAIL')
         self.assertEqual(config['vars']['EMAIL_FROM'], 'website@forms.package.example')
@@ -91,12 +94,21 @@ class PackageTests(unittest.TestCase):
     def test_nothing_from_the_factory_leaks(self):
         names = {p.relative_to(self.out).as_posix() for p in self.out.rglob('*') if p.is_file()}
         self.assertEqual({n for n in names if '/' not in n},
-                         {'README.md', 'SETUP.md', 'worker.js', 'contact.js', 'wrangler.toml', '.gitignore'})
+                         {'README.md', 'SETUP.md', 'worker.js', 'contact.js', 'wrangler.toml', 'package.json', '.gitignore'})
         self.assertFalse([n for n in names if 'factory' in n or n.endswith('_routes.json')])
         everything = ''.join(p.read_text(errors='ignore') for p in self.out.rglob('*') if p.is_file())
         master = tomllib.loads((ROOT / 'wrangler.toml').read_text())
         self.assertNotIn(master['kv_namespaces'][0]['id'], everything)
         self.assertNotIn(str(self.client), everything)
+
+    def test_the_publishing_tool_is_pinned_and_the_folder_says_what_made_it(self):
+        # Cloudflare runs the Wrangler named here. Without it, every client publishes with whatever is newest that day.
+        made = json.loads((self.out / 'package.json').read_text())
+        self.assertEqual(made['devDependencies'], {'wrangler': (ROOT / '.wrangler-version').read_text().strip()})
+        self.assertIs(made['private'], True)
+        self.assertEqual(made['made_from']['factory_commit'], new_site.factory_version()['factory_commit'])
+        self.assertIn('factory_dirty', made['made_from'])
+        self.assertIn('`package.json`', (self.out / 'README.md').read_text().split('## Leave these alone')[1])
 
     def test_editing_guide_lists_every_page(self):
         guide = (self.out / 'README.md').read_text()

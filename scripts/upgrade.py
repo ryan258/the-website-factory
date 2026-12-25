@@ -21,8 +21,8 @@ RECEIPT = 'scripts/scaffold-origin.json'
 # Code and contracts the factory owns. Content, presets, business details, images, fonts,
 # hugo.toml, package.json, wrangler.toml and docs belong to the client and are never touched.
 OWNED = ('layouts/', 'functions/', 'schemas/', 'assets/js/', 'assets/scss/', 'scripts/', 'static/_headers',
-         'static/_routes.json', 'data/modules.json', 'data/tones.json', 'data/palettes.json', 'data/fonts.json',
-         '.hugo-version', '.sass-version', 'wf', 'requirements-dev.txt', 'ruff.toml')
+         'static/_routes.json', 'data/modules.json', 'data/strings.json', 'data/tones.json', 'data/palettes.json', 'data/fonts.json',
+         '.hugo-version', '.sass-version', '.wrangler-version', 'wf', 'requirements-dev.txt', 'ruff.toml')
 NAMES = ('update', 'add', 'remove', 'hand-merge')
 
 
@@ -95,6 +95,7 @@ def uncommitted(folder):
 
 
 def upgrade(client, factory=ROOT, origin=None, write=False):
+    from new_site import seal
     client, receipt, origin = origin_of(client, origin)
     receipt_path = client / RECEIPT
     head = git(factory, 'rev-parse', 'HEAD').decode().strip()
@@ -119,6 +120,7 @@ def upgrade(client, factory=ROOT, origin=None, write=False):
             (client / path).unlink()
         receipt['factory_commit'] = head
         receipt['hand_merge'] = changes['hand-merge']
+        receipt['seal'] = seal(client)
         receipt_path.write_text(json.dumps(receipt, indent=2) + '\n')
     return changes
 

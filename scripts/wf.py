@@ -27,10 +27,10 @@ def backup(root):
     files.update(p.relative_to(root).as_posix() for p in (root / 'schemas').rglob('*') if p.is_file())
     files.update(p.relative_to(root).as_posix() for p in (root / 'evals').rglob('*') if p.is_file())
     files.update(p.relative_to(root).as_posix() for p in (root / '.github').rglob('*') if p.is_file())
-    files.update(name for name in ('README.md', 'AGENTS.md', 'wf', '.wrangler-version', 'package.json',
-                                  'package-lock.json', 'requirements-dev.txt', 'requirements-vertical.txt', 'ruff.toml', '.mcp.json', '.gitignore',
-                                  'CLAUDE.md', 'HAPPY-PATH.md', 'NEXT.md', 'SECURITY.md', 'CHANGELOGS.md', 'roadmap.md', 'go.sh',
-                                  'care-sites.txt', 'reports/staging.json')
+    files.update(p.name for p in root.glob('*.md'))
+    files.update(name for name in ('wf', '.wrangler-version', 'package.json', 'package-lock.json', 'requirements-dev.txt',
+                                  'requirements-vertical.txt', 'ruff.toml', '.mcp.json', '.gitignore', '.gitnexusrc', 'go.sh',
+                                  'care-sites.txt', 'reports/staging.json', 'reports/packages.json')
                  if (root / name).is_file())
     files = {name for name in files if not any(part == '.env' or part.startswith('.env.') or part in
              ('.git', '.venv', 'node_modules', '__pycache__') for part in Path(name).parts)}
@@ -151,16 +151,22 @@ def write_facts(root, values):
         if not match:
             raise ValueError(f'data/site.yaml has no {key} line.')
         text = text[:match.start()] + f'{key}: {json.dumps(value, ensure_ascii=False)}' + text[match.end():]
-    if 'email' in values:
-        # The contact section's "Email" item is page copy in the preset; keep it in step with
-        # site.yaml so the contact page and the site details never disagree.
+    if set(values) & set(factory.FACT_ITEMS):
+        # The contact section's "Email", "Phone" and "Hours" items are page copy in the preset; keep
+        # them in step with site.yaml so the contact page, the footer and search data never disagree.
         preset_path = root / 'data/presets' / (json.loads((root / 'data/factory.json').read_text())['preset'] + '.json')
         preset = json.loads(preset_path.read_text())
-        used = {spec['content'] for page in preset['pages'].values() for spec in page['sections'] if spec['module'] == 'contact'}
-        items = [item for key in used for item in preset['sections'].get(key, {}).get('items', [])
-                 if isinstance(item, dict) and str(item.get('title', '')).strip().lower() == 'email']
-        for item in items:
-            item['text'] = values['email'] or 'To be confirmed'
+        items = []
+        for key, item in factory.fact_items(preset):
+            if key in values:
+                item['text'] = values[key] or 'To be confirmed'
+                scheme = {'email': 'mailto:', 'phone': 'tel:'}.get(key)
+                if scheme and str(item.get('url', '')).startswith(scheme):  # or it would still reach the old one
+                    address = values[key] if key == 'email' else re.sub(r'[^\d+]', '', values[key])
+                    item['url'] = scheme + address
+                    if not address:
+                        del item['url']
+                items.append(item)
         if items:
             pending = preset_path.with_suffix('.json.tmp')
             pending.write_text(json.dumps(preset, indent=2, ensure_ascii=False) + '\n')
@@ -218,11 +224,11 @@ COMMANDS = {
     'approve': '--by NAME [--page SLUG]: record owner review of current content (--keep-sample-text accepts neutral starter wording)',
     'preview-plan': 'PLAN_JSON NEW_FOLDER: build and serve a saved plan (no API call)',
     'eject': 'NEW_FOLDER: plain Hugo copy with no factory attached',
-    'package': 'SITE_FOLDER NEW_FOLDER --domain NAME: readable pages, form and Cloudflare settings for the client to own',
+    'package': 'SITE_FOLDER NEW_FOLDER --domain NAME | --list: readable pages, form and Cloudflare settings for the client to own',
     'care': 'care-plan check of live sites in care-sites.txt (GET only)',
     'inbox': 'stored contact-form enquiries: how many, how old, any nobody was told about (list, export, ack, delete also work)',
     'upgrade': 'CLIENT_FOLDER [--write]: send committed factory fixes to a client copy (dry run first)',
-    'stage': '[SITE_FOLDER] [--draft | --list | --unstage NAME]: publish or manage https://<client>.258webco.com/ staging links',
+    'stage': '[SITE_FOLDER] [--draft] [--replace] | --list | --unstage NAME: publish or manage https://<client>.258webco.com/ staging links',
 }
 
 
@@ -317,6 +323,12 @@ def launch_check(root, state):
         blockers.append(f'{len(state["placeholders"])} placeholder/sample field(s) remain — run ./wf questions')
     if not state['content_review_current']:
         blockers.append(f'Owner content review is not current ({len(state["changed_fields"])} changed) — run ./wf review then ./wf approve --by NAME')
+    if not build_errors:
+        import factory
+        menu = factory.internal_links(factory.site_block((root / 'data/site.yaml').read_text(), 'navigation').group(0))
+        absent = sorted(url for url in menu if not (root / 'public' / url.strip('/') / 'index.html').is_file())
+        if absent:
+            notes.append('data/site.yaml lists menu links to pages this site does not have, so visitors never see them: ' + ', '.join(absent))
     exports = sorted(root.glob('enquiries*.*'))
     if exports:
         blockers.append('Enquiry export file(s) still in project root: ' + ', '.join(p.name for p in exports))

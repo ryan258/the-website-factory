@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """The MCP server speaks JSON-RPC over stdio and its tools answer correctly."""
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -7,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -56,6 +59,12 @@ class MCPTests(unittest.TestCase):
             self.assertIn(name, tools)
             self.assertEqual(tools[name]['inputSchema']['type'], 'object')
         self.assertIn('paid', tools['draft_plan']['description'])
+        hints = {name: tool['annotations'] for name, tool in tools.items()}
+        self.assertEqual({n for n, h in hints.items() if not h['readOnlyHint']},
+                         {'build_site', 'create_client_site', 'set_facts', 'stage_site', 'draft_plan'})
+        self.assertEqual({n for n, h in hints.items() if h['destructiveHint']}, {'build_site', 'set_facts', 'stage_site'},
+                         'these replace something that was there; the others only add')
+        self.assertEqual({n for n, h in hints.items() if h['openWorldHint']}, {'stage_site', 'draft_plan'})
         self.assertEqual(self.session.send('ping')['result'], {})
 
     def test_read_tools(self):
@@ -162,10 +171,70 @@ class MCPTests(unittest.TestCase):
             self.assertNotIn('Budget range', page)
             self.assertTrue(self.session.call('status', site=tmp)['isError'])
 
-    def test_stage_builds_a_noindex_static_worker_on_a_studio_subdomain(self):
-        # A stand-in records what would be sent to Cloudflare; the tests never deploy.
+    def test_site_tools_run_only_in_copies_this_factory_made(self):
+        # The tools run the scripts they find in `site`, so a folder from anywhere else must be refused before that.
+        import new_site
         with tempfile.TemporaryDirectory() as tmp:
-            record = Path(tmp) / 'calls.json'
+            made = new_site.create(Path(tmp) / 'copy', 'Seal Co', 'consultant')
+            self.assertEqual(self.session.call('status', site=str(made))['structuredContent']['project'], 'Seal Co')
+            ran, other = Path(tmp) / 'ran', Path(tmp) / 'download'
+            for folder in ('data', 'scripts'):
+                (other / folder).mkdir(parents=True)
+            (other / 'data/site.yaml').write_text('email: a@b.example\n')
+            for script in ('wf.py', 'build.py', 'check_site.py'):
+                (other / 'scripts' / script).write_text(f'open({str(ran)!r}, "w")\n')
+            # The last one is a real copy's own receipt, carried to another folder.
+            for receipt in ('{}', '[]', 'not JSON', (made / 'scripts/scaffold-origin.json').read_text()):
+                (other / 'scripts/scaffold-origin.json').write_text(receipt)
+                for tool, more in (('build_site', {}), ('check_site', {}), ('status', {}), ('set_facts', {'facts': {'email': 'c@d.example'}})):
+                    with self.subTest(tool=tool, receipt=receipt[:20]):
+                        refused = self.session.call(tool, site=str(other), **more)
+                        self.assertTrue(refused.get('isError'))
+                        self.assertIn('is not a copy this factory made', refused['content'][0]['text'])
+            self.assertFalse(ran.exists(), 'nothing in that folder was run')
+            self.assertEqual((other / 'data/site.yaml').read_text(), 'email: a@b.example\n')
+
+    def test_a_client_copy_never_inherits_the_switch(self):
+        # The guide has a person add WF_ALLOW to .mcp.json for one job. A copy made that day must not carry paid drafting with it.
+        import new_site
+        on = json.dumps({'mcpServers': {'website-factory': {'command': 'sh', 'env': {'WF_ALLOW': 'stage draft', 'KEEP': '1'}},
+                                        'other': {'command': 'x', 'env': {'WF_ALLOW': 'draft'}}}})
+        servers = json.loads(new_site.without_switches(on))['mcpServers']
+        self.assertEqual(servers, {'website-factory': {'command': 'sh', 'env': {'KEEP': '1'}}, 'other': {'command': 'x'}})
+        self.assertNotIn('WF_ALLOW', (ROOT / '.mcp.json').read_text(), 'the switch is for one job: never commit it')
+        with tempfile.TemporaryDirectory() as tmp, patch.object(new_site, 'without_switches', return_value='{"cleaned": true}\n'):
+            copy = new_site.create(Path(tmp) / 'client', 'Switch Co', 'contractor')
+            self.assertEqual((copy / '.mcp.json').read_text(), '{"cleaned": true}\n', 'every new copy goes through it')
+
+    def test_staging_and_paid_drafting_wait_for_a_person_to_switch_them_on(self):
+        # In this process with stand-ins: if the switch ever breaks, this test must not deploy or spend.
+        import mcp_server
+        import stage
+
+        def call(tool, **arguments):
+            return mcp_server.handle({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': tool, 'arguments': arguments}})['result']
+        with patch.object(stage, 'stage', return_value={'ok': True}) as staged, \
+                patch.object(draft_plan, 'draft', return_value={'ok': True}) as drafted, patch.dict(os.environ):
+            os.environ.pop('WF_ALLOW', None)
+            for tool, arguments in (('stage_site', {}), ('draft_plan', {'brief': 'A bakery.'})):
+                refused = call(tool, **arguments)
+                self.assertTrue(refused.get('isError'), tool)
+                self.assertIn('WF_ALLOW', refused['content'][0]['text'])
+            os.environ['WF_ALLOW'] = 'stage'
+            self.assertFalse(call('stage_site').get('isError'))
+            self.assertTrue(call('draft_plan', brief='A bakery.').get('isError'), 'each has its own switch')
+            staged.assert_called_once()
+            drafted.assert_not_called()
+            os.environ['WF_ALLOW'] = 'stage draft'
+            self.assertFalse(call('draft_plan', brief='A bakery.').get('isError'))
+            drafted.assert_called_once()
+
+    def test_stage_builds_a_noindex_static_worker_on_a_studio_subdomain(self):
+        # Stand-ins for Wrangler, DNS and the register: the tests never deploy, and never touch reports/staging.json.
+        import new_site
+        import stage
+        with tempfile.TemporaryDirectory() as tmp:
+            record, register = Path(tmp) / 'calls.json', Path(tmp) / 'staging.json'
             fake = Path(tmp) / 'wrangler.py'
             fake.write_text('import json, pathlib, sys\n'
                             'path = pathlib.Path(sys.argv[3]); config = json.loads(path.read_text())\n'
@@ -175,10 +244,16 @@ class MCPTests(unittest.TestCase):
                             'extra = dict(headers=(out / "_headers").read_text(), ignore=(out / ".assetsignore").read_text())\n'
                             f'pathlib.Path({str(record)!r}).write_text(json.dumps(dict(args=sys.argv[1:], config=config, '
                             'files=files, pages=pages, **extra)))\n')
-            env = {**os.environ, 'WRANGLER': f'{sys.executable} {fake}'}
-            done = subprocess.run([sys.executable, str(ROOT / 'scripts/stage.py')], cwd=ROOT, env=env,
-                                  capture_output=True, text=True, timeout=300)
-            self.assertEqual(done.returncode, 0, done.stderr)
+
+            def run(*args, wrangler=(sys.executable, str(fake)), in_use=False):
+                out, err = io.StringIO(), io.StringIO()
+                with patch.object(stage, 'WRANGLER', list(wrangler)), patch.object(stage, 'REGISTER', register), \
+                        patch.object(stage, 'in_use', return_value=in_use), \
+                        contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    return stage.main([str(a) for a in args]), out.getvalue(), err.getvalue()
+
+            code, said, problems = run()
+            self.assertEqual(code, 0, problems)
             call = json.loads(record.read_text())
             self.assertEqual(call['args'][:2], ['deploy', '--config'])
             self.assertEqual(call['config']['name'], 'stage-258webco')
@@ -191,27 +266,34 @@ class MCPTests(unittest.TestCase):
             for page in call['pages']:
                 self.assertIn('noindex', page)
                 self.assertNotIn('data-enabled=true', page)
-            self.assertIn('https://258webco.258webco.com/', done.stdout)
+            self.assertIn('https://258webco.258webco.com/', said)
+            self.assertEqual(json.loads(register.read_text()), {'258webco': str(ROOT)})
             # A public link with unreviewed words: a claim nobody confirmed stops it, and a wanted draft is labelled.
-            import new_site
-            copy = new_site.create(Path(tmp) / 'client', 'Stage Co', 'consultant')
+            copy = new_site.create(Path(tmp) / 'client', 'Stage Co', 'consultant').resolve()
             preset = copy / 'data/presets/consultant.json'
             data = json.loads(preset.read_text())
             data['pages']['home']['description'] = 'The best consultants, open 24/7.'
             preset.write_text(json.dumps(data))
             record.unlink()
-            run = lambda *args: subprocess.run([sys.executable, str(ROOT / 'scripts/stage.py'), str(copy), *args], cwd=ROOT,
-                                               env=env, capture_output=True, text=True, timeout=300)
-            refused = run()
-            self.assertEqual(refused.returncode, 1, refused.stderr)
-            self.assertIn('not confirmed', refused.stderr)
+            code, _, problems = run(copy)
+            self.assertEqual(code, 1, problems)
+            self.assertIn('not confirmed', problems)
+            code, _, problems = run(copy, '--draft', in_use=True)
+            self.assertEqual(code, 1)
+            self.assertIn('already in use', problems)
             self.assertFalse(record.exists(), 'nothing was sent to Cloudflare')
-            allowed = run('--draft')
-            self.assertEqual(allowed.returncode, 0, allowed.stderr)
+            code, _, problems = run(copy, '--draft', wrangler=(sys.executable, '-c', 'raise SystemExit("not logged in")'))
+            self.assertEqual(code, 1)
+            self.assertIn('not logged in', problems)
+            self.assertNotIn('stage-co', json.loads(register.read_text()), 'the list names only what was published')
+            code, _, problems = run(copy, '--draft', '--replace', in_use=True)
+            self.assertEqual(code, 0, problems)
             pages = json.loads(record.read_text())['pages']
             self.assertTrue(pages and all('Draft for review.' in page for page in pages))
+            self.assertEqual(json.loads(register.read_text())['stage-co'], str(copy))
         tools = {t['name']: t for t in self.session.send('tools/list')['result']['tools']}
         self.assertTrue(tools['stage_site']['annotations']['openWorldHint'])
+        self.assertNotIn('replace', tools['stage_site']['inputSchema']['properties'], 'only a person may take over an address')
 
     def test_mcp_config_starts_the_server(self):
         # The configured command (which prefers the project .venv) must start this server and answer.
