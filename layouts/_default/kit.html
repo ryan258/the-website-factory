@@ -16,7 +16,7 @@
 <p><a id="starter-preview" href="{{ "site-kit/local-service/" | relURL }}">Preview this composition ↗</a></p><p><button type="button" data-action="start-starter" class="primary">Load this site and start chiseling</button></p>
 <p class="wf-small">Templates are fictional examples. Their copy is a draft, not client facts or approved claims.</p></article>
 <details class="wf-box wf-start-blank"><summary>Start with a blank plan</summary><p>Create an empty plan and fill it in manually.</p><form id="new-project"><label for="project-name">New project name</label><input id="project-name" name="name" maxlength="100" required aria-describedby="project-name-help"><small class="wf-help" id="project-name-help">Enter a short title you will recognize in your project list. You can change the name in the brief.</small><p><button class="primary" type="submit">Start project</button></p></form></details>
-</div><section><h2>Your projects</h2><div id="wf-projects"></div></section>
+</div><section><h2 id="wf-projects-title" tabindex="-1">Your projects</h2><div id="wf-projects"></div></section>
 <label for="import-project">Import a project backup (.json)</label><input id="import-project" type="file" accept=".json,application/json" aria-describedby="import-project-help"><small class="wf-help" id="import-project-help">Choose one JSON backup previously exported from this workspace. Import adds a copy to this browser; it does not replace your saved projects.</small></section>
 </template>
 </div>

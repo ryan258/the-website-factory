@@ -79,6 +79,34 @@ const KEY='website-factory-projects-v1';
  const guarded=()=>failed.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented;});
  assert.equal(await guarded(),true);await failed.getByRole('button',{name:'All projects',exact:true}).click();await failed.getByRole('button',{name:'Open project',exact:true}).first().click();
  assert.equal(await guarded(),true,'opening a project must not switch the unsaved-work warning off');results.push('Undo cannot delete a project; the unsaved-work warning survives switching projects.');
+ // Typing saves once it pauses, leaving the page keeps the last words, and a full browser store is not the end of saving.
+ const deskContext=await browser.newContext();await deskContext.addInitScript(()=>{const set=Storage.prototype.setItem;window.writes=0;window.full=false;Storage.prototype.setItem=function(...a){if(window.full)throw new DOMException('Quota exceeded','QuotaExceededError');window.writes++;return set.apply(this,a);};});
+ const desk=await deskContext.newPage();desk.on('pageerror',e=>errors.push(e.message));await desk.goto(url);await desk.locator('[data-action=start-starter]').click();await desk.getByRole('button',{name:'1. Brief',exact:true}).click();
+ const stored=()=>desk.evaluate(key=>JSON.parse(localStorage.getItem(key)).projects,KEY),status=text=>desk.waitForFunction(t=>document.querySelector('#wf-status').textContent.includes(t),text);
+ const business=desk.getByLabel('What does the business do?',{exact:true});await business.focus();const writes=await desk.evaluate(()=>window.writes);await desk.keyboard.type('Repairs bicycles');
+ await desk.waitForFunction(n=>window.writes>n,writes);assert.equal(await desk.evaluate(()=>window.writes)-writes,1,'a run of typing is one save');assert.equal((await stored())[0].business,'Repairs bicycles');
+ await desk.keyboard.type(' and scooters');await desk.reload();assert.equal((await stored())[0].business,'Repairs bicycles and scooters','words typed just before leaving are kept');
+ await desk.getByRole('button',{name:'Open project',exact:true}).click();await desk.evaluate(()=>{window.full=true;});await business.focus();await desk.keyboard.type('A');await status('storage may be full');
+ await desk.evaluate(()=>{window.full=false;});await desk.keyboard.type('B');await status('Saved in this browser');assert.match((await stored())[0].business,/AB/,'saving resumes once there is room');
+ results.push('A run of typing is one save, the last words survive a reload, and saving resumes after a full store.');
+ // A redraw keeps the keyboard where it was, or moves it somewhere sensible when that control is gone.
+ const active=()=>desk.evaluate(()=>document.activeElement.dataset.action||document.activeElement.id||document.activeElement.tagName);
+ await desk.getByRole('button',{name:'3. Shape pages',exact:true}).click();await desk.locator('[data-action=toggle-sections]').focus();await desk.keyboard.press('Enter');assert.equal(await active(),'toggle-sections');
+ await desk.locator('[data-action=undo]').focus();while(await desk.locator('[data-action=undo]').isEnabled())await desk.keyboard.press('Enter');assert.equal(await active(),'wf-stage','a control that can no longer be used hands focus to the stage');
+ await desk.locator('[data-action=home]').focus();await desk.keyboard.press('Enter');assert.equal(await active(),'wf-projects-title');
+ // Projects can be duplicated, and deleted only after a yes and with a backup in hand.
+ const original=(await stored())[0];await desk.locator('[data-action=duplicate]').focus();await desk.keyboard.press('Enter');assert.equal(await active(),'duplicate');
+ let [first,copy]=await stored();assert.deepEqual(first,original);assert.equal(copy.name,`${original.name} (copy)`);const ids=p=>[p.id,...p.pages.flatMap(g=>[g.id,...g.sections.map(x=>x.id)])];
+ assert.equal(new Set([...ids(first),...ids(copy)]).size,ids(first).length*2,'a copy shares no ids');assert.deepEqual(copy.pages.map(g=>g.sections.map(x=>x.content)),first.pages.map(g=>g.sections.map(x=>x.content)));
+ const homeAxe=await new AxeBuilder({page:desk}).include('#workflow').withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();assert.deepEqual(homeAxe.violations.map(x=>({id:x.id,nodes:x.nodes.map(n=>n.target)})),[],'Project list');
+ const remove=desk.getByRole('button',{name:`Delete ${copy.name}`,exact:true});desk.once('dialog',d=>d.dismiss());await remove.click();assert.equal((await stored()).length,2,'a no keeps the project');
+ desk.once('dialog',d=>d.accept());const parting=desk.waitForEvent('download');await remove.focus();await desk.keyboard.press('Enter');const kept=fs.readFileSync(await (await parting).path());await status('Deleted');
+ assert.deepEqual((await stored()).map(p=>p.id),[first.id]);assert.equal(await active(),'wf-projects-title');assert.equal(JSON.parse(kept).projects[0].id,copy.id);
+ await desk.locator('#import-project').setInputFiles({name:'kept.json',mimeType:'application/json',buffer:kept});await desk.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).projects.length===2,KEY);
+ // A dollar sign in a project name is text, not a pattern for the page to fill in.
+ const priced="Under $$500 or $' more";await desk.evaluate(([key,name])=>{const db=JSON.parse(localStorage.getItem(key));db.projects[0].name=name;localStorage.setItem(key,JSON.stringify(db));},[KEY,priced]);await desk.reload();
+ assert.equal(await desk.locator('.wf-box h3').first().textContent(),priced);assert.equal(await desk.getByRole('button',{name:`Delete ${priced}`,exact:true}).count(),1);await deskContext.close();
+ results.push('Redraws keep keyboard focus; a project can be duplicated, and deleted only after a yes with its backup downloaded.');
  // Every offered starter must survive load -> export -> compile. The planner writes display
  // titles and prose; a starter that cannot become a preset again is a starter that cannot become
  // a site. Runs in its own storage so the capacity fixture above cannot crowd it out.

@@ -65,13 +65,17 @@ function copyEditor(s, i) {
 }
 
 function home() {
-  const card = p => `<article class="wf-box"><h3>${esc(p.name)}</h3>`
+  const title = p => esc(p.name || 'Untitled project');
+  const card = p => `<article class="wf-box"><h3>${title(p)}</h3>`
     + `<p>${p.pages.length} pages · Resume: ${esc(steps[p.view?.step] || 'Brief')} · Updated ${esc(new Date(p.updated).toLocaleString())}`
     + `${p.starterPreset ? ` · Started from ${esc(starters[p.starterPreset]?.name || p.starterPreset)}` : ''}</p>`
+    + `<div class="wf-actions">`
     + button('Open project', 'open', `data-id="${esc(p.id)}"`)
-    + `</article>`;
+    + button('Duplicate', 'duplicate', `data-id="${esc(p.id)}" aria-label="Duplicate ${title(p)}"`)
+    + button('Delete', 'delete', `data-id="${esc(p.id)}" aria-label="Delete ${title(p)}"`)
+    + `</div></article>`;
   const projects = state.db.projects.length ? state.db.projects.map(card).join('') : '<p class="wf-empty">No saved projects yet.</p>';
-  return document.querySelector('#wf-home-template').innerHTML.replace('<div id="wf-projects"></div>', projects);
+  return document.querySelector('#wf-home-template').innerHTML.replace('<div id="wf-projects"></div>', () => projects);  // a function: "$" in a name stays text
 }
 
 function brief() {
@@ -218,7 +222,35 @@ function handoff() {
     + `</div>`;
 }
 
+// Redrawing replaces every element, which dropped keyboard focus to the top of the page. The focused
+// control is found again by its id and data attributes; if it is gone, focus goes to the stage, or
+// to the project list on the first screen.
+function focusMark() {
+  const el = document.activeElement;
+  if (!el || !app.contains(el)) return null;
+  const attrs = [...el.attributes].filter(a => a.name === 'id' || a.name.startsWith('data-'))
+    .map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  let range = null;
+  try { range = el.selectionStart == null ? null : [el.selectionStart, el.selectionEnd]; } catch (e) { /* not a text field */ }
+  return {selector: attrs && el.tagName.toLowerCase() + attrs, range};
+}
+
+function restoreFocus(mark) {
+  if (!mark) return;
+  const el = mark.selector ? app.querySelector(mark.selector) : null;
+  const target = el && !el.disabled ? el : app.querySelector('#wf-stage, #wf-projects-title');
+  if (!target) return;
+  target.focus({preventScroll: target === el});
+  try { if (target === el && mark.range) el.setSelectionRange(...mark.range); } catch (e) { /* not a text field */ }
+}
+
 export function render() {
+  const mark = focusMark();
+  draw();
+  restoreFocus(mark);
+}
+
+function draw() {
   const p = project();
   if (p && !p.pages.some(pg => pg.id === state.pageId)) state.pageId = p.pages[0]?.id;
   if (!page()?.sections.some(s => s.id === state.sectionId)) state.sectionId = page()?.sections[0]?.id;

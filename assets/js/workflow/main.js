@@ -3,7 +3,7 @@
 import {app, KEY, library, MAX_BACKUP, MAX_BACKUP_LABEL, starters} from './data.js';
 import {backup, bodyField, contentLabel, contentLeaves, freshPage, freshSection, hasBody, issues, move, starterSection,
   starterSummary, uid, valid} from './model.js';
-import {change, fileHandles, forgetHistory, load, page, project, remember, save, say, section, state} from './state.js';
+import {change, fileHandles, flush, forgetHistory, load, page, project, remember, save, saveSoon, say, section, state} from './state.js';
 import {guidance, render} from './views.js';
 
 const PROJECT_LIMIT = 'Project limit: 100. Export a backup before starting another workspace.';
@@ -20,6 +20,18 @@ function newProject(name) {
   save();
   forgetHistory();
   render();
+}
+
+// A separate project made from another one: new ids, review and handoff cleared, name marked.
+function freshCopy(source, mark) {
+  const p = JSON.parse(JSON.stringify(source));
+  p.id = uid();
+  p.name = `${p.name.slice(0, 11980)} (${mark})`;
+  p.checks = [false, false, false];
+  delete p.view;
+  delete p.handoff;
+  p.pages.forEach(pg => { pg.id = uid(); pg.sections.forEach(s => { s.id = uid(); }); });
+  return p;
 }
 
 function createStarter(slug, name = '') {
@@ -114,9 +126,10 @@ app.addEventListener('input', e => {
     return;
   }
   if (el.id === 'proposal') {
-    remember();
+    remember(unit);
     section().proposal = el.value;
-    save();
+    if (unit) saveSoon();
+    else save();
     return;
   }
   if (el.dataset.content) {
@@ -205,7 +218,32 @@ app.addEventListener('click', async e => {
   const b = e.target.closest('[data-action]');
   if (!b) return;
   const action = b.dataset.action, id = b.dataset.id;
+  flush();
   switch (action) {
+    case 'duplicate': {
+      const source = state.db.projects.find(p => p.id === id);
+      if (!source) return;
+      if (state.db.projects.length >= 100) { say(PROJECT_LIMIT); return; }
+      const copy = {...freshCopy(source, 'copy'), updated: new Date().toISOString()};
+      state.db.projects.push(copy);
+      const res = save();
+      render();
+      say(res.ok ? `Copied as “${copy.name}”.` : `Copied in memory only. ${res.message}`);
+      return;
+    }
+    case 'delete': {
+      const target = state.db.projects.find(p => p.id === id);
+      if (!target) return;
+      const name = target.name || 'Untitled project';
+      if (!confirm(`Delete “${name}”? A backup file downloads first. Deleting cannot be undone here.`)) return;
+      download('website-project-backup.json', backup(target), 'application/json');
+      state.db.projects = state.db.projects.filter(p => p.id !== id);
+      forgetHistory();
+      const res = save();
+      render();
+      say(res.ok ? `Deleted “${name}”. Check your downloads for its backup file.` : `Removed from this screen. ${res.message}`);
+      return;
+    }
     case 'toggle-sections': state.compact = !state.compact; save(); render(); return;
     case 'save-file': await saveFile(); return;
     case 'home': state.active = null; render(); return;
@@ -324,15 +362,8 @@ async function importProject(file) {
     if (file.size > MAX_BACKUP) throw Error(`File exceeds the ${MAX_BACKUP_LABEL} backup limit`);
     const data = JSON.parse(await file.text());
     if (!valid(data) || data.projects.length !== 1) throw Error('Expected one valid project backup');
-    const p = data.projects[0];
     if (state.db.projects.length >= 100) throw Error('Project limit reached');
-    // A fresh copy: new ids, review and handoff cleared, name marked.
-    p.id = uid();
-    delete p.view;
-    delete p.handoff;
-    p.checks = [false, false, false];
-    p.pages.forEach(pg => { pg.id = uid(); pg.sections.forEach(s => { s.id = uid(); }); });
-    p.name = p.name.slice(0, 11980) + ' (imported)';
+    const p = freshCopy(data.projects[0], 'imported');
     remember();
     state.db.projects.push(p);
     state.active = p.id;
@@ -367,7 +398,10 @@ window.addEventListener('storage', e => {
     say(state.storageAlert);
   }
 });
+window.addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 window.addEventListener('beforeunload', e => {
+  flush();
   if (state.unsaved) {
     e.preventDefault();
     e.returnValue = '';

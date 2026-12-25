@@ -102,20 +102,20 @@ def starter_reference(project):
     planner has no editor for (the brief builder's service list) was simply absent. Both are
     recovered from the recorded starter's own content, never guessed, and an unrecognised starter
     yields nothing. Returns (display title -> page key, (page key, module) -> content block,
-    (page key, module) -> anchor).
+    (page key, module) -> anchor, the starter's own template wording).
 
     ponytail: keyed by page and module, so the first of two same-module sections on one page wins.
     Key on the section's position as well if a starter ever needs two of the same module."""
     slug = str(project.get('starterPreset') or '').strip()
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,60}', slug):
-        return {}, {}, {}
+        return {}, {}, {}, {}
     source = ROOT / 'data/presets' / f'{slug}.json'
     if not source.is_file():
-        return {}, {}, {}
+        return {}, {}, {}, {}
     try:
         profile = json.loads(source.read_text())
     except (ValueError, OSError):
-        return {}, {}, {}
+        return {}, {}, {}, {}
     pages = profile.get('pages', {})
     sections = profile.get('sections', {})
     keys = {str(page.get('title', '')).strip(): key for key, page in pages.items() if page.get('title')}
@@ -127,7 +127,7 @@ def starter_reference(project):
                 content.setdefault((key, spec.get('module')), found)
             if spec.get('anchor'):
                 anchors.setdefault((key, spec.get('module')), str(spec['anchor']))
-    return keys, content, anchors
+    return keys, content, anchors, profile.get('strings') or {}
 
 def action_url(target, page_slugs, fallback, where, page):
     """The destination a plan asked for, or `fallback` when it named none.
@@ -244,7 +244,10 @@ def convert_plan_to_preset(project_data, registry, changes=None):
 
     # Normalize pages
     raw_pages = project.get('pages', [])
-    recovered, starter_content, starter_anchors = starter_reference(project)
+    recovered, starter_content, starter_anchors, starter_strings = starter_reference(project)
+    # Fixed template wording (table headings, form labels) has no planner editor, so it is carried.
+    if project.get('strings') or starter_strings:
+        preset['strings'] = project.get('strings') or starter_strings
     page_map = {}
     for p in raw_pages:
         p_name = p.get('name', 'Page').strip()
