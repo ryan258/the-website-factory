@@ -22,11 +22,15 @@ grep -q 'action=/api/contact' "$work/site/contact/index.html" || fail 'enabled f
 cp -R "$root/functions" "$work/functions"
 cd "$work"
 
-wrangler_version=$(cat "$root/.wrangler-version" 2>/dev/null || echo 4.136.2)
+# The copy npm ci checked against package-lock.json, else the same version fetched on the spot (as doctor.wrangler does).
+wrangler() {
+  if [ -x "$root/node_modules/.bin/wrangler" ]; then "$root/node_modules/.bin/wrangler" "$@"
+  else npx --yes "wrangler@$(cat "$root/.wrangler-version")" "$@"; fi
+}
 serve() { # serve <extra wrangler args...>
   # A server still listening here would answer for this one and hide its configuration.
   curl -s -o /dev/null "http://127.0.0.1:$port/" && fail "port $port is already in use"
-  npx --yes "wrangler@${wrangler_version}" pages dev site --port "$port" --compatibility-date 2026-01-01 "$@" >"$work/dev.log" 2>&1 &
+  wrangler pages dev site --port "$port" --compatibility-date 2026-01-01 "$@" >"$work/dev.log" 2>&1 &
   pid=$!
   waited=0
   until curl -sf -o /dev/null "http://127.0.0.1:$port/contact/"; do

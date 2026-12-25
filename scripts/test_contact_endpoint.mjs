@@ -365,17 +365,20 @@ check('Function JSON, HTML errors and redirects carry their own security headers
     assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(response.headers.get('cache-control'), 'no-store');
+    // Not includeSubDomains: on a client's domain it would break an older http-only subdomain for a year.
+    assert.equal(response.headers.get('strict-transport-security'), 'max-age=31536000');
   }
   assert.equal((await (await post({})).json()).code, 'INTAKE_DISABLED');
 });
 
 const TURNSTILE = {TURNSTILE_SECRET: 'turnstile-secret'};
 const WITH_TOKEN = {body: VALID + '&cf-turnstile-response=token-1'};
+const VERIFIED = {success: true, hostname: 'example.invalid', action: 'contact'}; // solved on this site's contact form
 
 check('a verified spam check lets the enquiry through and the token is not stored', async () => {
   const calls = [];
   const ENQUIRY = store();
-  const response = await withFetch(async (url, init) => { calls.push([String(url), init]); return Response.json({success: true}); },
+  const response = await withFetch(async (url, init) => { calls.push([String(url), init]); return Response.json(VERIFIED); },
     () => post({...ENABLED, ...TURNSTILE, ENQUIRY}, {...WITH_TOKEN, headers: {'cf-connecting-ip': '203.0.113.90'}}));
   assert.equal(response.status, 200);
   assert.equal(calls.length, 1);
@@ -396,6 +399,23 @@ check('a refused, broken or unreachable spam check stores nothing', async () => 
     assert.equal((await response.json()).code, 'SPAM_CHECK_FAILED');
     assert.equal(ENQUIRY.written.length, 0);
   }
+});
+
+check('a token from another website or another form is refused', async () => {
+  // Cloudflare says "success" for any page that shows this widget, so where it was solved has to match too.
+  for (const claim of [{hostname: 'elsewhere.example'}, {action: 'newsletter'}, {hostname: undefined}, {action: undefined}]) {
+    const ENQUIRY = store();
+    const response = await withFetch(async () => Response.json({...VERIFIED, ...claim}), () => post({...ENABLED, ...TURNSTILE, ENQUIRY}, WITH_TOKEN));
+    assert.equal(response.status, 403, JSON.stringify(claim));
+    assert.equal((await response.json()).code, 'SPAM_CHECK_FAILED');
+    assert.equal(ENQUIRY.written.length, 0);
+  }
+});
+
+check("Cloudflare's published test secret still passes: it always answers for example.com, with no action", async () => {
+  const answer = async () => Response.json({success: true, hostname: 'example.com'});
+  const TEST_SECRET = {TURNSTILE_SECRET: '1x0000000000000000000000000000000AA'};
+  assert.equal((await withFetch(answer, () => post({...ENABLED, ...TEST_SECRET, ENQUIRY: store()}, WITH_TOKEN))).status, 200);
 });
 
 check('a missing or oversize token is refused without asking Cloudflare', async () => {

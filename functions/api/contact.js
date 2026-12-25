@@ -9,7 +9,7 @@ const OPTIONAL = new Set(['company', 'budget']); // a form can leave the budget 
 const ALLOWED_FIELDS = new Set(['name', 'email', 'company', 'project-type', 'budget', 'message', TRAP, 'website', 'cf-turnstile-response']);
 const MAX_BODY_BYTES = 65536;
 const MAIL_SETTINGS = ['CF_ACCOUNT_ID', 'CF_EMAIL_TOKEN', 'EMAIL_FROM', 'EMAIL_TO'];
-const SECURITY = {'content-security-policy': "default-src 'self'; script-src 'none'; style-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'", 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'x-robots-tag': 'noindex, nofollow'};
+const SECURITY = {'content-security-policy': "default-src 'self'; script-src 'none'; style-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'", 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'strict-transport-security': 'max-age=31536000', 'x-robots-tag': 'noindex, nofollow'};
 const CODES = {400: 'INVALID_SUBMISSION', 403: 'WRONG_ORIGIN', 405: 'METHOD_NOT_ALLOWED', 413: 'PAYLOAD_TOO_LARGE', 415: 'UNSUPPORTED_CONTENT_TYPE', 429: 'RATE_LIMITED', 502: 'DELIVERY_UNCONFIRMED', 503: 'INTAKE_DISABLED'};
 const reply = (status, body) => new Response(JSON.stringify(body), {status, headers: {...SECURITY, 'content-type': 'application/json', 'cache-control': 'no-store'}});
 const escapeHTML = text => String(text).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -38,10 +38,9 @@ const ipKey = async (ip, salt) => {
   return [...new Uint8Array(digest)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
 };
 
-// Fails closed: no verified token, no enquiry. Refusals are logged by error code only.
-// ponytail: the widget's own domain list limits where tokens come from. Compare result.hostname
-// and result.action as well if one widget ever serves several sites or forms.
-const passedSpamCheck = async (secret, token, ip) => {
+// Fails closed: no verified token, no enquiry. Cloudflare says "success" for any page showing the widget, so the
+// token must also come from this website's contact form. Refusals are logged by reason, never with who sent it.
+const passedSpamCheck = async (secret, token, ip, host) => {
   if (!token || token.length > 2048) return false;
   try {
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
@@ -49,8 +48,11 @@ const passedSpamCheck = async (secret, token, ip) => {
       body: new URLSearchParams({secret, response: token, ...(ip ? {remoteip: ip} : {})}),
     });
     const result = await response.json();
-    if (response.ok && result?.success === true) return true;
-    console.warn(`Turnstile refused an enquiry: ${(result?.['error-codes'] || []).join(', ') || response.status}`);
+    const passed = response.ok && result?.success === true;
+    // Cloudflare's published test secret always answers for example.com, with no action.
+    if (passed && (secret.startsWith('1x0000') || (result.hostname === host && result.action === 'contact'))) return true;
+    console.warn(passed ? `Turnstile refused an enquiry: solved on ${result.hostname} for "${result.action}", not on ${host} for "contact".`
+      : `Turnstile refused an enquiry: ${(result?.['error-codes'] || []).join(', ') || response.status}`);
   } catch { console.warn('Turnstile could not be reached, so an enquiry was refused.'); }
   return false;
 };
@@ -157,7 +159,7 @@ export async function onRequestPost({request, env, waitUntil}) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(enquiry.email)) return done(400, {error: 'Enter a valid email address.'});
   const secret = String(env.TURNSTILE_SECRET || '').trim();
   const token = String(form.get('cf-turnstile-response') || '').trim();
-  if (secret && !await passedSpamCheck(secret, token, ip)) {
+  if (secret && !await passedSpamCheck(secret, token, ip, new URL(request.url).hostname)) {
     return done(403, {code: 'SPAM_CHECK_FAILED', error: 'The spam check did not pass, so your enquiry was not sent. The check needs JavaScript. Please try again.'});
   }
   if (token && !secret) console.warn('Turnstile is on the page but TURNSTILE_SECRET is not set, so nothing is checked.');

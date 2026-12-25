@@ -2,8 +2,8 @@
 """Install the pinned official Dart Sass and Hugo Extended into this project's ignored .tools folder.
 
 Each tool is skipped when it is already installed there. Hugo is also skipped when the one on
-PATH is already the pinned Extended build (CI installs it that way). A private copy keeps a
-system upgrade, such as Homebrew moving Hugo forward, from breaking the pinned build.
+PATH is already the pinned Extended build. A private copy keeps a system upgrade, such as Homebrew
+moving Hugo forward, from breaking the pinned build. The GitHub workflows install both this way too.
 
 Every install is also kept in a per-user cache (~/.cache/website-factory, or $XDG_CACHE_HOME), so
 setup in the next client copy links the same files instead of downloading them again.
@@ -36,7 +36,7 @@ PINNED = {
 
 # Official Hugo Extended release files for the pinned .hugo-version, with the SHA-256 digests
 # GitHub publishes for them. macOS ships only a universal .pkg; setup unpacks it with pkgutil
-# and never runs the installer. Update with .hugo-version and the workflows' hugo-version.
+# and never runs the installer. Update together with .hugo-version.
 HUGO_PINNED = {
     '0.166.0': {
         'macos': ('hugo_extended_0.166.0_darwin-universal.pkg',

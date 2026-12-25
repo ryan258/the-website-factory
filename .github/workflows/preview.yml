@@ -27,23 +27,27 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      deployments: write
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Hugo
-        uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
         with:
-          hugo-version: '0.166.0'
-          extended: true
+          persist-credentials: false
 
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
-      - name: Setup Dart Sass
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Install Pinned Hugo and Dart Sass
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/setup.py
@@ -75,7 +79,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          # The Wrangler that scripts/check_contact.sh tests; keep the two in step. The action's own default is older.
+          # The copy npm ci just installed from package-lock.json. The action downloads its own only if this does not match it.
           wranglerVersion: "4.136.2"
           command: pages deploy ${{ env.OUTPUT }} --project-name=258webco --branch=preview-${{ inputs.target }}
 

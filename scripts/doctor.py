@@ -6,8 +6,11 @@
 "ok" is good, "warn" limits something optional (browser checks, AI drafting, lint), "FIX" blocks the build.
 """
 import importlib.metadata
+import json
+import os
 import platform
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -26,6 +29,16 @@ def run(*command):
 def pin(name):
     path = ROOT / name
     return path.read_text().strip() if path.is_file() else ''
+
+def wrangler():
+    """The command for Cloudflare's tool: the copy npm ci checked against package-lock.json, else the same version
+    fetched on the spot. WRANGLER replaces both (the tests use a stand-in)."""
+    if os.environ.get('WRANGLER'):
+        return shlex.split(os.environ['WRANGLER'])
+    locked, installed = ROOT / 'node_modules/.bin/wrangler', ROOT / 'node_modules/wrangler/package.json'
+    # An installed copy counts only at the pinned version: after the pin moves, it is stale until npm ci runs again.
+    current = locked.is_file() and installed.is_file() and json.loads(installed.read_text()).get('version') == pin('.wrangler-version')
+    return [str(locked)] if current else ['npx', '--yes', f"wrangler@{pin('.wrangler-version')}"]
 
 def hugo_ok(text, want):
     """True for the Extended build at the pinned version. Homebrew prints "hugo v0.166.0+extended+withdeploy";

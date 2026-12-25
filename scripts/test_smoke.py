@@ -12,6 +12,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import smoke  # noqa: E402
+import wf  # noqa: E402
 
 SECURE = {'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'", 'Strict-Transport-Security': 'max-age=1',
           'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
@@ -152,6 +153,9 @@ class RoutesTests(unittest.TestCase):
                      '/factory-release.json', '/.well-known/security.txt', '/apiary/', '/a/.hidden'):
             self.assertFalse(self.runs_function(path), path)
 
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOWS = sorted((ROOT / '.github/workflows').glob('*.yml'))
+
 class WorkflowTests(unittest.TestCase):
     def test_actions_are_pinned_to_commits(self):
         """The deploy workflows hold the Cloudflare token, so each action is an exact commit, not a movable tag."""
@@ -159,6 +163,107 @@ class WorkflowTests(unittest.TestCase):
             for line in workflow.read_text().splitlines():
                 if line.strip().startswith(('uses:', '- uses:')):
                     self.assertRegex(line, r'uses: [\w.-]+/[\w./-]+@[0-9a-f]{40} # v\d', f'{workflow.name}: {line.strip()}')
+
+    def test_no_checkout_leaves_its_token_behind(self):
+        # The builds after it run npm packages. None of them needs the repository token, and one release job could write with it.
+        import new_site
+        for name, text in [*((f.name, f.read_text()) for f in WORKFLOWS), ('a client copy', new_site.CLIENT_CI)]:
+            steps = re.split(r'(?m)^ {6}- ', text)
+            checkouts = [s for s in steps if 'actions/checkout@' in s or '{checkout}' in s]
+            self.assertTrue(checkouts, name)
+            for step in checkouts:
+                self.assertIn('persist-credentials: false', step, name)
+
+    def test_hugo_comes_from_the_checked_download(self):
+        # scripts/setup.py compares each download with a recorded SHA-256. An action that fetches Hugo does not say what it checked.
+        for workflow in WORKFLOWS:
+            text = workflow.read_text()
+            self.assertNotRegex(text, r'(?i)uses: .*hugo', workflow.name)
+            self.assertEqual(text.count('uses: actions/checkout@'), text.count('run: python3 scripts/setup.py'), f'{workflow.name}: every job installs the pinned tools')
+
+    def test_every_wrangler_pin_is_the_same_one(self):
+        pin = (ROOT / '.wrangler-version').read_text().strip()
+        self.assertRegex(pin, r'^\d+\.\d+\.\d+$')
+        self.assertEqual(json.loads((ROOT / 'package.json').read_text())['devDependencies']['wrangler'], pin)
+        locked = json.loads((ROOT / 'package-lock.json').read_text())['packages']['node_modules/wrangler']
+        self.assertEqual(locked['version'], pin)
+        self.assertRegex(locked['integrity'], r'^sha512-')
+        for workflow in WORKFLOWS:
+            text = workflow.read_text()
+            self.assertEqual(set(re.findall(r'wranglerVersion: "([^"]+)"', text)), {pin}, workflow.name)
+            self.assertIn('npm ci', text, f'{workflow.name}: the locked copy is installed before Cloudflare gets a token')
+        for script in sorted((ROOT / 'scripts').glob('*')):
+            if script.suffix in ('.py', '.sh', '.cjs', '.mjs') and script.name != Path(__file__).name:
+                self.assertNotIn(pin, script.read_text(), f'{script.name} should read .wrangler-version')
+
+class PublicFilesTests(unittest.TestCase):
+    def test_no_guide_or_setting_holds_a_personal_address(self):
+        # This repository is public and its setup steps ask for an address. The message gives line numbers, never the address.
+        webmail = re.compile(r'(?i)[\w.%+-]+@(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|proton|protonmail|aol)\.(com|me)\b')
+        for path in [*ROOT.glob('*.md'), *ROOT.glob('docs/**/*.md'), ROOT / 'wrangler.toml']:
+            lines = [n for n, line in enumerate(path.read_text().splitlines(), 1) if webmail.search(line)]
+            self.assertEqual(lines, [], f'{path.relative_to(ROOT)}: use you@example.com')
+
+class DocsTests(unittest.TestCase):
+    """Guides drift when files move. These fail when a link, a script, a command or a pointer from code stops being true."""
+    GUIDES = [*ROOT.glob('*.md'), *ROOT.glob('docs/**/*.md')]
+    # Dated records keep the names of their day.
+    LIVE = [path for path in GUIDES if not re.search(r'CHANGELOG|project-review|remediation-\d|/archive/|/superpowers/', path.as_posix())]
+
+    @staticmethod
+    def prose(path):
+        return re.sub(r'(?ms)^ *```.*?^ *```|`[^`\n]*`', '', path.read_text())
+
+    @staticmethod
+    def anchors(path):
+        headings = re.findall(r'(?m)^#+ (.+)$', re.sub(r'(?ms)^ *```.*?^ *```', '', path.read_text()))
+        return {re.sub(r'[^\w\- ]', '', re.sub(r'\]\([^)]*\)', '', heading).strip().lower()).replace(' ', '-') for heading in headings}
+
+    def test_every_link_between_guides_opens(self):
+        broken = []
+        for path in self.GUIDES:
+            for target in re.findall(r'\]\(([^)\s]+)\)', self.prose(path)):
+                if re.match(r'(https?|mailto|tel):', target):
+                    continue
+                name, _, anchor = target.partition('#')
+                linked = (path.parent / name).resolve() if name else path
+                # An absolute path opens on one computer only, so it counts as broken even when the file is there.
+                if name.startswith('/') or ROOT not in linked.parents or not linked.exists() or (
+                        anchor and linked.suffix == '.md' and anchor not in self.anchors(linked)):
+                    broken.append(f'{path.relative_to(ROOT)} -> {target}')
+        self.assertEqual(broken, [])
+
+    def test_guides_name_real_scripts_and_commands(self):
+        missing = set()
+        for path in self.LIVE:
+            text, name = path.read_text(), path.relative_to(ROOT)
+            missing |= {f'{name}: {script}' for script in re.findall(r'\bscripts/[\w-]+\.(?:py|sh|cjs|mjs)\b', text) if not (ROOT / script).is_file()}
+            missing |= {f'{name}: ./wf {command}' for command in re.findall(r'\./wf ([a-z][a-z-]*)', text) if command not in wf.COMMANDS}
+        self.assertEqual(sorted(missing), [])
+        guide = (ROOT / 'docs/operator-guide.md').read_text()
+        self.assertEqual([command for command in wf.COMMANDS if f'./wf {command}' not in guide], [], 'missing from the operator guide')
+
+    def test_code_points_at_guides_that_exist(self):
+        for name in ('wrangler.toml', 'scripts/package.py', 'scripts/stage.py', 'scripts/mcp_server.py'):
+            # docs/plan-review.md is made inside a client copy, not here.
+            for guide in set(re.findall(r'docs/[\w/-]+\.md', (ROOT / name).read_text())) - {'docs/plan-review.md'}:
+                self.assertTrue((ROOT / guide).is_file(), f'{name} names {guide}')
+
+    def test_claude_md_only_points_at_agents_md(self):
+        # GitNexus writes its block into both files unless .gitnexusrc says not to. Every session then reads it twice.
+        self.assertEqual((ROOT / 'CLAUDE.md').read_text().strip(), '@AGENTS.md')
+
+class SpamCheckTests(unittest.TestCase):
+    def test_the_page_and_the_endpoint_name_the_same_action(self):
+        # The endpoint refuses a check solved for another action. Renaming it on one side alone would refuse every real visitor.
+        page = re.search(r"\baction: '([\w-]+)'", (ROOT / 'assets/js/contact.js').read_text()).group(1)
+        self.assertIn(f"result.action === '{page}'", (ROOT / 'functions/api/contact.js').read_text())
+
+class HeaderTests(unittest.TestCase):
+    def test_https_only_covers_this_address_and_not_every_subdomain(self):
+        # A client's domain can have an older http-only subdomain. With includeSubDomains it would stop working for a year.
+        rule = re.search(r'Strict-Transport-Security: (.*)', (ROOT / 'static/_headers').read_text()).group(1)
+        self.assertEqual(rule.strip(), 'max-age=31536000')
 
 if __name__ == '__main__':
     unittest.main()

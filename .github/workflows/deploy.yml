@@ -39,12 +39,6 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      - name: Setup Hugo
-        uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
-        with:
-          hugo-version: '0.166.0'
-          extended: true
-
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -61,7 +55,7 @@ jobs:
           npm ci
           pip install --quiet -r requirements-dev.txt
 
-      - name: Setup Dart Sass
+      - name: Install Pinned Hugo and Dart Sass
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/setup.py
@@ -109,18 +103,12 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      deployments: write
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-
-      - name: Setup Hugo
-        uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
-        with:
-          hugo-version: '0.166.0'
-          extended: true
+          persist-credentials: false
 
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -136,7 +124,7 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      - name: Setup Dart Sass
+      - name: Install Pinned Hugo and Dart Sass
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/setup.py
@@ -181,7 +169,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          # The Wrangler that scripts/check_contact.sh tests; keep the two in step. The action's own default is older.
+          # The copy npm ci just installed from package-lock.json. The action downloads its own only if this does not match it.
           wranglerVersion: "4.136.2"
           command: pages deploy public --project-name=258webco --branch=main
 

@@ -20,20 +20,16 @@ import csv
 from datetime import datetime, timezone
 import io
 import json
-import os
 from pathlib import Path
-import shlex
 import subprocess
 import sys
+import doctor
 
 ROOT = Path(__file__).resolve().parents[1]
-WRANGLER_VERSION = (ROOT / '.wrangler-version').read_text().strip() if (ROOT / '.wrangler-version').is_file() else '4.136.2'
-# Same pin as .wrangler-version. WRANGLER overrides it (the tests use a stand-in).
-WRANGLER = os.environ.get('WRANGLER', f'npx --yes wrangler@{WRANGLER_VERSION}')
 FIELDS = ['received', 'name', 'email', 'company', 'project-type', 'budget', 'message']
 
 def wrangler(*args):
-    result = subprocess.run([*shlex.split(WRANGLER), 'kv', 'key', *args, '--binding', 'ENQUIRY', '--remote'],
+    result = subprocess.run([*doctor.wrangler(), 'kv', 'key', *args, '--binding', 'ENQUIRY', '--remote'],
                             cwd=ROOT, capture_output=True, text=True)
     if result.returncode:
         raise SystemExit(f'wrangler failed ({result.returncode}). Are you logged in? Try: npx wrangler login\n{result.stderr.strip()}')
