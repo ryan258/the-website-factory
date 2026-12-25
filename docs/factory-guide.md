@@ -48,6 +48,7 @@ Running without `--write` previews the validated preset JSON to stdout and valid
 - `palette` and `font_pairing` (optional): the starting theme for the client copy and workshop example. Construction selects `earthworks` and `editorial` by default; a scaffold command can override either choice.
 - `approved_claims` (optional): claims the business has confirmed. See `scripts/claims.py`.
 - `contact_form` (optional): enquiry form wording for a client copy: `heading`, `company_label`, `company_help`, `type_label`, `type_placeholder`, `type_help`, `budget_label`, `budget_placeholder`, `budgets`, `budget_help`, `message_label`, `message_help`, `submit`, `preview_notice`, `disabled_note`. Written to the copy's `data/contact.yaml`; omitted keys keep the default wording. An empty `budgets` list (`[]`) removes the budget question, as the clinic, restaurant and nonprofit starters do. Field names stay fixed for the endpoint. The thank-you page takes its wording from the front matter of `content/contact/received.md`: `eyebrow`, `heading` and `body` once the form is on, `preview_heading` and `preview_body` while it is off.
+- `strings` (optional): fixed wording the templates add, such as table headings, "View %s" links and step 2 of the project brief. `data/strings.json` holds the defaults; list only the ones to change. A default with `%s` needs exactly one `%s`, where the item's name goes. Construction uses this to ask about the site.
 - `pages`: page title, description, and ordered section declarations. `home` and `contact` are required, and some page must include a `services` section (the contact form offers its items).
 - `sections`: the editorial content referenced by those declarations.
 
@@ -61,7 +62,7 @@ The first section must be the page's only `hero`. Reorder subsequent entries to 
 
 A page's `title`, optional `seo_title` and `description` in the preset control browser metadata. Its sections control what visitors see. Detail pages (a service, a project) use their own Markdown front matter. Update both when changing a page's purpose. `data/site.yaml` controls the real client identity, font, base light/dark palettes, contact details, and navigation labels. Preset tones style workshop previews and initialize the client's accent color when scaffolding. Edit `theme.accent` in the client copy for its final brand color.
 
-`data/modules.json` documents each module's variants, required fields, and page dependencies. The work module requires the work page. Image references must resolve to local assets. Module links (`url` fields) accept three kinds of address, and validation checks each one:
+`data/modules.json` documents each module's variants, required and optional fields, and page dependencies. The work module requires the work page. Image references must resolve to local assets. Module links (`url` fields) accept three kinds of address, and validation checks each one:
 
 - **A local page:** `/services/`. The page must be in the preset.
 - **A spot on a page:** `/services/#questions`. A section on that page must declare the anchor, like this: `{"module": "faq", "variant": "accordion", "content": "faq", "anchor": "questions"}`. Anchors are lowercase words joined by hyphens. They must not end in a number, and each one is used once per page. A section without an anchor keeps its automatic id.

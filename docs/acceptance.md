@@ -3,32 +3,36 @@
 One file for all acceptance evidence. **Current** is what is true today. **History** keeps
 earlier records unchanged, for reference; their numbers are not current results.
 
-## Current — 2026-12-24 factory baseline verified
+## Current — 2026-12-25 factory baseline verified
 
-The 39 component families (all 117 layouts, three per family), 12 presets, 7 contrast-checked palettes, and 5 font pairings are verified by `npm run verify` (`scripts/verify.py`):
+The 39 component families (all 117 layouts, three per family), 12 presets, 7 contrast-checked palettes, and 5 font pairings are verified by `npm run verify` (`scripts/verify.py`, on a clean copy) and by the browser checks, run in Chrome:
 
 | Check | Result |
 | --- | --- |
 | Component library regression (`node scripts/check_components.cjs`) | Pass: 39 families / 117 layouts, both arrangements (`Full width` and `Compare layouts`) and themes (`light`/`dark`), three widths (320, 900, 1440), unique instance IDs, three independent brief forms, no-JS keyboard controls, saved planner layouts |
 | 117-layout compilation & preservation (`python3 scripts/test_three_layouts.py`) | Pass: all 39 families have three distinct compilable layouts preserving example content |
 | Component expansion & item contracts (`python3 scripts/test_component_expansion.py`) | Pass: all 24 added layouts compile and preserve content; structured item field requirements enforced |
-| Generated schema consistency (`python3 scripts/test_schemas.py`) | Pass: 20 tests; schemas are up to date and valid |
+| Generated schema consistency (`python3 scripts/test_schemas.py`) | Pass: 22 tests; schemas are up to date and valid |
 | Contrast & library checks (`python3 scripts/test_library.py`) | Pass: site theme and 7 palettes reach 4.5:1 in light and dark mode |
-| MCP tool interfaces (`python3 scripts/test_mcp.py`) | Pass: 8 tests |
-| Factory core tests (`python3 scripts/test_factory.py`) | Pass: 21 tests |
+| MCP tool interfaces (`python3 scripts/test_mcp.py`) | Pass: 13 tests |
+| Factory core tests (`python3 scripts/test_factory.py`) | Pass: 24 tests |
+| Site details, menu, logo, search data, fixed wording, readiness, staging links (`python3 scripts/test_ready.py`) | Pass: 72 tests |
+| Focus rings (`check_workshop.cjs`, `browser-checks.cjs`) | Pass: every control in all 117 layouts and on every page of the 258 Web Co. site is 3:1 or better, light and dark |
+| Planner (`check_workflow.cjs`, `check_planner_fidelity.cjs`) | Pass: 11 behavior groups; 11 complete starter exports |
+| Packaged client site (`sh scripts/check_package.sh`) | Pass on Cloudflare's local runtime |
+| Contact endpoint (`node scripts/test_contact_endpoint.mjs`, `sh scripts/check_contact.sh`) | Pass: 59 cases, and the form paths on Cloudflare's local runtime |
+| Release rehearsal: the production build of 258 Web Co. in a throwaway copy, with a pretend approval | Pass: 13 pages, form on, only the 404 and thank-you pages hidden from search. Nothing was published |
+
+Not proven here: the changed workflows on GitHub, a real `./wf stage` or `--unstage`, and Turnstile with real keys.
 
 Evidence is recorded in `reports/component-expansion.json`. No Git submodules exist in this repository (`git submodule status` is clean, no `.gitmodules`).
 
 ## History — 2026-10-03 review verification passed
 
-The owner ran the following command locally. Run `20261003T230404161102Z`
+The owner ran the review script of the day (`verify_review.py`) locally. Run `20261003T230404161102Z`
 completed all 21 commands with exit code 0; the agent inspected the saved results
 and browser summaries without rerunning tests or builds. The project review
 corrections and creator workflow additions were committed and pushed on 2026-10-03.
-
-```sh
-python3 scripts/verify_review.py
-```
 
 That script was removed on 2026-12-24. `npm run verify` replaces it.
 

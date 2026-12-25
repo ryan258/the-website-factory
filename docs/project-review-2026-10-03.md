@@ -43,7 +43,7 @@ Fresh checks in this review:
 
 The browser probe did not rerun the complete workshop/variant suite. No full test suite, Lighthouse run, live AI request, real-device test, screen-reader session, live form submission, deployment, or external account inspection was performed. Browser launch initially failed under the execution sandbox; the focused probe completed outside that sandbox using temporary builds and an isolated profile. No existing planner storage was used.
 
-Local review evidence is saved under [reports/project-review-2026-10-03](/Users/ryanjohnson/Projects/the-website-factory/reports/project-review-2026-10-03). That directory is ignored by Git. Source verification and focused probes establish the findings below; screenshot inspection establishes only the visual observations described.
+Local review evidence is saved under reports/project-review-2026-10-03. That directory is ignored by Git. Source verification and focused probes establish the findings below; screenshot inspection establishes only the visual observations described.
 
 ## How the project works
 
@@ -71,14 +71,14 @@ The important source boundaries are:
 
 | Boundary | Main owners | What belongs there |
 | --- | --- | --- |
-| Content contract | [modules.json](/Users/ryanjohnson/Projects/the-website-factory/data/modules.json), [schemas.py](/Users/ryanjohnson/Projects/the-website-factory/scripts/schemas.py), [factory.py](/Users/ryanjohnson/Projects/the-website-factory/scripts/factory.py) | Types, required fields, variants, links, dependencies |
+| Content contract | [modules.json](../data/modules.json), [schemas.py](../scripts/schemas.py), [factory.py](../scripts/factory.py) | Types, required fields, variants, links, dependencies |
 | Authored business content | `data/presets/`, `data/site.yaml`, `data/contact.yaml`, `content/` | Pages, identity, copy, forms, detail stories |
-| Planning state | [workflow.js](/Users/ryanjohnson/Projects/the-website-factory/assets/js/workflow.js), [kit.html](/Users/ryanjohnson/Projects/the-website-factory/layouts/_default/kit.html) | Projects, editing, review, persistence, exports |
-| Compilation | [from_plan.py](/Users/ryanjohnson/Projects/the-website-factory/scripts/from_plan.py) | Normalize a plan into renderer data without inventing facts |
-| Scaffolding | [new_site.py](/Users/ryanjohnson/Projects/the-website-factory/scripts/new_site.py), [scaffold_core.py](/Users/ryanjohnson/Projects/the-website-factory/scripts/scaffold_core.py) | Copy sources, reset business-specific state, select resources |
-| Rendering | `layouts/`, `assets/scss/`, [build.py](/Users/ryanjohnson/Projects/the-website-factory/scripts/build.py) | Render selected content and safely reconcile owned output |
-| Evidence | [claims.py](/Users/ryanjohnson/Projects/the-website-factory/scripts/claims.py), [check_site.py](/Users/ryanjohnson/Projects/the-website-factory/scripts/check_site.py), [handover.py](/Users/ryanjohnson/Projects/the-website-factory/scripts/handover.py), browser scripts | Findings and the precise scope of verification |
-| Delivery | `functions/`, `wrangler.toml`, `.github/workflows/`, [enquiries.py](/Users/ryanjohnson/Projects/the-website-factory/scripts/enquiries.py) | Intake, hosting configuration, publication, inquiry operations |
+| Planning state | workflow.js, [kit.html](../layouts/_default/kit.html) | Projects, editing, review, persistence, exports |
+| Compilation | [from_plan.py](../scripts/from_plan.py) | Normalize a plan into renderer data without inventing facts |
+| Scaffolding | [new_site.py](../scripts/new_site.py), [scaffold_core.py](../scripts/scaffold_core.py) | Copy sources, reset business-specific state, select resources |
+| Rendering | `layouts/`, `assets/scss/`, [build.py](../scripts/build.py) | Render selected content and safely reconcile owned output |
+| Evidence | [claims.py](../scripts/claims.py), [check_site.py](../scripts/check_site.py), [handover.py](../scripts/handover.py), browser scripts | Findings and the precise scope of verification |
+| Delivery | `functions/`, `wrangler.toml`, `.github/workflows/`, [enquiries.py](../scripts/enquiries.py) | Intake, hosting configuration, publication, inquiry operations |
 
 This is a sensible overall architecture. Its maintenance cost comes from overlapping representations and policies: browser validation, model-plan schema, relaxed planner imports, preset schema, Python semantic rules, Hugo checks, output checks, claims checks, and handover rules. Some duplication is justified defense in depth. The problem is disagreement between those layers about scope, state, and readiness.
 
@@ -92,7 +92,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** expose explicit preset-only and whole-site checks, with scope in the result. Handover and a slug-based site check should include site data and retained Markdown. An unsaved preset can remain preset-only, clearly labeled. Update post-scaffold plan review to use the created client's source.
 
-**Acceptance:** CLI, MCP, and handover agree on a fixture containing claims in the preset, contact settings, and a retained detail page. [handover.py:57](/Users/ryanjohnson/Projects/the-website-factory/scripts/handover.py:57), [mcp_server.py:86](/Users/ryanjohnson/Projects/the-website-factory/scripts/mcp_server.py:86).
+**Acceptance:** CLI, MCP, and handover agree on a fixture containing claims in the preset, contact settings, and a retained detail page. [handover.py:57](../scripts/handover.py), [mcp_server.py:86](../scripts/mcp_server.py).
 
 ### F02 Normal client builds do not enforce claim approval
 
@@ -100,7 +100,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** define one release-readiness operation and require it for indexable/release builds. Keep preview builds permissive enough to work with drafts. Include whole-site claims, placeholder identity/contact checks, selected integrations, and an explicit approved-content state.
 
-**Acceptance:** a draft preview builds; the corresponding release fails with field-level findings until facts are confirmed. [build.py:233](/Users/ryanjohnson/Projects/the-website-factory/scripts/build.py:233), [new_site.py:20](/Users/ryanjohnson/Projects/the-website-factory/scripts/new_site.py:20).
+**Acceptance:** a draft preview builds; the corresponding release fails with field-level findings until facts are confirmed. [build.py:233](../scripts/build.py), [new_site.py:20](../scripts/new_site.py).
 
 ### F03 Handover can report on stale output as if it matched current source
 
@@ -108,7 +108,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** record input hashes, effective settings, preset/schema versions, tool versions, build arguments, and output hashes in a build receipt. Make readiness refuse stale or unidentified output. A report may still describe stale output, but must label it as such.
 
-**Acceptance:** editing any relevant content/configuration invalidates readiness; a rebuild restores a matched receipt. [handover.py:49](/Users/ryanjohnson/Projects/the-website-factory/scripts/handover.py:49).
+**Acceptance:** editing any relevant content/configuration invalidates readiness; a rebuild restores a matched receipt. [handover.py:49](../scripts/handover.py).
 
 ### F04 Important tests are outside the normal gates
 
@@ -116,7 +116,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** add the new unit test and the browser fidelity check to the appropriate gate lists, keeping local targeted commands available. Derive documentation from one check manifest where practical.
 
-**Acceptance:** deliberately breaking each contract makes its advertised gate fail. [package.json:17](/Users/ryanjohnson/Projects/the-website-factory/package.json:17), [deploy.yml:83](/Users/ryanjohnson/Projects/the-website-factory/.github/workflows/deploy.yml:83).
+**Acceptance:** deliberately breaking each contract makes its advertised gate fail. [package.json:17](../package.json), [deploy.yml:83](../.github/workflows/deploy.yml).
 
 ### F05 The new contractor entry point has an undisclosed dependency
 
@@ -124,7 +124,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** add a vertical manifest with required source version, interpreter/dependencies, supported presets, and its verification command. Preflight before copying and print one actionable fix. Normalize `~` paths consistently with generic setup.
 
-**Acceptance:** missing dependencies fail before output exists, with the specific environment/setup instruction; supported setups create the contractor copy. [vertical_site.py:21](/Users/ryanjohnson/Projects/the-website-factory/scripts/vertical_site.py:21).
+**Acceptance:** missing dependencies fail before output exists, with the specific environment/setup instruction; supported setups create the contractor copy. [vertical_site.py:21](../scripts/vertical_site.py).
 
 ### F06 Invalid MCP input can bypass useful diagnostics or terminate the server
 
@@ -132,7 +132,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** validate the request envelope before dispatch; return schema diagnostics before unsafe semantic traversal; reject malformed input without ending the server. Apply shape validation consistently to CLI-loaded presets too.
 
-**Acceptance:** malformed requests return field-level or protocol errors, and a subsequent valid request succeeds in the same session. [mcp_server.py:78](/Users/ryanjohnson/Projects/the-website-factory/scripts/mcp_server.py:78), [mcp_server.py:147](/Users/ryanjohnson/Projects/the-website-factory/scripts/mcp_server.py:147).
+**Acceptance:** malformed requests return field-level or protocol errors, and a subsequent valid request succeeds in the same session. [mcp_server.py:78](../scripts/mcp_server.py), [mcp_server.py:147](../scripts/mcp_server.py).
 
 ### F07 The MCP client-creation result overstates what happened
 
@@ -140,7 +140,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** make behavior consistent, or return explicit `created`, `validated`, `built`, and `checked` states with evidence paths and accurately describe each branch.
 
-**Acceptance:** callers can distinguish a source-only copy from a built and checked preview without reading server code. [mcp_server.py:104](/Users/ryanjohnson/Projects/the-website-factory/scripts/mcp_server.py:104).
+**Acceptance:** callers can distinguish a source-only copy from a built and checked preview without reading server code. [mcp_server.py:104](../scripts/mcp_server.py).
 
 ### F08 Dynamic contact responses lack the advertised security headers
 
@@ -148,7 +148,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** give dynamic HTML/JSON/redirect/error responses an explicit shared header policy; check it in endpoint tests. Keep static-asset handling distinct. This is not a demonstrated injection vulnerability: the error message is HTML-escaped.
 
-**Acceptance:** all response paths carry the intended headers in local integration and a subsequent authorized hosted check. [contact.js:8](/Users/ryanjohnson/Projects/the-website-factory/functions/api/contact.js:8), [Cloudflare header documentation](https://developers.cloudflare.com/pages/configuration/headers/).
+**Acceptance:** all response paths carry the intended headers in local integration and a subsequent authorized hosted check. [contact.js:8](../functions/api/contact.js), [Cloudflare header documentation](https://developers.cloudflare.com/pages/configuration/headers/).
 
 ### F09 Form recovery and notification timing work against the visitor
 
@@ -156,7 +156,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** return stable error codes and accessible, specific recovery text. Once durable storage succeeds, schedule optional notification with `context.waitUntil`; retain synchronous success requirements when a webhook is the only delivery destination. Add an idempotency mechanism and distinguish stored, notified, and notification-failed states.
 
-**Acceptance:** wrong input, closed intake, rate limits, slow alerts, and retries each produce the intended visitor outcome without losing entered copy. [contact.js](/Users/ryanjohnson/Projects/the-website-factory/assets/js/contact.js), [endpoint:139](/Users/ryanjohnson/Projects/the-website-factory/functions/api/contact.js:139), [Cloudflare API reference](https://developers.cloudflare.com/pages/functions/api-reference/).
+**Acceptance:** wrong input, closed intake, rate limits, slow alerts, and retries each produce the intended visitor outcome without losing entered copy. [contact.js](../assets/js/contact.js), [endpoint:139](../functions/api/contact.js), [Cloudflare API reference](https://developers.cloudflare.com/pages/functions/api-reference/).
 
 ### F10 Client documentation describes capabilities removed from the client
 
@@ -164,7 +164,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** generate a concise client README and agent instruction file from a capability manifest. Include only valid commands, the selected profile, editing locations, backup/build/review instructions, and client-specific hosting setup. Provide a portable short launcher where supported.
 
-**Acceptance:** every command and local documentation link in a fresh client resolves and performs the advertised operation. [new_site.py:12](/Users/ryanjohnson/Projects/the-website-factory/scripts/new_site.py:12), [new_site.py:149](/Users/ryanjohnson/Projects/the-website-factory/scripts/new_site.py:149).
+**Acceptance:** every command and local documentation link in a fresh client resolves and performs the advertised operation. [new_site.py:12](../scripts/new_site.py), [new_site.py:149](../scripts/new_site.py).
 
 ### F11 Content and documentation still have competing authorities
 
@@ -180,7 +180,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** replace conformance language with the measured check, routes/states, tool version, and date. Keep a bounded set of human/assistive-technology checks for relevant journeys. Avoid turning every generated section into another manual audit obligation.
 
-**Acceptance:** all user-facing readiness and documentation language distinguishes automated findings, operator review, and actual conformance evaluation. [roadmap.md:25](/Users/ryanjohnson/Projects/the-website-factory/roadmap.md:25), [W3C evaluation guidance](https://www.w3.org/WAI/test-evaluate/tools/).
+**Acceptance:** all user-facing readiness and documentation language distinguishes automated findings, operator review, and actual conformance evaluation. [roadmap.md:25](../roadmap.md), [W3C evaluation guidance](https://www.w3.org/WAI/test-evaluate/tools/).
 
 ### F13 Output locking needs a portability and ordering correction
 
@@ -188,7 +188,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** use an explicit supported-platform lock abstraction, acquire it before inspecting/mutating destination state, and fail closed on lock errors. Re-read the manifest under the lock. Preserve the existing ownership/conflict protections.
 
-**Acceptance:** missing-platform support produces a clear preflight error or supported fallback; an interleaved-build regression verifies that the second build cannot publish from a stale snapshot. [build.py:29](/Users/ryanjohnson/Projects/the-website-factory/scripts/build.py:29), [build.py:78](/Users/ryanjohnson/Projects/the-website-factory/scripts/build.py:78).
+**Acceptance:** missing-platform support produces a clear preflight error or supported fallback; an interleaved-build regression verifies that the second build cannot publish from a stale snapshot. [build.py:29](../scripts/build.py), [build.py:78](../scripts/build.py).
 
 ### F14 Business-site assumptions prevent important creator use cases
 
@@ -196,7 +196,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** separate document invariants from profile-specific business requirements. Add explicit page and contact modes, and safely validated outbound navigation links. Keep the ban on externally loaded scripts/fonts/assets as a separate policy.
 
-**Acceptance:** a one-page creator portfolio with an approved external next step validates without inventing services or adding an irrelevant inquiry form. [factory.py](/Users/ryanjohnson/Projects/the-website-factory/scripts/factory.py), [from_plan.py:132](/Users/ryanjohnson/Projects/the-website-factory/scripts/from_plan.py:132), [compose.html](/Users/ryanjohnson/Projects/the-website-factory/layouts/partials/factory/compose.html).
+**Acceptance:** a one-page creator portfolio with an approved external next step validates without inventing services or adding an irrelevant inquiry form. [factory.py](../scripts/factory.py), [from_plan.py:132](../scripts/from_plan.py), [compose.html](../layouts/partials/factory/compose.html).
 
 ### F15 The truthfulness contract exceeds the claims checker's actual coverage
 
@@ -204,7 +204,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** label claim-scanner scope explicitly, remove or isolate unused demo content from the active business profile, and add a lightweight fact/asset ledger for consequential facts. Show new or changed facts for review rather than repeatedly asking for every unchanged statement.
 
-**Acceptance:** known facts have attributable sources; altered facts revoke their approval; demo content cannot become release content merely by selecting a section. [claims.py:119](/Users/ryanjohnson/Projects/the-website-factory/scripts/claims.py:119), [258webco.json](/Users/ryanjohnson/Projects/the-website-factory/data/presets/258webco.json).
+**Acceptance:** known facts have attributable sources; altered facts revoke their approval; demo content cannot become release content merely by selecting a section. [claims.py:119](../scripts/claims.py), [258webco.json](../data/presets/258webco.json).
 
 ### F16 Smoke checks do not prove release identity and are not a deployment gate
 
@@ -212,7 +212,7 @@ Priority P1 means fix before relying on the affected professional delivery workf
 
 **Solution:** expose a deliberately public, non-sensitive release identifier distinct from the private build inventory. Compare it after upload, and report unreachable/mismatched states clearly. Do not silently roll back or change domains without delegated authority.
 
-**Acceptance:** a previous otherwise healthy deployment fails the expected-release check; failed post-deploy verification produces an actionable report. [smoke.py](/Users/ryanjohnson/Projects/the-website-factory/scripts/smoke.py), [deploy.yml](/Users/ryanjohnson/Projects/the-website-factory/.github/workflows/deploy.yml).
+**Acceptance:** a previous otherwise healthy deployment fails the expected-release check; failed post-deploy verification produces an actionable report. [smoke.py](../scripts/smoke.py), [deploy.yml](../.github/workflows/deploy.yml).
 
 ## Deep review of the existing Git changes
 

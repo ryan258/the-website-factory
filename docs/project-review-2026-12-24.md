@@ -116,6 +116,11 @@ changelog, "Honest Drafts". The grounding check covers numbers, not names. A7–
 
 ### Batch W — front end and accessibility
 
+**Status, 2026-12-25:** W1–W14 done. See the changelog, "Front End & Accessibility". Smaller fixes were taken for
+W6 (the contact page is kept in step and checked; one facts object waits for R1), W10 (no IndexedDB) and W13 (the
+class test only). Left out of W14: unused CSS, spare fonts, `lastmod`, and a social image per page. W15, and the
+hero button that inner pages require but never show (W11), are look decisions for Ryan.
+
 | ID | Sev | Where | Problem | Fix |
 | --- | --- | --- | --- | --- |
 | W1 | High | `layouts/partials/mark.html`, `static/favicon.svg` | Every client site carries the factory glyph as its logo and a yellow favicon. | Add `site.logo` with a text fallback. Generate the favicon from theme colors. |
@@ -135,6 +140,11 @@ changelog, "Honest Drafts". The grounding check covers numbers, not names. A7–
 | W15 | Low | `data/modules.json` | 49 of 117 variants share identical markup with a sibling. | Call them layout options, or give third variants real structure. |
 
 ### Batch S — security and delivery
+
+**Status, 2026-12-25:** S1–S8 done. See the changelog, "Security & Delivery". Choices made: S1 asks DNS, not
+Cloudflare, so a record that points nowhere is not seen. S3 pins Wrangler but adds no lockfile. S6 drops
+`includeSubDomains` everywhere, 258webco.com included. S8: the files are clean, but older public commits and most
+commit author lines still show the address. Rewriting history is Ryan's decision.
 
 | ID | Sev | Where | Problem | Fix |
 | --- | --- | --- | --- | --- |
@@ -192,6 +202,7 @@ docs/
 | R5 | every client copy | Each client is a fork of about 40 scripts, kept in step by `upgrade.py`. Master-only tools ship to clients by a denylist. | Longer term: clients hold data only and the master builds them. Short term: switch to an allowlist. |
 | R6 | CLI | `--json` exists in five scripts with three shapes. Exit codes mix 1 and 2. | One shape. One exit-code rule. |
 | R7 | several | Author-specific values are hard-coded: the staging domain, schema URLs, sibling folders, sample image names. | One `data/agency.json`. Only worth doing if someone else will run this. See P9. |
+| R8 | `test_claims.py`, `test_library.py`, `test_starter.py`, `test_mcp.py` | Found 2026-12-25. These tests touch the real project. They edit `consultant.json` and `hugo.toml` for a moment, add a preset, and leave a made-up client, "stage-co", in the real `reports/staging.json`. A run stopped midway leaves an edit behind, and the test files cannot all run side by side. | Work on a temporary copy, as `test_ready.py` does. Let the register's path be set, as `WF_DRAFTS_DIR` does for drafts. The register part was fixed with Batch S. |
 
 ---
 

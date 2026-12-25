@@ -1,6 +1,6 @@
 # Component library: practical visitor needs
 
-The library now contains **39 component families / 117 reference variants — three layouts per family**. The planner reads the same module registry as the renderer, making all 39 families available under **Shape pages → Section to add**. Existing saved section names remain compatible.
+The library now contains **39 component families / 117 reference variants — three layouts per family**. See [the generated module reference](reference/modules.md) for the complete table of modules, layouts, required fields, presets, palettes, and font pairings. The planner reads the same module registry as the renderer, making all 39 families available under **Shape pages → Section to add**. Existing saved section names remain compatible.
 
 Choose a family to see its purpose and required content before adding a blank section. The new practical families also include copy and accessibility guidance. Section options retain that guidance and link to the corresponding reference layouts. AI prompt preparation includes the component's guidance; it does not connect to a service or create business facts.
 
@@ -83,7 +83,7 @@ For design tokens, atomic UI primitives (buttons, badges, marks), and interactiv
 
 ## Contracts and reuse
 
-`data/modules.json` defines variants, required fields, optional per-item required fields and allowed choices. Delivery and specification items require a value; document items require a value, URL, and link label; update items require a date label. Menu items require a price/scope value; events require when/where; support routes require a valid local URL and meaningful link label; service-fit and inclusion entries require a supported group. `scripts/factory.py` rejects missing or invalid structured values before building. The project brief module is a human-selected feature and is excluded from AI-drafted plans.
+`data/modules.json` defines variants, required and optional fields (for the section and for each item) and allowed choices. An optional field may be empty. A field outside the lists is still accepted, so a client copy with its own template can add one; a test holds the factory's own templates to exactly the fields listed. Delivery and specification items require a value; document items require a value, URL, and link label; update items require a date label. Menu items require a price/scope value; events require when/where; support routes require a valid local URL and meaningful link label; service-fit and inclusion entries require a supported group. `scripts/factory.py` rejects missing or invalid structured values before building. The project brief module is a human-selected feature and is excluded from AI-drafted plans.
 
 `data/examples.json` supplies catalog samples. `layouts/partials/factory/practical.html` renders the earlier practical families, and `collection.html` renders the eight additions through the same module entry point used by client compositions. Add a module to a selected preset's ordered sections and supply its required content to use it in a built client site. No new sections were automatically added to the agency storefront.
 

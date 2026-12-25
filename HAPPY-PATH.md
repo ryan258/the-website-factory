@@ -46,7 +46,7 @@ Tested end to end on a throwaway copy (2026-11-30): new → facts → approve �
 6. **Owner review** — the client reads it; you record it with `./wf approve --by NAME`.
 7. **Contact choice** (owner) — form on (needs the client's own KV, see the copy's
    `wrangler.toml`), or set `contact_mode` to `email` or `link` in the preset.
-8. **Hand over** — `./wf handover`, then `./wf eject ../client-delivery` for the plain Hugo copy.
+8. **Hand over** — `./wf handover`, then choose a delivery mode in [docs/delivery.md](docs/delivery.md) (managed Pages, `./wf package` for client-owned HTML, or `./wf eject` for plain Hugo).
 9. **Go live** (owner only) — follow the copy's `docs/cloudflare-setup.md`, then add the
    live URL to `care-sites.txt` so `./wf care` watches it.
 10. **Keep it current** — after a factory change is committed, from this folder:

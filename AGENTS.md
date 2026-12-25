@@ -23,7 +23,8 @@ site is the `258webco` preset (258 Web Co.).
 - `./wf` is the short command layer (`./wf --help`). `./wf status` shows what is stale and
   the next step; `./wf check` builds and runs the strict claims and contrast checks.
 - The MCP server `scripts/mcp_server.py` (in `.mcp.json`) exposes the factory as tools. Run
-  `validate_preset`, `check_claims`, and `compile_plan` before editing JSON by hand.
+  `validate_preset`, `check_claims`, and `compile_plan` before editing JSON by hand. Its `stage_site`
+  and `draft_plan` tools are off until Ryan sets `WF_ALLOW`. Never set it yourself.
 - `--json` on `factory.py`, `build.py`, or `check_site.py` gives each error a stable `code`,
   usually a JSON pointer `path` to the field at fault, and a `hint`. Repair that field, then
   validate again.
@@ -41,15 +42,17 @@ site is the `258webco` preset (258 Web Co.).
 | Selected preset | `data/factory.json` |
 | Module contracts | `data/modules.json` |
 | Pages, sections, copy | `data/presets/<preset>.json` |
-| Name, nav, theme, business details | `data/site.yaml` (name must match the preset) |
+| Name, logo, nav, theme, business details | `data/site.yaml` (name must match the preset; email and phone must match the contact page, `./wf facts` sets both) |
+| Fixed visitor wording (table headings, link labels, project brief step 2) | `data/strings.json`; a preset's `strings` overrides it |
 | Accent tones | `data/tones.json` (must match `$tones` in `assets/scss/abstracts/_variables.scss`) |
 | Validation | `scripts/factory.py` |
 | Contact endpoint | `functions/api/contact.js` (Cloudflare Pages Function: KV storage, plus email via Cloudflare Email Sending when its four settings exist) |
 | Deploy | `.github/workflows/deploy.yml` (manual `workflow_dispatch` only); previews: `preview.yml` |
 | Client staging | `scripts/stage.py` (`./wf stage`): `https://<client-name>.258webco.com/` (the name in the copy's `wrangler.toml`), a static noindex Worker per copy |
-| Client-edited delivery | `scripts/package.py` (`./wf package`): readable pages plus a Worker for the client's own account; it reuses `functions/api/contact.js` |
-| Schemas (generated; run `scripts/schemas.py` after editing modules or tones) | `schemas/preset.schema.json`, `schemas/plan.schema.json` |
-| 258 Web Co. brand layer (newsprint editions, ☀/☾ toggle, sun/moon hero): gated by `brand` in `data/site.yaml`, which client copies drop. It overrides master selectors, so renaming one needs a check here | `assets/scss/brands/258webco.scss`, `assets/js/edition.js`, `layouts/partials/edition-art.html` |
+| Client-edited delivery | `scripts/package.py` (`./wf package`): readable pages plus a Worker for the client's own account; it reuses `functions/api/contact.js`. After a fix to that file, `./wf package --list` says who needs it |
+| Tool versions | `.hugo-version`, `.sass-version`, `.wrangler-version`. The last must match `package.json`, the lockfile and both workflows (`test_smoke.py` checks) |
+| Schemas & module reference (generated; run `scripts/schemas.py` after editing modules, tones, presets, palettes, or fonts) | `schemas/preset.schema.json`, `schemas/plan.schema.json`, `docs/reference/modules.md` |
+| 258 Web Co. brand layer (newsprint editions, ☀/☾ toggle, sun/moon hero): gated by `brand` in `data/site.yaml`, which client copies drop. It overrides master selectors, so renaming one needs a check here (`test_ready.py` fails when a class it styles is gone) | `assets/scss/brands/258webco.scss`, `assets/js/edition.js`, `layouts/partials/edition-art.html` |
 | Palettes (contrast-checked by `scripts/contrast.py`) | `data/palettes.json` |
 | Font pairings (self-hosted; each font needs `static/fonts/OFL-<name>.txt`) | `data/fonts.json` |
 
@@ -103,7 +106,7 @@ If the privacy-relevant behavior of the contact form changes (including setting
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence
 
-This project is indexed by GitNexus as **the-website-factory** (2077 symbols, 4966 relationships, 144 execution flows).
+This project is indexed by GitNexus as **the-website-factory**.
 
 > Index stale? Run `node .gitnexus/run.cjs analyze --index-only` from the project root — it auto-selects an available runner. No `.gitnexus/run.cjs` yet? Bootstrap with `npx`, `bunx`, or `pnpm dlx` — e.g. `bunx gitnexus@latest analyze` (npm 11 npx crash; #1939).
 

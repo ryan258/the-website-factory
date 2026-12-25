@@ -21,7 +21,7 @@ move, so re-check before quoting a number to a client.
 | Site hosting (Pages) | $0 | Static pages and images are free and unlimited. Free plan: 20,000 files per site, 25 MiB per file. |
 | Contact form (Pages Function + KV) | $0 | Free plan: 100,000 function requests a day. KV allows 1,000 writes a day. |
 | Email to `hello@theirdomain.com` | $0 | Email Routing forwards incoming mail to their existing inbox. Unlimited inbound. |
-| Sending mail *from* their domain | Not free | See [Part 4](#part-4--not-built-or-not-decided). |
+| Sending mail *from* their domain | Not free | See [Part 4](#part-4--not-built-not-decided-or-not-yet-confirmed). |
 
 One enquiry costs two KV writes (the enquiry and the rate-limit counter), so the free plan covers
 about 500 enquiries a day. That is far more than a small business receives.
@@ -201,7 +201,7 @@ Files over 25 MiB, or more than 20,000 files in total, do not fit on free Pages.
 (10 GB free, no download fees) can hold them, served from a custom domain such as
 `media.<their-domain>`. **The factory does not support this yet.** The site's security policy only
 allows images from the site's own address, and the output check rejects images from another origin. See
-[Part 4](#part-4--not-built-or-not-decided). Decided 2026-10-14: not supported. Do not set up R2 for a client; tell the client images ship with the site.
+[Part 4](#part-4--not-built-not-decided-or-not-yet-confirmed). Decided 2026-10-14: not supported. Do not set up R2 for a client; tell the client images ship with the site.
 
 ### 8. Deploying updates later
 

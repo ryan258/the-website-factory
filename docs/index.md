@@ -18,6 +18,7 @@ Start with the first three. The rest are for a specific job.
 | [Agency workflow](agency-workflow.md) | The brief-to-handover cycle: storefront outside, factory inside. |
 | [Factory guide](factory-guide.md) | Shape a client site from a preset: remove what does not earn its place. |
 | [Component library](component-library.md) | Choose among the 39 section families and 117 layouts. |
+| [Module & preset reference](reference/modules.md) | Generated table of every module, layout, preset, palette, and font pairing. |
 | [Starter guide](starter-guide.md) | Hand a fresh client copy over. |
 
 ## Hosting and domains

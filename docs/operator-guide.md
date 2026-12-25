@@ -23,14 +23,15 @@ must not exist. Use `./wf new ../my-site --name "My Site" --preset creator-write
 when the choices are already known. In the client copy, `facts` walks through the
 confirmed business details in `data/site.yaml` (tagline, description, address,
 email, phone, hours, location, footer notice, and social-card caption) one question at a
-time, validating syntax and saving atomically. `review` groups changed fields by page
+time, validating syntax and saving atomically. It also sets the Email, Phone and Hours items on
+the contact page, and the build stops if that page shows a different email or phone. `review` groups changed fields by page
 with `old -> new` text since owner review (pass `--page SLUG` to narrow it); `approve --by NAME`
 also accepts `--page SLUG` for incremental sign-off. `questions` turns open placeholders,
 claims, and missing facts into an email-ready Markdown questionnaire for the client.
 `launch-check` runs a read-only pre-flight check before going live. `open` builds and serves
 the current source on localhost (`--watch` rebuilds automatically on edits). In the master,
 use `./wf open --workshop` for the planner, `./wf stage --list` / `--unstage NAME` to manage
-staging links, `./wf inbox ack` to clear handled undelivered-notice alerts, and `./wf cost`
+staging links, `./wf package --list` to see which handed-over sites need a form fix, `./wf inbox ack` to clear handled undelivered-notice alerts, and `./wf cost`
 to summarize recorded AI draft token usage. See [docs/delivery.md](delivery.md) to choose
 between staging, Cloudflare Pages, `./wf package`, and `./wf eject`. These commands perform
 local work unless noted (`stage`, `care`, `inbox`). Nothing publishes a live site or enables intake.
@@ -49,16 +50,27 @@ changed automatically.
 | Subject | Authority |
 | --- | --- |
 | Composition, page title and description, copy and section order | Selected JSON in `data/presets/` |
-| Brand, shared contact details, navigation labels, fonts and colors | `data/site.yaml` |
+| Brand, logo, shared contact details, menu, fonts and colors | `data/site.yaml` |
+| Fixed wording the templates add (table headings, link labels) | `strings` in the preset; defaults in `data/strings.json` |
 | Detail pages and their metadata | Retained Markdown in `content/` |
 | Form budget choices and wording | `data/contact.yaml` |
 | Indexing, language and form rendering | `hugo.toml`, with supported explicit build overrides |
 | Per-deployment intake | Owner-controlled `wrangler.toml` and hosting configuration |
 
+A menu link is a page (`/services/`), a section (`/services/#questions`) or a full `https://`
+address. A link to a page the preset leaves out is left out of the menu too, and
+`./wf launch-check` names it. A one-page site starts with its anchored
+sections in the menu.
+
 The planner carries structured section content into its export. Its default view
 expands one section; “Show all section fields” restores the longer editor. Layout
 selectors and item controls edit the same content contract used by the compiler.
 Copy changes return the affected section to draft. Redo is available after undo.
+
+The project list can open, duplicate or delete a project. Delete asks first and downloads a
+backup. Typing is saved when the keys pause and when you leave the page. If the browser's
+storage is full, your edits stay on screen: export a backup, delete a project, and saving
+starts again with the next edit.
 
 “Save project file” uses the browser's file picker where supported and otherwise
 downloads a portable backup. Browser storage remains tied to its origin. A file
@@ -208,23 +220,34 @@ dispatch; no deployment occurred during remediation.
 ## Stage a client copy for review
 
 During development the client reviews their site at `https://<client-name>.258webco.com/`.
-The name comes from the copy's `wrangler.toml`, so two clients on the same preset get two links. The
-factory records each one in `reports/staging.json` and refuses to publish one client over another.
+The name comes from the copy's `wrangler.toml`, so two clients on the same preset get two links.
 From the factory:
 
 ```sh
-./wf stage ../client        # prints the link to send the client
-./wf stage ../client --draft   # the same, although claims are still unconfirmed
+./wf stage ../client             # prints the link to send the client
+./wf stage ../client --draft     # the same, although claims are still unconfirmed
+./wf stage --list                # every link, and the folder behind it
+./wf stage --unstage client      # remove one: the name in the link, or the copy's folder
 ```
+
+**An address that is already in use is refused.** Cloudflare's tool replaces whatever is on an address
+without asking, so the factory looks first. It goes ahead when nothing answers there, or when
+`reports/staging.json` says this same folder published it.
+
+- If what is there can go, add `--replace`. It never takes a link from another client's folder.
+- After `--unstage`, an address can take a few minutes to clear.
+- No network or no DNS means no answer, so staging stops rather than guess.
+- `--unstage` wants the name in the link. A name with no link here and none on Cloudflare is an error, not a success.
 
 A staging link is public, so the words are checked first. Until the owner approves the content
 (`./wf approve`), every staged page carries the line "Draft for review. This content is not approved
 for publishing." A site with unconfirmed claims (`./wf status`) is refused unless you add `--draft`.
 
-Run it again after each change; the link stays the same. Agents use the `stage_site` MCP
-tool, and only when asked. Each copy becomes a static-only Cloudflare Worker named
-`stage-<client-name>` in the 258webco account, and wrangler creates the subdomain's DNS record and
-certificate. Staging is never a release: it is always noindex (page tag and `X-Robots-Tag`),
+Run it again after each change; the link stays the same. The `stage_site` tool for agents is off
+until you switch it on (**What agents may run**, below).
+
+Each copy becomes a static-only Cloudflare Worker named `stage-<client-name>` in the 258webco account,
+and wrangler creates the subdomain's DNS record and certificate. Staging is never a release: it is always noindex (page tag and `X-Robots-Tag`),
 the contact form is off, no Functions or KV are deployed, and dotfiles are not uploaded. Anyone
 with the link can open it. It needs `npx wrangler login` once. A client named `www`, `mail`,
 `email`, `forms`, `api`, `staging` or `preview` is refused, because those subdomains are taken.
@@ -239,7 +262,7 @@ The client owns the finished site in their own Cloudflare account:
    If they will edit pages themselves, use `./wf package` and follow its `SETUP.md` instead of step 3.
 3. Set up hosting in their account (`docs/cloudflare-setup.md`), with the owner's approval for
    the release and for turning on the contact form.
-4. Remove staging: `npx wrangler delete --name stage-<client-name>`. Its DNS record goes with it.
+4. Remove staging from the factory: `./wf stage --unstage <client-name>`. Its DNS record goes with it.
 
 ## Upgrade a client copy
 
@@ -265,6 +288,42 @@ workflow file are written for each copy and are not compared; check those by han
 Copies made before 2026-12-03 do not record their factory commit. Pass it once with
 `--from COMMIT` (the factory commit from around the day the copy was made).
 
+## Send a fix to a packaged site
+
+A site made with `./wf package` has left the factory, so `./wf upgrade` cannot reach it. Its pages
+belong to the client. One file is still factory code: `contact.js`, which receives the contact form.
+
+```sh
+./wf package --list    # each domain, its folder, and whether its form code is current
+```
+
+The list lives in `reports/packages.json`. Drafts are not on it. When a site is marked **OLDER**, work in
+its packaged folder:
+
+1. Pull the client's latest changes first.
+2. Copy `functions/api/contact.js` from the factory over `contact.js`. Change nothing else.
+3. Read the changelog. If the form now keeps or sends something different, update their privacy page.
+4. Commit and push. Cloudflare publishes it from the repository.
+5. Send one real test enquiry. Then `./wf package --list` says "current".
+
+`package.json` in that folder pins the Wrangler version the factory tested, and its `made_from` says which
+factory commit the package came from.
+
+## What agents may run
+
+Agents drive the factory through its MCP server (`scripts/mcp_server.py`, set up in `.mcp.json`).
+
+- **Staging and paid drafting are off.** `stage_site` publishes in public and `draft_plan` spends money.
+  The simple way is to run the command yourself. To let an agent do it, add
+  `"env": {"WF_ALLOW": "stage"}` to the server's entry in `.mcp.json` and restart the agent. Use
+  `"draft"` for drafting, or `"stage draft"` for both. Take it out afterwards, and do not commit it
+  (a test fails if it is there). A new client copy never carries the switch.
+  An agent with a terminal could still run `./wf stage` itself. `AGENTS.md` tells it to wait for your word.
+- **Only copies this factory made.** The tools run scripts inside the folder they are given, so they
+  accept this project or a copy that carries the factory's seal, in the place where it was made.
+  Any other folder is refused before anything in it runs.
+- **An older, moved or restored copy needs its seal once:** `./wf upgrade ../client --write`.
+
 ## Backup and recover
 
 ```sh
@@ -274,7 +333,9 @@ Copies made before 2026-12-03 do not record their factory commit. Pass it once w
 ```
 
 Backups contain source, docs, schemas and supporting project metadata, excluding
-Git history, local environments and generated sites. Restore validates paths and
+Git history, local environments and generated sites. The lists of staging links and packaged
+sites are included. The key behind the copies' seals is not, so after a restore run
+`./wf upgrade ../client --write` once for each copy agents work in. Restore validates paths and
 requires a new destination. Keep copies off the machine when that level of recovery
 is needed. Previewing a saved plan creates a checked client and serves it; it does
 not make another API request. Direct preview from the browser editor remains a

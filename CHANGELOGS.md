@@ -4,6 +4,57 @@ All completed milestones, historical fixes, and major iterations for The Website
 
 ## Milestones
 
+### Review Fixes (2026-12-25)
+
+Found by a review of the uncommitted Batch W and S work, then fixed with a test each.
+
+- **`./wf stage --unstage` removes the right site.** A link named `stage-co` lost its `stage-` and the command went after `co`, then said "already gone". The name is now kept as typed. A name with no link here and none on Cloudflare is an error.
+- **A Mac with no DNS no longer reads as "address free".** macOS answers "unknown name" for every address when DNS is down. Staging believes that answer only when the studio's own address resolves.
+- **A damaged list is named.** A broken `reports/staging.json` or `reports/packages.json` gives one plain line, and `./wf package` stops before it writes a folder.
+- **Menu addresses are checked before Hugo runs (`SITE_MENU_LINK_INVALID`).** `./wf status` and the agents' validate tool called a bad menu link valid, and the build then stopped. A path starting `/\` is refused too.
+- **The contact facts check is steadier.** Opening times such as "8.00-17.00" are not read as a phone number. An extension in `data/site.yaml` is not a disagreement. Items titled "E-mail", "Email address", "Tel" or "Phone number" are checked and synced by `./wf facts` too.
+- **Form labels are not sample copy.** A preset's `strings` no longer block a new copy as unchanged starter wording. The claims check still reads them.
+- **An older construction copy needs its wording once.** `./wf upgrade` sends the new templates and `data/strings.json`, but never a client's preset. Copy the `strings` block from the factory's `data/presets/construction.json` into that copy's preset, or its project brief asks the general question. `data/strings.json` is reviewed content, so an approved copy shows a stale review after the upgrade.
+- **A client copy never inherits the agent switch.** `WF_ALLOW` is taken out of a new copy's `.mcp.json`, and a test fails if it is committed here.
+- **A stale Wrangler is not used.** The installed copy counts only at the version in `.wrangler-version`; otherwise the pinned one is fetched.
+- **Test guards that could not fail now can.** The brand-layer guard reads class attributes only, so `partial "footer.html"` no longer counts as the `footer` class. The focus-ring check sees a clear, zero-width or see-through ring. A test ties the Turnstile action in the page script to the one the endpoint expects.
+- **A `$` in a planner project name stays text.**
+- **Docs tests pass (start of Batch D).** `CLAUDE.md` is `@AGENTS.md` again and `.gitnexusrc` stops GitNexus rewriting it. The October review's links are relative, two anchors in the hosting guide work, and no guide names a script that is gone.
+
+Left as it was: `./wf upgrade` cannot tell a file the client deleted from one an older copy never had, so a copy made on 2026-12-24 may need `.wrangler-version` copied by hand. The staging and package lists are still written in one step.
+
+### Security & Delivery (2026-12-25)
+
+Batch S of `docs/project-review-2026-12-24.md`, items S1–S8, plus two faults found on the way.
+
+- **A release blocker is gone.** Since `11f03f1` the thank-you page is hidden from search, but the output checker refused any hidden page except the 404. Every public build and every finished `./wf package` would have stopped. A test now builds an approved site for the public.
+- **`./wf stage --unstage` works.** It ran inside the factory's own Pages project, where Wrangler refuses to delete a Worker. It now runs from an empty folder, and clears the entry when the Worker was already gone.
+- **Staging cannot take over an address (S1).** `./wf stage` looks the address up first and refuses one that is in use, unless this same folder published it. `--replace` allows it, but never for another client's link.
+- **AI tools are boxed in (S2).** The MCP tools run scripts only in this project, or in a copy that carries the factory's seal in the place it was made. `stage_site` and `draft_plan` are off until a person sets `WF_ALLOW`. An older, moved or restored copy needs `./wf upgrade FOLDER --write` once.
+- **Packaged sites can be kept up (S3).** Each one pins its Wrangler version, records the factory commit, and keeps the form's own log messages with Cloudflare's per-visit records off. `./wf package --list` shows whose form code is older than the factory's. The steps are in the operator guide, "Send a fix to a packaged site".
+- **Both lists are backed up (S4).** `./wf backup` includes `reports/staging.json` and `reports/packages.json`.
+- **The workflows hold less (S5, S7).** No checkout keeps its token, and an unused write permission is gone. Hugo and Sass both come from `scripts/setup.py`, which checks each download's SHA-256. Wrangler comes from the lockfile, here and in `./wf stage` and `./wf inbox`. A test fails when any two pins disagree.
+- **The https-only rule covers one address (S6).** `includeSubDomains` is gone from the pages and the contact endpoint, so an older http-only subdomain on a client's domain keeps working.
+- **The spam check looks at where it was solved (S7).** A Turnstile token from another website or another form is refused.
+- **No personal address in public files (S8).** A test keeps it out of the guides and `wrangler.toml`. Older commits still show it.
+
+### Front End & Accessibility (2026-12-25)
+
+Batch W of `docs/project-review-2026-12-24.md`, items W1–W14.
+
+- **Client sites carry their own mark (W1).** `logo: "images/<file>"` in `data/site.yaml` becomes the header mark and the tab icon. Without one, the header shows the name and the tab shows its first letter on the accent color. The factory mark now belongs to 258 Web Co. only.
+- **Focus rings are measured (W2).** `check_workshop.cjs` and `browser-checks.cjs` fail when a control's focus ring is missing or under 3:1, in light and dark mode. Axe does not check this.
+- **Planner projects can be duplicated and deleted (W3).** Delete asks first and downloads a backup.
+- **The planner keeps keyboard focus (W4)** when it redraws, and moves it somewhere sensible when a control is gone.
+- **Search data on every page (W5).** `schema.html` adds breadcrumbs, questions, services and menus from the sections a page really has. Events are left out, because presets hold no machine-readable date.
+- **Contact details cannot disagree (W6).** `./wf facts` also sets the Email, Phone and Hours items on the contact page. The build stops (`FACTS_DISAGREE`) when that page shows a different email or phone from `data/site.yaml`.
+- **Fixed wording is data (W7).** `data/strings.json` holds it, and a preset's `strings` overrides it. The project brief asks about slope and utilities only in the construction preset. New defaults: "Compare the options", "Options compared", "Suited to".
+- **Planner saving (W10).** Typing is one save when the keys pause, not one per key. The last words survive leaving the page. A full browser store no longer turns saving off for the session.
+- **The contract matches the templates (W11).** `data/modules.json` lists optional fields too. A test renders all 117 layouts and fails when a template prints a field that is not listed, or never prints one that is. Clearing an optional label or notice in the planner no longer blocks the compile.
+- **One-page menus (W12).** A one-page site starts with its anchored sections in the menu. A menu link with a missing anchor or an unsafe address stops the build, and `./wf launch-check` names links to pages the site does not have.
+- **Brand layer guard (W13).** A test fails when a class the 258 Web Co. layer styles is no longer in a template.
+- **Footer small print (W14)** is 12px, up from 10.4px, like the links beside it.
+
 ### Solo-Pro CLI, Harmony & Diff Hardening (2026-12-24)
 
 Follow-up polish, CI/pin alignment, and Tier 1 solo-pro operator tools on top of Batches L, A1–A6, and F1–F17.

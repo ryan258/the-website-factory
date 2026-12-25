@@ -199,6 +199,7 @@ Most people see nothing; a few get one box to tick. It is off until both keys be
 
 1. In the Cloudflare dashboard, open **Turnstile** → **Add widget**. Name it `258webco contact form`,
    add only the hostname `258webco.com`, and pick **Managed**. Make a separate widget for each site.
+   The form accepts only a check solved on the same address as the form, and on the contact form itself.
 2. Save the **secret key** as a Pages secret. Paste it when asked; it never goes in a file:
    ```sh
    npx wrangler pages secret put TURNSTILE_SECRET --project-name 258webco

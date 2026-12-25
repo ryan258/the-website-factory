@@ -13,4 +13,5 @@ One table for deciding how to preview, host, or hand over a client site.
 
 - **Never run `./wf upgrade` on an ejected or packaged folder.** Upgrades apply only to managed client copies made with `./wf new`.
 - **Always run `./wf launch-check`** before switching a site from `noindex` to live.
+- **A packaged site gets form fixes by hand.** `./wf package --list` says which ones need it; the steps are in the [operator guide](operator-guide.md#send-a-fix-to-a-packaged-site).
 - **Keep staging links temporary.** List active staging links with `./wf stage --list` and remove finished ones with `./wf stage --unstage <name>`.
