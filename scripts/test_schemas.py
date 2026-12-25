@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -21,6 +22,22 @@ def preset_schema():
 class SchemaTests(unittest.TestCase):
     def test_committed_schemas_are_current(self):
         self.assertEqual(schemas.main(['--check']), 0, 'run python3 scripts/schemas.py and commit schemas/')
+
+    def test_the_module_page_is_written_from_the_registry(self):
+        registry = schemas.load()[0]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(schemas, 'REFERENCE', Path(tmp) / 'reference'):
+            page = schemas.REFERENCE / 'modules.md'
+            self.assertEqual(schemas.main(['--check']), 0, 'a client copy has no docs/reference, so it owes no page')
+            schemas.REFERENCE.mkdir()
+            self.assertEqual(schemas.main(['--check']), 1, 'a missing page is out of date')
+            page.write_text(schemas.module_page(registry))
+            self.assertEqual(schemas.main(['--check']), 0)
+            for key, module in registry.items():
+                row = next(line for line in page.read_text().splitlines() if line.startswith(f'| `{key}` '))
+                for name in [*module['variants'], *module.get('item_required', [])]:
+                    self.assertIn(f'`{name}`', row, key)
+            for preset in (ROOT / 'data/presets').glob('*.json'):
+                self.assertIn(f'| `{preset.stem}` ', page.read_text())
 
     def test_every_preset_matches_the_schema(self):
         for path in (ROOT / 'data/presets').glob('*.json'):

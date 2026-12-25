@@ -75,4 +75,33 @@ async function preview(defaultOutput) {
 function watchCSP(page, into) {
   page.on('console', message => { if (/Content Security Policy/i.test(message.text())) into.push(`CSP: ${message.text()}`); });
 }
-module.exports = {ROOT, paths, launchOptions, preview, watchCSP};
+/* Every control whose keyboard focus ring is missing or under 3:1 against what is behind it, which axe does
+   not check. ponytail: it reads solid background colors, so a ring over a picture is not measured. */
+async function faintRings(page) {
+  return page.evaluate(() => {
+    const canvas = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+    const color = css => {
+      canvas.clearRect(0, 0, 1, 1); canvas.fillStyle = css; canvas.fillRect(0, 0, 1, 1);
+      return [...canvas.getImageData(0, 0, 1, 1).data];
+    };
+    const light = rgb => rgb.slice(0, 3).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+      .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+    const faint = [];
+    for (const el of document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex="0"]')) {
+      el.focus({focusVisible: true, preventScroll: true});
+      if (document.activeElement !== el) continue;  // hidden or disabled
+      const ring = getComputedStyle(el);
+      let behind = parseFloat(ring.outlineOffset) < 0 ? el : el.parentElement;
+      while (behind && color(getComputedStyle(behind).backgroundColor)[3] < 255) behind = behind.parentElement;
+      const back = behind ? color(getComputedStyle(behind).backgroundColor) : [255, 255, 255];
+      const drawn = color(ring.outlineColor);  // a see-through ring is as dark as what shows through it
+      const seen = drawn.slice(0, 3).map((v, i) => (v * drawn[3] + back[i] * (255 - drawn[3])) / 255);
+      const [high, low] = [seen, back].map(light).sort((a, b) => b - a);
+      const ratio = ring.outlineStyle === 'none' || parseFloat(ring.outlineWidth) === 0 ? 0 : (high + .05) / (low + .05);
+      if (ratio < 3) faint.push(`${ratio.toFixed(2)}:1 on "${(el.textContent || el.name || el.id).trim().slice(0, 40)}" in ${el.closest('section, header, footer, main')?.className || 'the page'}`);
+    }
+    return faint;
+  });
+}
+
+module.exports = {ROOT, paths, launchOptions, preview, watchCSP, faintRings};

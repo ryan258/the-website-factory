@@ -24,7 +24,7 @@
       `Project: ${fieldValue('project')}`,
       `Town or general location: ${fieldValue('location')}`,
       `Preferred timing: ${fieldValue('timing')}`,
-      `Access or site details: ${fieldValue('access') || 'Not provided'}`,
+      `${widget.querySelector('[data-brief-access-label]')?.dataset.briefAccessLabel || 'Other details'}: ${fieldValue('access') || 'Not provided'}`,
       '',
       `Name: ${fieldValue('name')}`,
       `Reply email: ${fieldValue('replyEmail')}`,

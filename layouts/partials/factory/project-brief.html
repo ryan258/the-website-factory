@@ -1,8 +1,8 @@
-{{ $d := .data }}{{ $prefix := .id }}
+{{ $d := .data }}{{ $prefix := .id }}{{ $t := partial "factory/strings.html" . }}
 <div class="project-brief project-brief--{{ .variant }}" data-project-brief data-recipient="{{ hugo.Data.site.email }}">
   <ol class="project-brief__progress" aria-label="Project brief steps">
     <li data-brief-indicator="0" aria-current="step"><span>01</span> The work</li>
-    <li data-brief-indicator="1"><span>02</span> The site</li>
+    <li data-brief-indicator="1"><span>02</span> {{ $t.brief_step }}</li>
     <li data-brief-indicator="2"><span>03</span> Reaching you</li>
   </ol>
   <form class="project-brief__form" data-brief-form autocomplete="on">
@@ -19,7 +19,7 @@
       <small class="project-brief__help" id="{{ $prefix }}-brief-project-help">Tell us what you want changed or built, what outcome you need, and any details you already know. It is fine to say what you are unsure about.</small>
     </fieldset>
     <fieldset data-brief-step hidden>
-      <legend><span>Step 2 of 3</span> What should we know about the site?</legend>
+      <legend><span>Step 2 of 3</span> {{ $t.brief_legend }}</legend>
       <label for="{{ $prefix }}-brief-location">Town or general location <span aria-hidden="true">*</span></label>
       <input id="{{ $prefix }}-brief-location" name="location" type="text" maxlength="120" required autocomplete="address-level2" aria-describedby="{{ $prefix }}-brief-location-help" placeholder="Avoid entering a full private address">
       <small class="project-brief__help" id="{{ $prefix }}-brief-location-help">Enter a town, neighborhood, or general area so the business can check service coverage. Do not enter a street address.</small>
@@ -32,9 +32,9 @@
         <option>Flexible or unsure</option>
       </select>
       <small class="project-brief__help" id="{{ $prefix }}-brief-timing-help">Choose your preference, not a confirmed appointment. Select “Flexible or unsure” if you do not have a date in mind.</small>
-      <label for="{{ $prefix }}-brief-access">Access or site details <span class="project-brief__optional">Optional</span></label>
-      <textarea id="{{ $prefix }}-brief-access" name="access" rows="3" maxlength="800" aria-describedby="{{ $prefix }}-brief-access-help" placeholder="Known access limits, slope, utilities, or other conditions."></textarea>
-      <small class="project-brief__help" id="{{ $prefix }}-brief-access-help">Mention conditions that could affect the work, such as access limits or known utilities. Leave blank if none apply or you are unsure.</small>
+      <label for="{{ $prefix }}-brief-access" data-brief-access-label="{{ $t.brief_access_label }}">{{ $t.brief_access_label }} <span class="project-brief__optional">Optional</span></label>
+      <textarea id="{{ $prefix }}-brief-access" name="access" rows="3" maxlength="800" aria-describedby="{{ $prefix }}-brief-access-help" placeholder="{{ $t.brief_access_placeholder }}"></textarea>
+      <small class="project-brief__help" id="{{ $prefix }}-brief-access-help">{{ $t.brief_access_help }}</small>
     </fieldset>
     <fieldset data-brief-step hidden>
       <legend><span>Step 3 of 3</span> How can the business reply?</legend>

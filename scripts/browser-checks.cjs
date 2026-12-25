@@ -2,7 +2,7 @@ const {chromium} = require('playwright');
 const {AxeBuilder} = require('@axe-core/playwright');
 const fs = require('node:fs');
 const path = require('node:path');
-const {ROOT, paths, launchOptions, preview, watchCSP} = require('./qa-paths.cjs');
+const {ROOT, paths, launchOptions, preview, watchCSP, faintRings} = require('./qa-paths.cjs');
 function noindexExpected() {
   const hugoToml = fs.readFileSync(path.join(ROOT, 'hugo.toml'), 'utf8');
   const match = hugoToml.match(/^\s*noindex\s*=\s*(\w+)/m);
@@ -146,6 +146,8 @@ async function editionChecks(browser, base, failures) {
         if (!response || response.status() !== 200) throw new Error(`${url}: expected HTTP 200`);
         await page.evaluate(() => document.fonts.ready);
         const axe = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+        const rings = await faintRings(page);
+        if (rings.length) failures.push(`${route} (${mode}) focus rings: ${rings.join(', ')}`);
         const h1 = await page.locator('h1').count();
         const noindex = await page.locator('meta[name="robots"]').evaluateAll(nodes => nodes[0]?.getAttribute('content') ?? null);
         const noindexOK = expectedNoindex ? (noindex === 'noindex') : (noindex !== 'noindex');

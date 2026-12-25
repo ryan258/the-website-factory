@@ -39,8 +39,18 @@
 <meta name="twitter:title" content="{{ $title }}">
 <meta name="twitter:description" content="{{ $description }}">
 <meta name="twitter:image" content="{{ $social.Permalink }}">
+{{/* The files in static/ are the 258 Web Co. mark. Any other site gets its own logo as the tab icon,
+     or its first letter on its accent color, so no client site carries the factory's icon. */}}
+{{ if hugo.Data.site.brand }}
 <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{ "apple-touch-icon.png" | relURL }}">
+{{ else if and hugo.Data.site.logo (resources.Get hugo.Data.site.logo) }}
+<link rel="icon" href="{{ (resources.Get hugo.Data.site.logo).RelPermalink }}">
+{{ else }}
+  {{ $initial := index (findRE `[\p{L}\p{N}]` hugo.Data.site.name 1) 0 | default "·" | upper }}
+  {{ $icon := printf `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="%s"/><text x="16" y="23" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" font-weight="700" fill="%s">%s</text></svg>` hugo.Data.site.theme.accent hugo.Data.site.theme.accent_text (htmlEscape $initial) | resources.FromString "icon.svg" }}
+<link rel="icon" href="{{ $icon.RelPermalink }}" type="image/svg+xml">
+{{ end }}
 {{ $font := hugo.Data.site.font }}
 <link rel="preload" href="{{ $font.file | relURL }}" as="font" type="font/woff2" crossorigin>
 {{ with $font.heading_file }}<link rel="preload" href="{{ . | relURL }}" as="font" type="font/woff2" crossorigin>{{ end }}
@@ -103,48 +113,4 @@
   {{ $briefJS := resources.Get "js/project-brief.js" | minify | fingerprint "sha384" }}
   <script src="{{ $briefJS.RelPermalink }}" integrity="{{ $briefJS.Data.Integrity }}" defer></script>
 {{ end }}
-{{ if .IsHome }}
-  {{ $info := hugo.Data.site.organization | default dict }}
-  {{ $org := dict "@context" "https://schema.org" "@type" ($info.type | default "Organization") "name" hugo.Data.site.name "url" site.BaseURL "description" hugo.Data.site.description }}
-  {{ with $info.area_served }}{{ $org = merge $org (dict "areaServed" .) }}{{ end }}
-  {{/* Only the parts that are filled in are published; ./wf facts asks for them. */}}
-  {{ $address := dict }}
-  {{ range $field, $key := dict "streetAddress" "street" "addressLocality" "locality" "addressRegion" "region" "postalCode" "postcode" "addressCountry" "country" }}
-    {{ with index $info $key }}{{ $address = merge $address (dict $field .) }}{{ end }}
-  {{ end }}
-  {{ if or $info.street $info.locality }}{{ $org = merge $org (dict "address" (merge $address (dict "@type" "PostalAddress"))) }}{{ end }}
-  {{ with $info.profiles }}{{ $org = merge $org (dict "sameAs" (findRE `\S+` .)) }}{{ end }}
-  {{/* schema.org gives opening hours to places, not to a plain Organization or NGO. */}}
-  {{ if and $info.opening_hours (not (in (slice "Organization" "NGO") ($info.type | default "Organization"))) }}
-    {{ $order := dict "Mo" 0 "Tu" 1 "We" 2 "Th" 3 "Fr" 4 "Sa" 5 "Su" 6 }}
-    {{ $names := slice "Monday" "Tuesday" "Wednesday" "Thursday" "Friday" "Saturday" "Sunday" }}
-    {{ $open := slice }}
-    {{ range split $info.opening_hours "," }}
-      {{ $part := findRESubmatch `^\s*(Mo|Tu|We|Th|Fr|Sa|Su)(?:-(Mo|Tu|We|Th|Fr|Sa|Su))? (\d\d:\d\d)-(\d\d:\d\d)\s*$` . }}
-      {{ if not $part }}{{ errorf "site.yaml opening_hours: %q is not in the form Mo-Fr 08:00-17:00" . }}{{ else }}
-        {{ $p := index $part 0 }}
-        {{ $first := index $order (index $p 1) }}
-        {{ $last := index $order (index $p 2 | default (index $p 1)) }}
-        {{ $days := slice }}
-        {{ range $i, $day := $names }}
-          {{ if cond (le $first $last) (and (ge $i $first) (le $i $last)) (or (ge $i $first) (le $i $last)) }}{{ $days = $days | append $day }}{{ end }}
-        {{ end }}
-        {{ $open = $open | append (dict "@type" "OpeningHoursSpecification" "dayOfWeek" $days "opens" (index $p 3) "closes" (index $p 4)) }}
-      {{ end }}
-    {{ end }}
-    {{ $org = merge $org (dict "openingHoursSpecification" $open) }}
-  {{ end }}
-  {{ if and hugo.Data.site.email (ne hugo.Data.site.email "hello@example.invalid") }}{{ $org = merge $org (dict "email" hugo.Data.site.email) }}{{ end }}
-  {{ with hugo.Data.site.phone }}{{ $org = merge $org (dict "telephone" .) }}{{ end }}
-  <script type="application/ld+json">{{ $org | jsonify | safeJS }}</script>
-{{ else if and (ne .Kind "404") (ne .Section "site-kit") (ne .Layout "received") }}
-  {{ $crumbs := slice (dict "@type" "ListItem" "position" 1 "name" hugo.Data.site.name "item" site.BaseURL) }}
-  {{ if and .Parent (not .Parent.IsHome) }}
-    {{ $crumbs = $crumbs | append (dict "@type" "ListItem" "position" 2 "name" .Parent.Title "item" .Parent.Permalink) }}
-    {{ $crumbs = $crumbs | append (dict "@type" "ListItem" "position" 3 "name" .Title "item" .Permalink) }}
-  {{ else }}
-    {{ $crumbs = $crumbs | append (dict "@type" "ListItem" "position" 2 "name" .Title "item" .Permalink) }}
-  {{ end }}
-  {{ $bc := dict "@context" "https://schema.org" "@type" "BreadcrumbList" "itemListElement" $crumbs }}
-  <script type="application/ld+json">{{ $bc | jsonify | safeJS }}</script>
-{{ end }}
+{{ partial "schema.html" . }}

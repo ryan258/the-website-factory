@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const {AxeBuilder}=require('@axe-core/playwright');
 const fs=require('node:fs');
 const path=require('node:path');
-const {ROOT,launchOptions,preview,watchCSP}=require('./qa-paths.cjs');
+const {ROOT,launchOptions,preview,watchCSP,faintRings}=require('./qa-paths.cjs');
 const expectedVariants=Object.values(JSON.parse(fs.readFileSync(path.join(ROOT,'data/modules.json'),'utf8'))).reduce((n,m)=>n+m.variants.length,0);
 (async()=>{
  let site;let browser;
@@ -14,11 +14,15 @@ const expectedVariants=Object.values(JSON.parse(fs.readFileSync(path.join(ROOT,'
   browser=await chromium.launch(launchOptions());
   const context=await browser.newContext();const page=await context.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));watchCSP(page,errors);
+  // The ring check has to notice a ring that cannot be seen: clear, hairless, or the page's own color. One plain ring is the control.
+  const probe=await context.newPage();await probe.setContent('<body style="background:#fff"><button style="outline:2px solid transparent">clear</button><button style="outline:0 solid #000">no width</button><button style="outline:2px solid rgba(0,0,0,.1)">faint</button><button style="outline:2px solid #000">plain</button>');
+  const unseen=await faintRings(probe);await probe.close();if(unseen.length!==3||unseen.some(x=>x.includes('plain')))failures.push(`the focus ring check missed an unseen ring: ${JSON.stringify(unseen)}`);
   for(const mode of ['light','dark']){
    await page.emulateMedia({colorScheme:mode});await page.setViewportSize({width:1200,height:900});
    await page.goto(base+'site-kit/catalog/');await page.evaluate(()=>document.fonts.ready);
    await page.locator('.kit-module').evaluateAll(nodes=>nodes.forEach(n=>n.open=true));
    const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+   const rings=await faintRings(page);if(rings.length)failures.push(`focus rings ${mode}: ${rings.join(', ')}`);
    const widths=[];
    for(const width of [320,390,600,900,1200]){
     await page.setViewportSize({width,height:900});

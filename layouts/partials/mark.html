@@ -1,5 +1,9 @@
-<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-<rect width="32" height="32" rx="4" fill="{{ hugo.Data.site.theme.accent }}"/>
-<path d="M7 24V13l6 4v-7l6 4V7h6v17H7Z" fill="{{ hugo.Data.site.theme.accent_text }}"/>
-<path d="M11 21h2m4 0h2m4 0h2" stroke="{{ hugo.Data.site.theme.accent }}" stroke-width="2"/>
-</svg>
+{{/* A site's own logo (site.yaml `logo`, a file under assets/images) comes first. The factory glyph is
+     the 258 Web Co. mark, so only that brand shows it; any other site shows its name alone. */}}
+{{ $s := hugo.Data.site }}
+{{ if $s.logo }}{{ $logo := resources.Get $s.logo }}{{ if not $logo }}{{ errorf "data/site.yaml: logo %q is not a file under assets/" $s.logo }}{{ else if strings.HasSuffix $s.logo ".svg" }}<img class="brand__logo" src="{{ $logo.RelPermalink }}" alt="" height="32">{{ else }}{{ $img := $logo.Resize "x64" }}<img class="brand__logo" src="{{ $img.RelPermalink }}" alt="" width="{{ div $img.Width 2 }}" height="32">{{ end }}
+{{ else if $s.brand }}<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+<rect width="32" height="32" rx="4" fill="{{ $s.theme.accent }}"/>
+<path d="M7 24V13l6 4v-7l6 4V7h6v17H7Z" fill="{{ $s.theme.accent_text }}"/>
+<path d="M11 21h2m4 0h2m4 0h2" stroke="{{ $s.theme.accent }}" stroke-width="2"/>
+</svg>{{ end }}

@@ -3,4 +3,4 @@
 {{ if not (findRE "^[A-Za-z][A-Za-z0-9 -]*$" hugo.Data.site.font.family) }}{{ errorf "font.family must be a plain font family name" }}{{ end }}
 {{ if or (in hugo.Data.site.font.file "..") (not (findRE "^fonts/[A-Za-z0-9_.-]+\\.woff2$" hugo.Data.site.font.file)) }}{{ errorf "font.file must be a local fonts/*.woff2 path" }}{{ end }}
 {{ if not (os.FileExists (printf "static/%s" hugo.Data.site.font.file)) }}{{ errorf "configured local font does not exist" }}{{ end }}
-{{ range hugo.Data.site.navigation }}{{ if not (findRE "^/([^/].*)?$" .url) }}{{ errorf "navigation URL must be a local path: %s" .url }}{{ end }}{{ end }}
+{{ range hugo.Data.site.navigation }}{{ if not (findRE `^(/([^/\\].*)?|https://[^\s/]+\.[^\s]+)$` .url) }}{{ errorf "data/site.yaml: a menu link must be a local path or a full https:// address: %s" .url }}{{ end }}{{ end }}

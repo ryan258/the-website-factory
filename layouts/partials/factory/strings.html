@@ -1,0 +1,5 @@
+{{/* The fixed wording the section templates print (table headings, link text, form labels): the
+     defaults in data/strings.json, with the preset's own "strings" laid over them. Takes the dict
+     a module partial was called with. */}}
+{{ $slug := hugo.Data.factory.preset }}{{ with .page }}{{ with .Params.preset }}{{ $slug = . }}{{ end }}{{ end }}
+{{ return (merge hugo.Data.strings ((index hugo.Data.presets $slug).strings | default dict)) }}

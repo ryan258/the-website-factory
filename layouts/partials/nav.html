@@ -1,11 +1,11 @@
+{{/* Menu links from data/site.yaml: a page of this site, "/page/#anchor" for one of its sections, or an
+     outside https:// address. Pages decide the menu: a link to a page the preset leaves out is left out
+     too, and ./wf launch-check names it. scripts/check_site.py checks the anchors in the finished pages. */}}
 {{ $page := . }}
-{{ range hugo.Data.site.navigation }}
-{{ if or (strings.HasPrefix .url "https://") (strings.HasPrefix .url "http://") }}
+{{ range $link := hugo.Data.site.navigation }}
+{{ if hasPrefix .url "https://" }}
 <a href="{{ .url }}">{{ .label }}</a>
-{{ else }}
-{{ $pathOnly := index (split .url "#") 0 }}
-{{ $key := strings.TrimSuffix "/" (strings.TrimPrefix "/" $pathOnly) | default "home" }}
-{{ if index (index hugo.Data.presets hugo.Data.factory.preset).pages $key }}
-<a href="{{ partial "url.html" .url }}"{{ if eq $page.RelPermalink (partial "url.html" $pathOnly) }} aria-current="page"{{ end }}>{{ .label }}</a>
+{{ else }}{{ with site.GetPage (index (split .url "#") 0) }}
+<a href="{{ partial "url.html" $link.url }}"{{ if and (not (in $link.url "#")) (eq $page.RelPermalink .RelPermalink) }} aria-current="page"{{ end }}>{{ $link.label }}</a>
 {{ end }}{{ end }}{{ end }}
 {{ if and hugo.Data.factory.workshop (eq .Section "site-kit") }}<a href="{{ "site-kit/" | relURL }}"{{ if eq $page.Section "site-kit" }} aria-current="page"{{ end }}>Internal workshop</a>{{ end }}

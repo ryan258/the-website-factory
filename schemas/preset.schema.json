@@ -1010,6 +1010,104 @@
         }
       }
     },
+    "strings": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Fixed wording the section templates print (table headings, link text, form labels). Omitted keys keep the default in data/strings.json; \"%s\" stands for the item title.",
+      "properties": {
+        "comparison_label": {
+          "$ref": "#/$defs/text"
+        },
+        "comparison_caption": {
+          "$ref": "#/$defs/text"
+        },
+        "col_option": {
+          "$ref": "#/$defs/text"
+        },
+        "col_scope": {
+          "$ref": "#/$defs/text"
+        },
+        "col_best": {
+          "$ref": "#/$defs/text"
+        },
+        "col_price": {
+          "$ref": "#/$defs/text"
+        },
+        "col_includes": {
+          "$ref": "#/$defs/text"
+        },
+        "col_item": {
+          "$ref": "#/$defs/text"
+        },
+        "col_details": {
+          "$ref": "#/$defs/text"
+        },
+        "col_description": {
+          "$ref": "#/$defs/text"
+        },
+        "col_resource": {
+          "$ref": "#/$defs/text"
+        },
+        "col_day": {
+          "$ref": "#/$defs/text"
+        },
+        "col_hours": {
+          "$ref": "#/$defs/text"
+        },
+        "best_for": {
+          "$ref": "#/$defs/text"
+        },
+        "when": {
+          "$ref": "#/$defs/text"
+        },
+        "where": {
+          "$ref": "#/$defs/text"
+        },
+        "fit_yes": {
+          "$ref": "#/$defs/text"
+        },
+        "fit_other": {
+          "$ref": "#/$defs/text"
+        },
+        "included": {
+          "$ref": "#/$defs/text"
+        },
+        "excluded": {
+          "$ref": "#/$defs/text"
+        },
+        "view_item": {
+          "type": "string",
+          "pattern": "^[^%]*%s[^%]*$"
+        },
+        "explore_item": {
+          "type": "string",
+          "pattern": "^[^%]*%s[^%]*$"
+        },
+        "read_item": {
+          "type": "string",
+          "pattern": "^[^%]*%s[^%]*$"
+        },
+        "image_alt": {
+          "type": "string",
+          "pattern": "^[^%]*%s[^%]*$"
+        },
+        "brief_step": {
+          "$ref": "#/$defs/text"
+        },
+        "brief_legend": {
+          "$ref": "#/$defs/text"
+        },
+        "brief_access_label": {
+          "$ref": "#/$defs/text"
+        },
+        "brief_access_placeholder": {
+          "$ref": "#/$defs/text"
+        },
+        "brief_access_help": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
     "approved_claims": {
       "type": "array",
       "items": {
@@ -1058,32 +1156,26 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
-        "notice": {
-          "$ref": "#/$defs/text"
-        },
-        "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
         "action": {
           "$ref": "#/$defs/action"
         },
+        "label": {
+          "type": "string"
+        },
         "secondary": {
           "$ref": "#/$defs/action"
+        },
+        "note": {
+          "type": "string"
+        },
+        "art": {
+          "type": "string"
         },
         "image": {
           "type": "string"
         },
         "imageAlt": {
-          "$ref": "#/$defs/text"
+          "type": "string"
         }
       }
     },
@@ -1098,29 +1190,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
+        "label": {
+          "type": "string"
         },
-        "body": {
-          "$ref": "#/$defs/text"
+        "intro": {
+          "type": "string"
         },
         "notice": {
-          "$ref": "#/$defs/text"
-        },
-        "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -1138,13 +1215,28 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "badge": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "scope": {
                 "type": "string"
               },
-              "imageAlt": {
+              "best": {
+                "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "phase": {
                 "type": "string"
               }
             }
@@ -1163,29 +1255,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
+        "label": {
+          "type": "string"
         },
-        "body": {
-          "$ref": "#/$defs/text"
+        "intro": {
+          "type": "string"
         },
         "notice": {
-          "$ref": "#/$defs/text"
-        },
-        "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -1203,8 +1280,26 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "badge": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
+              },
+              "scope": {
+                "type": "string"
+              },
+              "best": {
+                "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               },
               "image": {
                 "type": "string"
@@ -1228,29 +1323,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
+        "label": {
+          "type": "string"
         },
-        "body": {
-          "$ref": "#/$defs/text"
+        "intro": {
+          "type": "string"
         },
         "notice": {
-          "$ref": "#/$defs/text"
-        },
-        "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -1268,13 +1348,28 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "badge": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "scope": {
                 "type": "string"
               },
-              "imageAlt": {
+              "best": {
+                "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "phase": {
                 "type": "string"
               }
             }
@@ -1300,23 +1395,20 @@
         "body": {
           "$ref": "#/$defs/text"
         },
-        "notice": {
-          "$ref": "#/$defs/text"
-        },
         "label": {
-          "$ref": "#/$defs/text"
+          "type": "string"
         },
         "aside": {
-          "$ref": "#/$defs/text"
+          "type": "string"
         },
-        "note": {
-          "$ref": "#/$defs/text"
+        "image": {
+          "type": "string"
         },
-        "action": {
-          "$ref": "#/$defs/action"
+        "imageAlt": {
+          "type": "string"
         },
-        "secondary": {
-          "$ref": "#/$defs/action"
+        "notice": {
+          "type": "string"
         }
       }
     },
@@ -1331,29 +1423,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
+        "label": {
+          "type": "string"
         },
-        "body": {
-          "$ref": "#/$defs/text"
+        "intro": {
+          "type": "string"
         },
         "notice": {
-          "$ref": "#/$defs/text"
-        },
-        "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -1371,13 +1448,28 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "badge": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "scope": {
                 "type": "string"
               },
-              "imageAlt": {
+              "best": {
+                "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "initials": {
                 "type": "string"
               }
             }
@@ -1396,29 +1488,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
+        "label": {
+          "type": "string"
         },
-        "body": {
-          "$ref": "#/$defs/text"
+        "intro": {
+          "type": "string"
         },
         "notice": {
-          "$ref": "#/$defs/text"
-        },
-        "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -1435,15 +1512,6 @@
               },
               "text": {
                 "$ref": "#/$defs/text"
-              },
-              "url": {
-                "$ref": "#/$defs/link"
-              },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
               }
             }
           }
@@ -1462,29 +1530,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
-        },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
+          "type": "string"
         },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+        "intro": {
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -1502,13 +1555,28 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "badge": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "scope": {
                 "type": "string"
               },
-              "imageAlt": {
+              "best": {
+                "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "link_label": {
                 "type": "string"
               }
             }
@@ -1528,29 +1596,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
-        },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
+          "type": "string"
         },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+        "intro": {
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -1568,14 +1621,26 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "badge": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "scope": {
                 "type": "string"
               },
-              "imageAlt": {
+              "best": {
                 "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -1594,29 +1659,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
-        },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
+          "type": "string"
         },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+        "intro": {
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -1633,15 +1683,6 @@
               },
               "text": {
                 "$ref": "#/$defs/text"
-              },
-              "url": {
-                "$ref": "#/$defs/link"
-              },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
               }
             }
           }
@@ -1660,29 +1701,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
-        },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
+          "type": "string"
         },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+        "intro": {
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -1699,15 +1725,6 @@
               },
               "text": {
                 "$ref": "#/$defs/text"
-              },
-              "url": {
-                "$ref": "#/$defs/link"
-              },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
               }
             }
           }
@@ -1729,26 +1746,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
-        "notice": {
-          "$ref": "#/$defs/text"
-        },
-        "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
         "action": {
           "$ref": "#/$defs/action"
         },
-        "secondary": {
-          "$ref": "#/$defs/action"
+        "label": {
+          "type": "string"
         }
       }
     },
@@ -1768,26 +1770,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -1805,14 +1792,26 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "badge": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "scope": {
                 "type": "string"
               },
-              "imageAlt": {
+              "best": {
                 "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -1830,29 +1829,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
+        "label": {
+          "type": "string"
         },
-        "body": {
-          "$ref": "#/$defs/text"
+        "intro": {
+          "type": "string"
         },
         "notice": {
-          "$ref": "#/$defs/text"
-        },
-        "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -1870,13 +1854,31 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "badge": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "scope": {
                 "type": "string"
               },
-              "imageAlt": {
+              "best": {
+                "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "phase": {
+                "type": "string"
+              },
+              "link_label": {
                 "type": "string"
               }
             }
@@ -1896,29 +1898,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
-        },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
+          "type": "string"
         },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+        "intro": {
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -1936,14 +1923,26 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "badge": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "scope": {
                 "type": "string"
               },
-              "imageAlt": {
+              "best": {
                 "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -1962,29 +1961,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
-        },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
+          "type": "string"
         },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+        "intro": {
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2002,14 +1986,26 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "badge": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "scope": {
                 "type": "string"
               },
-              "imageAlt": {
+              "best": {
                 "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -2027,29 +2023,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
+        "label": {
+          "type": "string"
         },
-        "body": {
-          "$ref": "#/$defs/text"
+        "intro": {
+          "type": "string"
         },
         "notice": {
-          "$ref": "#/$defs/text"
-        },
-        "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2067,13 +2048,28 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "badge": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "scope": {
                 "type": "string"
               },
-              "imageAlt": {
+              "best": {
+                "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "phase": {
                 "type": "string"
               }
             }
@@ -2093,29 +2089,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
-        },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
+          "type": "string"
         },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+        "intro": {
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2133,14 +2114,26 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "badge": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "scope": {
                 "type": "string"
               },
-              "imageAlt": {
+              "best": {
                 "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -2158,29 +2151,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
+        "label": {
+          "type": "string"
         },
-        "body": {
-          "$ref": "#/$defs/text"
+        "intro": {
+          "type": "string"
         },
         "notice": {
-          "$ref": "#/$defs/text"
-        },
-        "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2198,13 +2176,28 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "badge": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "scope": {
                 "type": "string"
               },
-              "imageAlt": {
+              "best": {
+                "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "phase": {
                 "type": "string"
               }
             }
@@ -2223,29 +2216,14 @@
         "title": {
           "$ref": "#/$defs/text"
         },
-        "intro": {
-          "$ref": "#/$defs/text"
+        "label": {
+          "type": "string"
         },
-        "body": {
-          "$ref": "#/$defs/text"
+        "intro": {
+          "type": "string"
         },
         "notice": {
-          "$ref": "#/$defs/text"
-        },
-        "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2263,13 +2241,10 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
-              "url": {
-                "$ref": "#/$defs/link"
-              },
-              "image": {
+              "badge": {
                 "type": "string"
               },
-              "imageAlt": {
+              "span": {
                 "type": "string"
               }
             }
@@ -2293,26 +2268,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2330,15 +2290,6 @@
               },
               "text": {
                 "$ref": "#/$defs/text"
-              },
-              "url": {
-                "$ref": "#/$defs/link"
-              },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
               },
               "group": {
                 "enum": [
@@ -2367,26 +2318,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2404,15 +2340,6 @@
               },
               "text": {
                 "$ref": "#/$defs/text"
-              },
-              "url": {
-                "$ref": "#/$defs/link"
-              },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
               },
               "group": {
                 "enum": [
@@ -2441,26 +2368,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2477,15 +2389,6 @@
               },
               "text": {
                 "$ref": "#/$defs/text"
-              },
-              "url": {
-                "$ref": "#/$defs/link"
-              },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
               }
             }
           }
@@ -2508,26 +2411,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2545,13 +2433,19 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "when": {
+                "type": "string"
+              },
+              "place": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
+              "link_label": {
                 "type": "string"
               }
             }
@@ -2575,26 +2469,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2612,13 +2491,19 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "when": {
+                "type": "string"
+              },
+              "place": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
+              "link_label": {
                 "type": "string"
               }
             }
@@ -2642,26 +2527,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2680,17 +2550,20 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "value": {
+                "$ref": "#/$defs/text"
+              },
+              "when": {
+                "type": "string"
+              },
+              "place": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "link_label": {
                 "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
-              },
-              "value": {
-                "$ref": "#/$defs/text"
               }
             }
           }
@@ -2713,26 +2586,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2752,20 +2610,20 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
-              "url": {
-                "$ref": "#/$defs/link"
-              },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
-              },
               "when": {
                 "$ref": "#/$defs/text"
               },
               "place": {
                 "$ref": "#/$defs/text"
+              },
+              "value": {
+                "type": "string"
+              },
+              "url": {
+                "$ref": "#/$defs/link"
+              },
+              "link_label": {
+                "type": "string"
               }
             }
           }
@@ -2788,26 +2646,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2824,15 +2667,6 @@
               },
               "text": {
                 "$ref": "#/$defs/text"
-              },
-              "url": {
-                "$ref": "#/$defs/link"
-              },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
               }
             }
           }
@@ -2855,26 +2689,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2892,13 +2711,13 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
+              "link_label": {
                 "type": "string"
               }
             }
@@ -2922,26 +2741,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -2964,14 +2768,17 @@
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
-              },
               "link_label": {
                 "$ref": "#/$defs/text"
+              },
+              "when": {
+                "type": "string"
+              },
+              "place": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
               }
             }
           }
@@ -2994,33 +2801,18 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
-        "notice": {
-          "$ref": "#/$defs/text"
-        },
-        "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
-        },
         "services": {
           "type": "array",
           "minItems": 1,
           "items": {
             "$ref": "#/$defs/text"
           }
+        },
+        "notice": {
+          "$ref": "#/$defs/text"
+        },
+        "label": {
+          "type": "string"
         }
       }
     },
@@ -3040,26 +2832,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -3077,13 +2854,16 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "value": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
+              "link_label": {
                 "type": "string"
               }
             }
@@ -3107,26 +2887,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -3144,13 +2909,16 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "value": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
+              "link_label": {
                 "type": "string"
               }
             }
@@ -3174,26 +2942,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -3212,17 +2965,17 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "value": {
+                "$ref": "#/$defs/text"
+              },
+              "when": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "link_label": {
                 "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
-              },
-              "value": {
-                "$ref": "#/$defs/text"
               }
             }
           }
@@ -3245,26 +2998,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -3282,13 +3020,16 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "value": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
+              "link_label": {
                 "type": "string"
               }
             }
@@ -3312,26 +3053,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -3349,13 +3075,16 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "value": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
+              "link_label": {
                 "type": "string"
               }
             }
@@ -3379,26 +3108,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -3422,17 +3136,14 @@
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
-                "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
-              },
               "link_label": {
                 "$ref": "#/$defs/text"
               },
               "value": {
                 "$ref": "#/$defs/text"
+              },
+              "when": {
+                "type": "string"
               }
             }
           }
@@ -3455,26 +3166,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -3493,17 +3189,17 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "value": {
+                "$ref": "#/$defs/text"
+              },
+              "when": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "link_label": {
                 "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
-              },
-              "value": {
-                "$ref": "#/$defs/text"
               }
             }
           }
@@ -3526,26 +3222,11 @@
         "intro": {
           "$ref": "#/$defs/text"
         },
-        "body": {
-          "$ref": "#/$defs/text"
-        },
         "notice": {
           "$ref": "#/$defs/text"
         },
         "label": {
-          "$ref": "#/$defs/text"
-        },
-        "aside": {
-          "$ref": "#/$defs/text"
-        },
-        "note": {
-          "$ref": "#/$defs/text"
-        },
-        "action": {
-          "$ref": "#/$defs/action"
-        },
-        "secondary": {
-          "$ref": "#/$defs/action"
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -3564,17 +3245,17 @@
               "text": {
                 "$ref": "#/$defs/text"
               },
+              "when": {
+                "$ref": "#/$defs/text"
+              },
+              "value": {
+                "type": "string"
+              },
               "url": {
                 "$ref": "#/$defs/link"
               },
-              "image": {
+              "link_label": {
                 "type": "string"
-              },
-              "imageAlt": {
-                "type": "string"
-              },
-              "when": {
-                "$ref": "#/$defs/text"
               }
             }
           }

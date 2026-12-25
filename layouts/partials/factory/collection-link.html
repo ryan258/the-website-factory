@@ -1,2 +1,2 @@
-{{ $ctx := .context }}{{ $item := .item }}
-{{ with $item.url }}<a class="text-link" href="{{ if and $ctx.preview (index $ctx.targets .) }}{{ index $ctx.targets . }}{{ else }}{{ partial "url.html" . }}{{ end }}">{{ $item.link_label | default (printf "Read about %s" $item.title) }}</a>{{ end }}
+{{ $ctx := .context }}{{ $item := .item }}{{ $t := partial "factory/strings.html" $ctx }}
+{{ with $item.url }}<a class="text-link" href="{{ if and $ctx.preview (index $ctx.targets .) }}{{ index $ctx.targets . }}{{ else }}{{ partial "url.html" . }}{{ end }}">{{ $item.link_label | default (printf $t.read_item $item.title) }}</a>{{ end }}

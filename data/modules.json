@@ -12,7 +12,15 @@
       "intro",
       "action"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "secondary",
+      "note",
+      "art",
+      "image",
+      "imageAlt"
+    ]
   },
   "services": {
     "name": "Services",
@@ -26,7 +34,21 @@
       "title",
       "items"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro",
+      "notice"
+    ],
+    "item_optional": [
+      "badge",
+      "value",
+      "url",
+      "scope",
+      "best",
+      "bullets",
+      "phase"
+    ]
   },
   "work": {
     "name": "Selected work",
@@ -42,6 +64,21 @@
     ],
     "dependencies": [
       "work"
+    ],
+    "optional": [
+      "label",
+      "intro",
+      "notice"
+    ],
+    "item_optional": [
+      "badge",
+      "value",
+      "url",
+      "scope",
+      "best",
+      "bullets",
+      "image",
+      "imageAlt"
     ]
   },
   "process": {
@@ -56,7 +93,21 @@
       "title",
       "items"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro",
+      "notice"
+    ],
+    "item_optional": [
+      "badge",
+      "value",
+      "url",
+      "scope",
+      "best",
+      "bullets",
+      "phase"
+    ]
   },
   "about": {
     "name": "About",
@@ -71,7 +122,14 @@
       "intro",
       "body"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "aside",
+      "image",
+      "imageAlt",
+      "notice"
+    ]
   },
   "team": {
     "name": "People",
@@ -85,7 +143,21 @@
       "title",
       "items"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro",
+      "notice"
+    ],
+    "item_optional": [
+      "badge",
+      "value",
+      "url",
+      "scope",
+      "best",
+      "bullets",
+      "initials"
+    ]
   },
   "faq": {
     "name": "Questions",
@@ -99,7 +171,12 @@
       "title",
       "items"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro",
+      "notice"
+    ]
   },
   "pricing": {
     "name": "Scope & pricing",
@@ -114,7 +191,20 @@
       "items",
       "notice"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro"
+    ],
+    "item_optional": [
+      "badge",
+      "value",
+      "url",
+      "scope",
+      "best",
+      "bullets",
+      "link_label"
+    ]
   },
   "areas": {
     "name": "Service areas",
@@ -129,7 +219,19 @@
       "items",
       "notice"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro"
+    ],
+    "item_optional": [
+      "badge",
+      "value",
+      "url",
+      "scope",
+      "best",
+      "bullets"
+    ]
   },
   "testimonials": {
     "name": "Client voices",
@@ -144,7 +246,11 @@
       "items",
       "notice"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro"
+    ]
   },
   "stats": {
     "name": "At a glance",
@@ -159,7 +265,11 @@
       "items",
       "notice"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro"
+    ]
   },
   "cta": {
     "name": "Next step",
@@ -174,7 +284,10 @@
       "intro",
       "action"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label"
+    ]
   },
   "contact": {
     "name": "Get in touch",
@@ -190,7 +303,18 @@
       "items",
       "notice"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "badge",
+      "value",
+      "url",
+      "scope",
+      "best",
+      "bullets"
+    ]
   },
   "resources": {
     "name": "Useful reading",
@@ -204,7 +328,22 @@
       "title",
       "items"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro",
+      "notice"
+    ],
+    "item_optional": [
+      "badge",
+      "value",
+      "url",
+      "scope",
+      "best",
+      "bullets",
+      "phase",
+      "link_label"
+    ]
   },
   "comparison": {
     "name": "Compare options",
@@ -219,7 +358,19 @@
       "items",
       "notice"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro"
+    ],
+    "item_optional": [
+      "badge",
+      "value",
+      "url",
+      "scope",
+      "best",
+      "bullets"
+    ]
   },
   "before-after": {
     "name": "Before & after",
@@ -234,7 +385,19 @@
       "items",
       "notice"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro"
+    ],
+    "item_optional": [
+      "badge",
+      "value",
+      "url",
+      "scope",
+      "best",
+      "bullets"
+    ]
   },
   "features": {
     "name": "Features & capabilities",
@@ -248,7 +411,21 @@
       "title",
       "items"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro",
+      "notice"
+    ],
+    "item_optional": [
+      "badge",
+      "value",
+      "url",
+      "scope",
+      "best",
+      "bullets",
+      "phase"
+    ]
   },
   "logos": {
     "name": "Proof & partners",
@@ -263,7 +440,19 @@
       "items",
       "notice"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro"
+    ],
+    "item_optional": [
+      "badge",
+      "value",
+      "url",
+      "scope",
+      "best",
+      "bullets"
+    ]
   },
   "timeline": {
     "name": "Timeline & milestones",
@@ -277,7 +466,21 @@
       "title",
       "items"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro",
+      "notice"
+    ],
+    "item_optional": [
+      "badge",
+      "value",
+      "url",
+      "scope",
+      "best",
+      "bullets",
+      "phase"
+    ]
   },
   "bento": {
     "name": "Bento highlights",
@@ -291,7 +494,16 @@
       "title",
       "items"
     ],
-    "dependencies": []
+    "dependencies": [],
+    "optional": [
+      "label",
+      "intro",
+      "notice"
+    ],
+    "item_optional": [
+      "badge",
+      "span"
+    ]
   },
   "fit": {
     "name": "Is this right for you?",
@@ -319,7 +531,10 @@
         "fit",
         "alternative"
       ]
-    }
+    },
+    "optional": [
+      "label"
+    ]
   },
   "inclusions": {
     "name": "Included and outside scope",
@@ -347,7 +562,10 @@
         "included",
         "excluded"
       ]
-    }
+    },
+    "optional": [
+      "label"
+    ]
   },
   "preparation": {
     "name": "Preparation checklist",
@@ -366,7 +584,10 @@
     ],
     "dependencies": [],
     "copy_guidance": "List the material needed, why it helps, and alternatives if it is unavailable.",
-    "a11y_guidance": "Use a real list and plain instructions; do not make preparation depend on downloading a file."
+    "a11y_guidance": "Use a real list and plain instructions; do not make preparation depend on downloading a file.",
+    "optional": [
+      "label"
+    ]
   },
   "hours": {
     "name": "Opening hours",
@@ -385,7 +606,17 @@
     ],
     "dependencies": [],
     "copy_guidance": "Confirm timezone, regular hours, holiday exceptions, and whether visits need an appointment.",
-    "a11y_guidance": "Use day labels and readable time ranges. Explain closed days in words."
+    "a11y_guidance": "Use day labels and readable time ranges. Explain closed days in words.",
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "when",
+      "place",
+      "value",
+      "url",
+      "link_label"
+    ]
   },
   "visit": {
     "name": "Plan your visit",
@@ -404,7 +635,17 @@
     ],
     "dependencies": [],
     "copy_guidance": "Confirm the address, entrance, transport, parking, and access arrangements. Include a contact route for questions.",
-    "a11y_guidance": "Give written directions and specific access information; a map alone is insufficient."
+    "a11y_guidance": "Give written directions and specific access information; a map alone is insufficient.",
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "when",
+      "place",
+      "value",
+      "url",
+      "link_label"
+    ]
   },
   "menu": {
     "name": "Menu or service list",
@@ -426,6 +667,15 @@
     "a11y_guidance": "Keep the menu as readable text. Define symbols and do not hide key information in an image.",
     "item_required": [
       "value"
+    ],
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "when",
+      "place",
+      "url",
+      "link_label"
     ]
   },
   "events": {
@@ -449,6 +699,14 @@
     "item_required": [
       "when",
       "place"
+    ],
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "value",
+      "url",
+      "link_label"
     ]
   },
   "policies": {
@@ -468,7 +726,10 @@
     ],
     "dependencies": [],
     "copy_guidance": "Use the business-approved wording for booking, changes, cancellation, and other conditions. Record who maintains it.",
-    "a11y_guidance": "Use descriptive disclosure labels; keep essential terms visible near the relevant action."
+    "a11y_guidance": "Use descriptive disclosure labels; keep essential terms visible near the relevant action.",
+    "optional": [
+      "label"
+    ]
   },
   "glossary": {
     "name": "Terms explained",
@@ -487,7 +748,15 @@
     ],
     "dependencies": [],
     "copy_guidance": "Define only the terms the audience is likely to encounter. Prefer examples and everyday language.",
-    "a11y_guidance": "Pair each term with its definition using semantic definitions or labelled disclosures."
+    "a11y_guidance": "Pair each term with its definition using semantic definitions or labelled disclosures.",
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "value",
+      "url",
+      "link_label"
+    ]
   },
   "support": {
     "name": "Help and support routes",
@@ -510,6 +779,14 @@
     "item_required": [
       "url",
       "link_label"
+    ],
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "when",
+      "place",
+      "value"
     ]
   },
   "project-brief": {
@@ -529,7 +806,10 @@
     ],
     "dependencies": [],
     "copy_guidance": "Ask only for details useful to an initial conversation. Explain whether answers stay local and what happens after each handoff.",
-    "a11y_guidance": "Use labelled fields, visible progress, keyboard-operable steps, validation, and a clear completion state. Keep a no-JavaScript explanation."
+    "a11y_guidance": "Use labelled fields, visible progress, keyboard-operable steps, validation, and a clear completion state. Keep a no-JavaScript explanation.",
+    "optional": [
+      "label"
+    ]
   },
   "announcements": {
     "name": "Announcements",
@@ -548,7 +828,16 @@
     ],
     "dependencies": [],
     "copy_guidance": "Confirm the affected service, effective dates, and who updates or removes the notice.",
-    "a11y_guidance": "Use explicit headings and dates; static notices must not interrupt with live-region alerts."
+    "a11y_guidance": "Use explicit headings and dates; static notices must not interrupt with live-region alerts.",
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "value",
+      "when",
+      "url",
+      "link_label"
+    ]
   },
   "booking": {
     "name": "Booking and next steps",
@@ -567,7 +856,16 @@
     ],
     "dependencies": [],
     "copy_guidance": "State the real booking route, what constitutes confirmation, and how to request another contact method.",
-    "a11y_guidance": "Use an ordered list for sequential steps; give links meaningful labels. Do not imply that a request is a confirmed booking."
+    "a11y_guidance": "Use an ordered list for sequential steps; give links meaningful labels. Do not imply that a request is a confirmed booking.",
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "value",
+      "when",
+      "url",
+      "link_label"
+    ]
   },
   "delivery": {
     "name": "Delivery and collection",
@@ -589,6 +887,14 @@
     "a11y_guidance": "Keep each option and its conditions together in text; give tables row and column headings.",
     "item_required": [
       "value"
+    ],
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "when",
+      "url",
+      "link_label"
     ]
   },
   "access": {
@@ -608,7 +914,16 @@
     ],
     "dependencies": [],
     "copy_guidance": "Confirm specific entrance, seating, sensory, communication, and assistance arrangements with the owner. Avoid blanket accessibility claims.",
-    "a11y_guidance": "Keep written access details available without a map or phone call; label each disclosure clearly."
+    "a11y_guidance": "Keep written access details available without a map or phone call; label each disclosure clearly.",
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "value",
+      "when",
+      "url",
+      "link_label"
+    ]
   },
   "eligibility": {
     "name": "Eligibility and requirements",
@@ -627,7 +942,16 @@
     ],
     "dependencies": [],
     "copy_guidance": "Use owner-confirmed criteria and required documents. Explain alternatives and the review route without deciding eligibility for the visitor.",
-    "a11y_guidance": "State requirements in plain words and use a real list; do not rely on symbols or color."
+    "a11y_guidance": "State requirements in plain words and use a real list; do not rely on symbols or color.",
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "value",
+      "when",
+      "url",
+      "link_label"
+    ]
   },
   "downloads": {
     "name": "Documents and downloads",
@@ -651,6 +975,12 @@
       "url",
       "link_label",
       "value"
+    ],
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "when"
     ]
   },
   "specifications": {
@@ -673,6 +1003,14 @@
     "a11y_guidance": "Pair attribute names with values; use semantic definitions or tables and spell out units.",
     "item_required": [
       "value"
+    ],
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "when",
+      "url",
+      "link_label"
     ]
   },
   "updates": {
@@ -695,6 +1033,14 @@
     "a11y_guidance": "Keep dates as readable text and order the entries consistently; avoid conveying status through color alone.",
     "item_required": [
       "when"
+    ],
+    "optional": [
+      "label"
+    ],
+    "item_optional": [
+      "value",
+      "url",
+      "link_label"
     ]
   }
 }

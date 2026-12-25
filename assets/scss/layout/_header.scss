@@ -29,8 +29,14 @@
   min-width: 0;
 }
 
-.brand svg {
+.brand svg,
+.brand__logo {
   flex-shrink: 0;
+}
+
+.brand__logo {
+  width: auto;
+  height: 32px;
 }
 
 .brand > span {

@@ -662,5 +662,12 @@
       ],
       "notice": "No files are attached yet. Link each item to a real document before publishing."
     }
+  },
+  "strings": {
+    "brief_step": "The site",
+    "brief_legend": "What should we know about the site?",
+    "brief_access_label": "Access or site details",
+    "brief_access_placeholder": "Known access limits, slope, utilities, or other conditions.",
+    "brief_access_help": "Mention conditions that could affect the work, such as access limits or known utilities. Leave blank if none apply or you are unsure."
   }
 }
