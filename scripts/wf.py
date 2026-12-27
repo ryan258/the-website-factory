@@ -226,7 +226,7 @@ COMMANDS = {
     'eject': 'NEW_FOLDER: plain Hugo copy with no factory attached',
     'package': 'SITE_FOLDER NEW_FOLDER --domain NAME | --list: readable pages, form and Cloudflare settings for the client to own',
     'care': 'care-plan check of live sites in care-sites.txt (GET only)',
-    'inbox': 'stored contact-form enquiries: how many, how old, any nobody was told about (list, export, ack, delete also work)',
+    'inbox': 'stored contact-form enquiries: how many, how old, any nobody was told about (triage, list, export, ack, delete also work)',
     'upgrade': 'CLIENT_FOLDER [--write]: send committed factory fixes to a client copy (dry run first)',
     'stage': '[SITE_FOLDER] [--draft] [--replace] | --list | --unstage NAME: publish or manage https://<client>.258webco.com/ staging links',
 }

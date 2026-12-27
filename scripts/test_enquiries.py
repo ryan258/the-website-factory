@@ -122,6 +122,82 @@ class EnquiriesTests(unittest.TestCase):
             self.assertEqual(target.stat().st_mode & 0o077, 0)
             self.assertIn('new@example.com', target.read_text())
 
+    def triage_store(self):
+        def row(stamp, name, email, message='Hello'):
+            return {'name': name, 'email': email, 'company': '', 'project-type': 'Landing pages', 'budget': 'Not sure yet',
+                    'message': message, 'received': f'2026-10-{stamp:02d}T10:00:00.000Z'}
+        rows = [row(1, 'Ann Seller', 'Leads@Seller.invalid', 'PITCH ONE'), row(2, 'Bo Seller', 'leads@seller.invalid', 'PITCH TWO'),
+                row(3, 'Cy Seller', 'leads@seller.invalid', 'PITCH THREE'),
+                row(4, 'Real Client', 'client@shop.invalid', 'First note'), row(5, 'Real Client', 'client@shop.invalid', 'Second note'),
+                row(6, 'Real Client', 'client@shop.invalid', 'Third note'),
+                row(7, 'One Off', 'one@x.invalid', 'See <b>this</b>\nhttps://evil.invalid/x ' + 'long ' * 100)]
+        return {f"enquiry:{r['received']}:{i}": r for i, r in enumerate(rows)}
+
+    def test_triage_sets_aside_an_address_with_a_new_name_each_time_and_keeps_everyone_else(self):
+        fake = FAKE.replace(json.dumps(STORE), json.dumps(self.triage_store()))
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / 'read.md'
+            result = self.run_script('triage', '-o', str(target), fake=fake)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('7 enquiries: 3 set aside from 1 address with at least three distinct names, 4 to read.', result.stdout)
+            page = target.read_text()
+            self.assertEqual(target.stat().st_mode & 0o077, 0, 'personal data: owner only')
+        for kept in ('First note', 'Second note', 'Third note', 'client@shop.invalid', 'one@x.invalid'):
+            self.assertIn(kept, page, 'a real person who writes three times is still read')
+        self.assertNotIn('PITCH', page, 'set-aside text is not repeated')
+        self.assertIn('`leads@seller.invalid`: 3 messages under 3 names', page)
+        self.assertLess(page.index('First note'), page.index('See <b>'), 'oldest first')
+        self.assertNotIn('https://evil', page, 'a link in a message must not be clickable')
+        self.assertIn('https:// evil.invalid/x', page)
+        self.assertNotIn('long ' * 70, page, 'a long message is cut')
+
+    def test_triage_reads_an_export_file_without_calling_wrangler(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            export, target = Path(tmp) / 'enquiries.csv', Path(tmp) / 'read.md'
+            with export.open('w', newline='') as handle:
+                writer = csv.DictWriter(handle, fieldnames=['received', 'name', 'email', 'company', 'project-type', 'budget', 'message'])
+                writer.writeheader()
+                writer.writerows(self.triage_store().values())
+            result = self.run_script('triage', '--from', str(export), '-o', str(target), fake='import sys; sys.exit(3)')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('7 enquiries: 3 set aside from 1 address', result.stdout)
+            self.assertIn('Third note', target.read_text())
+
+    def test_triage_uncertain_senders_empty_and_aliases(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, report = Path(folder)/'source.csv', Path(folder)/'read.md'
+            header = 'received,name,email,message\n'
+            source.write_text(header + ''.join(f'1,{name},{email},[read](../note) **hello**\n'
+                                               for email in ('', 'unknown', 'x@x..org') for name in 'ABC'))
+            def run(out=report):
+                return self.run_script('triage', '--from', str(source), '-o', str(out), fake='import sys; sys.exit(3)')
+            self.assertIn('9 to read', run().stdout)
+            self.assertIn('> `[read](../note) **hello**`', report.read_text())
+            link = Path(folder)/'alias.csv'
+            os.link(source, link)
+            for out in (source, link):
+                self.assertNotEqual(run(out).returncode, 0)
+            self.assertTrue(source.read_text().startswith(header))
+            old = report.read_bytes()
+            source.write_text('bad,columns\n')
+            self.assertNotEqual(run().returncode, 0)
+            self.assertEqual(old, report.read_bytes())
+            source.write_text(header)
+            self.assertIn('0 enquiries', run().stdout)
+            self.assertNotIn('hello', report.read_text())
+
+    def test_triage_interrupted_write_preserves_private_report(self):
+        import enquiries
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder)/'existing.md'
+            report.write_text('original')
+            with patch.object(enquiries.os, 'replace', side_effect=OSError('interrupted')):
+                with self.assertRaises(OSError):
+                    enquiries.write_private(report, 'replacement')
+            self.assertEqual(report.read_text(), 'original')
+            self.assertEqual(list(report.parent.iterdir()), [report])
+
     def test_wrangler_failure_is_reported(self):
         result = self.run_script('list', fake='import sys; sys.exit(3)')
         self.assertNotEqual(result.returncode, 0)

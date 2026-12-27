@@ -7,18 +7,24 @@
   python3 scripts/enquiries.py export --format json
   python3 scripts/enquiries.py delete --email person@example.com   # a visitor's deletion request
   python3 scripts/enquiries.py summary                  # counts by month and type; no names or addresses
+  python3 scripts/enquiries.py triage                   # sort them: what to read, what to set aside (./wf inbox triage)
+  python3 scripts/enquiries.py triage --from enquiries.csv   # the same, from an export, without wrangler
 
 Runs Cloudflare's wrangler against this project's wrangler.toml, so log in first with
 `npx wrangler login`. Only keys starting with "enquiry:" are read; rate-limit counters are
-skipped. list and export only read. delete shows every enquiry sent from that address and
+skipped. list, export and triage only read the store. triage uses counts alone, no AI: a usable address under three or more distinct names
+is flagged for review. Rows missing a usable name or address stay in the reading pile. delete shows every enquiry sent from that address and
 removes them only after you type "delete" (or pass --yes); it cannot be undone. Exports
 contain personal data, so keep them out of the repository and delete them when you are done.
 """
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 import csv
 from datetime import datetime, timezone
 import io
+import os
+import re
+import tempfile
 import json
 from pathlib import Path
 import subprocess
@@ -99,6 +105,69 @@ def monthly(found):
     lines += ['By project type:'] + [f'  {count:>3}  {kind}' for kind, count in kinds.most_common()]
     return '\n'.join(lines)
 
+def sender(e):
+    return str(e.get('email') or '').strip().lower()
+
+def names(group):
+    return {' '.join(str(e.get('name') or '').casefold().split()) for e in group} - {''}
+
+def triage(found):
+    """Flag possible repeats. Keep uncertain identities in human review."""
+    groups = defaultdict(list)
+    for e in found:
+        address = sender(e)
+        if (re.fullmatch(r"[a-z0-9_+%-]+(?:[.][a-z0-9_+%-]+)*@[a-z0-9]+(?:-[a-z0-9]+)*(?:[.][a-z0-9]+(?:-[a-z0-9]+)*)*[.][a-z]{2,}", address)
+                and str(e.get('name') or '').strip()):
+            groups[address].append(e)
+    aside = {address: group for address, group in groups.items() if len(names(group)) >= 3}
+    read = sorted((e for e in found if sender(e) not in aside or not str(e.get('name') or '').strip()),
+                  key=lambda e: str(e.get('received') or ''))
+    return aside, read
+
+def plain(value, limit=None):
+    """Keep visitor text inside a single Markdown code span, including relative links."""
+    text = ' '.join(str(value or '').split()).replace('`', "'").replace('://', ':// ')
+    if limit and len(text) > limit:
+        text = text[:limit] + '…'
+    return '`' + (text or '—') + '`'
+
+def triage_page(aside, read, source):
+    total = len(read) + sum(len(group) for group in aside.values())
+    times = Counter(sender(e) for e in read)
+    lines = ['# Enquiries to read', '',
+             f'Sorted {datetime.now().date()} from {plain(source or "the live store")}. {total} in all.', '',
+             '| Pile | Count |', '|---|---|', f'| To read | {len(read)} |',
+             f'| Possible repeats under at least three names | {total - len(read)} |', '',
+             'Shared addresses can be legitimate. Check possible repeats before dismissing them.',
+             'Messages are shortened to 300 characters. Treat all links as untrusted.', '',
+             '## To read, oldest first', '']
+    for number, e in enumerate(read, 1):
+        address = sender(e)
+        again = f' · wrote {times[address]} times' if address and times[address] > 1 else ''
+        lines += [f"### {number}. {plain(str(e.get('received') or '')[:10])} · {plain(e.get('name'), 40)}", '',
+                  f"- **From** {plain(address)}{again}",
+                  f"- **About** {plain(e.get('project-type'), 40)} · {plain(e.get('budget'), 40)}", '',
+                  f"> {plain(e.get('message'), 300)}", '']
+    lines += ['## Set aside', '']
+    for address, group in sorted(aside.items(), key=lambda pair: -len(pair[1])):
+        dates = sorted(str(e.get('received') or '')[:10] for e in group)
+        lines.append(f"- {plain(address)}: {len(group)} messages under {len(names(group))} names, {plain(dates[0])} to {plain(dates[-1])}")
+    lines += ([] if aside else ['Nothing.']) + ['', 'Inspect the original CSV offline for full messages.' if source else 'Use `./wf inbox list` to inspect live messages.']
+    return '\n'.join(lines) + '\n'
+
+def write_private(target, text):
+    output = Path(target)
+    handle = tempfile.NamedTemporaryFile(dir=output.parent, mode='w', encoding='utf-8', delete=False)
+    temp = Path(handle.name)
+    try:
+        with handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp, output)
+    finally:
+        temp.unlink(missing_ok=True)
+
 def delete(email, confirm=input):
     """Delete every stored enquiry from this address after confirmation. Returns the exit status."""
     wanted = email.strip().lower()
@@ -140,6 +209,9 @@ def main(argv=None):
     sub.add_parser('summary', help='Counts by month and project type, with no personal data')
     clear = sub.add_parser('ack', help='Clear undelivered-notice alerts once you have read them')
     clear.add_argument('id', nargs='?', help='Optional enquiry id or timestamp:id (default: clear all)')
+    sort = sub.add_parser('triage', help='Sort the enquiries into a short file to read and a pile to set aside')
+    sort.add_argument('--from', dest='source', help='Read a CSV export instead of the live store')
+    sort.add_argument('-o', '--output', default='enquiries-to-read.md', help='File to write (default: enquiries-to-read.md)')
     remove = sub.add_parser('delete', help='Delete every stored enquiry sent from one email address')
     remove.add_argument('--email', required=True, help='The address the person used on the form')
     remove.add_argument('--yes', action='store_true', help='Skip the confirmation question')
@@ -153,7 +225,33 @@ def main(argv=None):
         text, status = inbox()
         print(text)
         return status
-    found = enquiries()
+    if args.command == 'triage' and args.source:
+        source, target = Path(args.source), Path(args.output)
+        if source.resolve() == target.resolve() or (target.exists() and source.samefile(target)):
+            raise SystemExit('Choose a different report path. The source export must be preserved.')
+        try:
+            with source.open(newline='', encoding='utf-8-sig') as handle:
+                reader = csv.DictReader(handle, strict=True)
+                fields = reader.fieldnames or []
+                if not {'received', 'name', 'email', 'message'} <= set(fields) or len(fields) != len(set(fields)):
+                    raise SystemExit('Expected unique CSV headings including received, name, email and message. Report unchanged.')
+                found = list(reader)
+                if any(None in row or None in row.values() for row in found):
+                    raise SystemExit('Mismatched CSV column count. Report unchanged.')
+        except (OSError, UnicodeError, csv.Error) as error:
+            raise SystemExit(f'Could not read the CSV. Report unchanged. {error}') from error
+    else:
+        found = enquiries()
+    if args.command == 'triage':
+        aside, read = triage(found)
+        try:
+            write_private(args.output, triage_page(aside, read, args.source))
+        except OSError as error:
+            raise SystemExit(f'Could not replace the report. Previous report unchanged. {error}') from error
+        plural = 'address' if len(aside) == 1 else 'addresses'
+        print(f'{len(found)} enquiries: {len(found) - len(read)} set aside from {len(aside)} {plural} with at least three distinct names, '
+              f'{len(read)} to read. Wrote {args.output}. It contains personal data; delete it when done.')
+        return 0
     if args.command == 'summary':
         print(monthly(found))
         return 0
@@ -176,10 +274,7 @@ def main(argv=None):
         writer.writerows({k: safe(v) for k, v in e.items()} for e in found)
         text = buffer.getvalue()
     if args.output:
-        output = Path(args.output)
-        output.touch(mode=0o600)
-        output.chmod(0o600)  # personal data: readable by its owner only, even when the file already existed
-        output.write_text(text)
+        write_private(args.output, text)
         print(f'Wrote {len(found)} enquiries to {args.output}. It contains personal data; delete it when done.', file=sys.stderr)
     else:
         sys.stdout.write(text)
