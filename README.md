@@ -147,7 +147,7 @@ Client copies must start without inherited approvals, historical performance gua
 | Planner browser-to-compiler round-trip and fidelity checks | `scripts/check_planner_fidelity.cjs` |
 | Cloudflare contact endpoint test harness | `scripts/check_contact.sh` |
 | Contact endpoint failure paths (no account needed) | `scripts/test_contact_endpoint.mjs` |
-| Read, export, summarize, or delete (on a visitor's request, after confirmation) stored enquiries, via wrangler | `scripts/enquiries.py` |
+| Read, sort (`triage`: [possible repeats and CSV review](docs/cloudflare-setup.md#review-enquiries-offline)), export, summarize, or delete (on a visitor's request, after confirmation) stored enquiries, via wrangler | `scripts/enquiries.py` |
 | Enquiry reader tests (stand-in wrangler, no account) | `scripts/test_enquiries.py` |
 | Accent tone colors (mirrored by Sass `$tones`) | `data/tones.json` |
 | Task-oriented documentation index | `docs/index.md` |

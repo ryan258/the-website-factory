@@ -4,6 +4,11 @@ All completed milestones, historical fixes, and major iterations for The Website
 
 ## Milestones
 
+### Enquiry Triage (2026-12-26)
+
+- **`./wf inbox triage` sorts the stored enquiries.** It writes `enquiries-to-read.md`: the messages a person should read, oldest first, and one line for each address it set aside. The rule is a count, with no AI: an address that wrote three or more times under three or more names is set aside. Someone who writes three times under one name is still read. `--from enquiries.csv` sorts an export without wrangler. On the December 25 export it kept 11 of 66 and set aside 55 from 5 addresses.
+- **December 27.** Visitor text is shown as inline code with shortened previews. Triage validates export headings, preserves uncertain senders for review, rejects the source as output and replaces the owner-only report atomically. A valid empty export clears previous results.
+
 ### Review Fixes (2026-12-25)
 
 Found by a review of the uncommitted Batch W and S work, then fixed with a test each.

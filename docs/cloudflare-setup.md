@@ -299,10 +299,23 @@ To list or export every stored enquiry later (read-only; needs `npx wrangler log
 
 ```sh
 ./wf inbox                             # how many are stored, how old, and any nobody was told about
+./wf inbox triage                      # sort them into enquiries-to-read.md: who to read, who to set aside
 python3 scripts/enquiries.py list
 python3 scripts/enquiries.py export --format csv -o enquiries.csv
 python3 scripts/enquiries.py summary   # counts by month and project type, no personal data
 ```
+
+### Review enquiries offline
+
+Use `./wf inbox triage --from enquiries.csv` to review a local export. The
+report flags an address under at least three distinct names. Shared addresses
+can be legitimate. Missing or malformed identities stay in the reading pile.
+Check flagged contacts in the original CSV before dismissing them.
+
+The private report replaces the previous report only after a successful write.
+A valid header-only export produces a zero-count report. If parsing or writing
+fails, the existing report is from an earlier run. Keep output separate from
+the source and avoid opening visitor links.
 
 An export contains personal data. Keep it out of the repository (`.gitignore` covers
 `enquiries*.csv` and `enquiries*.json`) and delete it when you are done.
