@@ -145,7 +145,7 @@ check('rate limiting restricts submissions from same IP to 5 per window', async 
   }
   const rateLimitedRes = await post({...ENABLED, ENQUIRY}, {headers});
   assert.equal(rateLimitedRes.status, 429);
-  assert.match((await rateLimitedRes.json()).error, /Too many enquiries/);
+  assert.match((await rateLimitedRes.json()).error, /Too many inquiries/);
 });
 
 check('webhook-only deployment returns 502 when webhook returns HTTP 500', async () => {

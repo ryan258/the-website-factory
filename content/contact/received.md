@@ -1,6 +1,6 @@
 ---
  title: Message received
- description: Your project enquiry has been received.
+ description: Your project inquiry has been received.
  heading: Thank you for getting in touch.
  layout: received
  sitemap:

@@ -17,8 +17,8 @@ const escapeHTML = text => String(text).replace(/[&<>"']/g, c => ({'&': '&amp;',
 // each Function response carries its own explicit CSP; static _headers does not apply.
 const errorPage = (status, message) => new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title>Your enquiry was not sent</title></head>
-<body><main><h1>Your enquiry was not sent</h1><p>${escapeHTML(message)}</p>
+<meta name="robots" content="noindex"><title>Your inquiry was not sent</title></head>
+<body><main><h1>Your inquiry was not sent</h1><p>${escapeHTML(message)}</p>
 <p><a href="/contact/">Go back to the contact form</a></p></main></body></html>
 `, {status, headers: {...SECURITY, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}});
 // Chat tools read webhook text as markup: <!channel> or @here would ping a whole team.
@@ -120,10 +120,10 @@ export async function onRequestPost({request, env, waitUntil}) {
   const {binding, mail, enabled, open} = intake(env);
   if (!mail && MAIL_SETTINGS.some(name => env[name])) console.warn(`Enquiry email is off: set all of ${MAIL_SETTINGS.join(', ')}.`);
   if (enabled && !open && env.ENQUIRY) console.warn('Enquiries are refused because nobody would be told about one. Set the email settings or NOTIFICATION_WEBHOOK, or STORE_ONLY = "true".');
-  if (!open) return done(503, {error: 'This site is not configured to accept enquiries.'});
+  if (!open) return done(503, {error: 'This site is not configured to accept inquiries.'});
   // Browsers send Origin with a form POST. One from another website is not our form.
   const origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin) return done(403, {error: 'Enquiries must be sent from this website.'});
+  if (origin && origin !== new URL(request.url).origin) return done(403, {error: 'Inquiries must be sent from this website.'});
   let form;
   try {
     const body = await readCapped(request);
@@ -160,7 +160,7 @@ export async function onRequestPost({request, env, waitUntil}) {
   const secret = String(env.TURNSTILE_SECRET || '').trim();
   const token = String(form.get('cf-turnstile-response') || '').trim();
   if (secret && !await passedSpamCheck(secret, token, ip, new URL(request.url).hostname)) {
-    return done(403, {code: 'SPAM_CHECK_FAILED', error: 'The spam check did not pass, so your enquiry was not sent. The check needs JavaScript. Please try again.'});
+    return done(403, {code: 'SPAM_CHECK_FAILED', error: 'The spam check did not pass, so your inquiry was not sent. The check needs JavaScript. Please try again.'});
   }
   if (token && !secret) console.warn('Turnstile is on the page but TURNSTILE_SECRET is not set, so nothing is checked.');
   // Best-effort IP-based rate limiting via KV (max 5 requests per 10-minute window).
@@ -174,7 +174,7 @@ export async function onRequestPost({request, env, waitUntil}) {
       const rlKey = `ratelimit:${await ipKey(rateSubject(ip), env.RATE_LIMIT_SALT)}`;
       const current = parseInt(await limiter.get(rlKey) || '0', 10);
       if (current >= 5) {
-        return done(429, {error: 'Too many enquiries submitted. Please wait before trying again.'});
+        return done(429, {error: 'Too many inquiries submitted. Please wait before trying again.'});
       }
       await limiter.put(rlKey, String(current + 1), {expirationTtl: 600});
     } catch {
@@ -200,14 +200,14 @@ export async function onRequestPost({request, env, waitUntil}) {
     const response = await fetch(env.NOTIFICATION_WEBHOOK, {
       method: 'POST', signal: AbortSignal.timeout(10000),
       headers: {'content-type': 'application/json'},
-      body: JSON.stringify({text: chatSafe(`New website enquiry from ${enquiry.name} (${enquiry.email}):\n${enquiry.message}`), enquiry}),
+      body: JSON.stringify({text: chatSafe(`New website inquiry from ${enquiry.name} (${enquiry.email}):\n${enquiry.message}`), enquiry}),
     });
     return !!response?.ok;
   });
   // Same send as ryanleej.com's form (Jarvis-Vault method site-email-cloudflare-zoho).
   if (mail) notifiers.push(async () => {
     const line = text => String(text).replace(/[\r\n]+/g, ' ');
-    const subject = line(`Website enquiry: ${enquiry['project-type']} from ${enquiry.name}`).slice(0, 200);
+    const subject = line(`Website inquiry: ${enquiry['project-type']} from ${enquiry.name}`).slice(0, 200);
     const text = [`Name: ${enquiry.name}`, `Email: ${enquiry.email}`, enquiry.company ? `Company: ${enquiry.company}` : null,
       `Project type: ${enquiry['project-type']}`, enquiry.budget ? `Budget: ${enquiry.budget}` : null, `Received: ${enquiry.received}`,
       '', enquiry.message].filter(part => part !== null).join('\n');
@@ -234,7 +234,7 @@ export async function onRequestPost({request, env, waitUntil}) {
     // The durable receipt already exists; notification must not delay acknowledgement.
     waitUntil(notify());
   } else if (!await notify() && !stored) {
-    return done(502, {error: env.ENQUIRY ? 'Your enquiry could not be stored, so it has not been received. Please try again.' : 'Delivery could not be confirmed.'});
+    return done(502, {error: env.ENQUIRY ? 'Your inquiry could not be stored, so it has not been received. Please try again.' : 'Delivery could not be confirmed.'});
   }
   return done(200, {ok: true});
 }

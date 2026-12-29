@@ -78,6 +78,18 @@ window.turnstile = {render: (box, o) => { setTimeout(() => window.failNext ? o['
     await refused();
     assert.equal(posts.length, 2, 'a blocked check sends nothing');
     assert.equal(await page.isDisabled('.contact-form button[type=submit]'), false, 'the visitor can try again');
+
+    // A refused message points to an email or phone only when data/site.yaml lists one.
+    const listed = /^(email|phone): *"[^"]+"/m.test(fs.readFileSync(path.join(ROOT, 'data/site.yaml'), 'utf8'));
+    blocked = false;
+    await page.reload();
+    for (const [status, code] of [[503, 'INTAKE_DISABLED'], [502, 'DELIVERY_UNCONFIRMED']]) {
+      await fill();
+      replies.push([status, {code}]);
+      await send();
+      await refused();
+      assert.equal(/listed contact details/.test(await page.textContent('#form-error')), listed, code);
+    }
     assert.deepEqual(csp, []);
     console.log('Spam check passed: loads on first use, one token per send, and failures keep the message.');
   } finally {

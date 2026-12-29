@@ -3,14 +3,16 @@ if (form && form.dataset.enabled === 'true') {
   const status = document.getElementById('form-status');
   const error = document.getElementById('form-error');
   const button = form.querySelector('button');
+  // Point to an email or phone only when the site lists one.
+  const listed = 'contactListed' in form.dataset;
   const messages = {
     INVALID_SUBMISSION: 'Some details could not be accepted. Check the fields and their length before trying again.',
     SPAM_CHECK_FAILED: 'The spam check did not finish. Try again. If it keeps failing, allow scripts from challenges.cloudflare.com in your browser.',
     WRONG_ORIGIN: 'Please open the contact form on this website and try again.',
     PAYLOAD_TOO_LARGE: 'Your message is too long. Shorten it before trying again.',
-    RATE_LIMITED: 'Please wait ten minutes before sending another enquiry.',
-    INTAKE_DISABLED: 'This website is not accepting enquiries through this form. Use the listed contact details.',
-    DELIVERY_UNCONFIRMED: 'Delivery could not be confirmed. Please try again later or use the listed contact details.',
+    RATE_LIMITED: 'Please wait ten minutes before sending another inquiry.',
+    INTAKE_DISABLED: 'This website is not accepting inquiries through this form.' + (listed ? ' Use the listed contact details.' : ''),
+    DELIVERY_UNCONFIRMED: `Delivery could not be confirmed. Please try again later${listed ? ' or use the listed contact details' : ''}.`,
   };
   // Cloudflare Turnstile, only when the build has a site key. Nothing loads until the form is used.
   const siteKey = form.dataset.turnstileKey;
@@ -51,12 +53,12 @@ if (form && form.dataset.enabled === 'true') {
     if (button.disabled || !form.reportValidity()) return;
     button.disabled = true;
     error.hidden = true;
-    status.textContent = siteKey ? 'Checking for spam before sending…' : 'Sending your enquiry…';
+    status.textContent = siteKey ? 'Checking for spam before sending…' : 'Sending your inquiry…';
     const controller = new AbortController();
     let timer;
     try {
       const token = siteKey ? await spamToken() : '';
-      status.textContent = 'Sending your enquiry…';
+      status.textContent = 'Sending your inquiry…';
       const body = new URLSearchParams(new FormData(form));
       if (token) body.set('cf-turnstile-response', token);
       timer = setTimeout(() => controller.abort(), 15000);
@@ -70,7 +72,7 @@ if (form && form.dataset.enabled === 'true') {
         failure.code = result?.code;
         throw failure;
       }
-      status.textContent = 'Thank you. Your enquiry has been received.';
+      status.textContent = 'Thank you. Your inquiry has been received.';
       status.focus();
       form.reset();
     } catch (failure) {
