@@ -20,7 +20,7 @@ def load(name):
 
 new_site, build = load('new_site'), load('build')
 GONE = ('scripts', 'schemas', 'wf', '.mcp.json', 'AGENTS.md', 'factory-capabilities.json', 'package.json',
-        'data/modules.json', 'data/examples.json', 'data/tones.json', 'layouts/_default/catalog.html',
+        'data/modules.json', 'data/examples.json', 'data/tones.json', 'data/content-review.json', 'layouts/_default/catalog.html',
         'layouts/_default/kit.html', 'assets/js/workflow')
 
 
@@ -58,6 +58,7 @@ class EjectTests(unittest.TestCase):
             self.assertNotIn('/js/edition', home)
             self.assertNotIn('edition-toggle', home)
             self.assertFalse([f.name for f in (client / 'public/css').glob('*') if '258webco' in f.name])
+            (client / 'data/content-review.json').write_text('{"reviewer": "Someone"}')
             refused = self.eject(client, Path(temporary) / 'out')
             self.assertNotEqual(refused.returncode, 0, 'a new copy still has sample text')
             self.assertIn('To be confirmed', refused.stderr + refused.stdout)

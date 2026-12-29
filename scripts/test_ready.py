@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -507,6 +508,15 @@ class OperatorTests(CopyCase):
             (root / name).write_text('kept')
         restored = wf.restore(wf.backup(root), self.tmp / 'restored')
         self.assertEqual([(restored / name).read_text() for name in kept], ['kept'] * len(kept))
+
+    def test_a_backup_never_holds_visitors_messages(self):
+        root, _ = self.copy()
+        for name in ('enquiries-to-read.md', 'enquiries.csv', 'CLIENT-NOTES.md'):
+            (root / name).write_text('kept out or in')
+        with zipfile.ZipFile(wf.backup(root)) as archive:
+            names = archive.namelist()
+        self.assertIn('CLIENT-NOTES.md', names)
+        self.assertEqual([name for name in names if Path(name).name.startswith('enquiries') and Path(name).suffix != '.py'], [])
 
     def test_status_reads_like_a_sentence(self):
         text = wf.summary(dict(project='P', build_current=True, build_problems=[], placeholders=[], samples=[], owner_review='current',

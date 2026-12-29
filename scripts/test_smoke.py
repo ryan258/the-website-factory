@@ -14,6 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import smoke  # noqa: E402
 import wf  # noqa: E402
 
+# The private triage report (./wf inbox triage) sits beside the guides on the owner's computer and never reaches Git.
+GUIDES = [path for path in [*wf.ROOT.glob('*.md'), *wf.ROOT.glob('docs/**/*.md')] if not path.name.startswith('enquiries')]
+
 SECURE = {'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'", 'Strict-Transport-Security': 'max-age=1',
           'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
           'Permissions-Policy': 'camera=()'}
@@ -200,13 +203,13 @@ class PublicFilesTests(unittest.TestCase):
     def test_no_guide_or_setting_holds_a_personal_address(self):
         # This repository is public and its setup steps ask for an address. The message gives line numbers, never the address.
         webmail = re.compile(r'(?i)[\w.%+-]+@(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|proton|protonmail|aol)\.(com|me)\b')
-        for path in [*ROOT.glob('*.md'), *ROOT.glob('docs/**/*.md'), ROOT / 'wrangler.toml']:
+        for path in [*GUIDES, ROOT / 'wrangler.toml']:
             lines = [n for n, line in enumerate(path.read_text().splitlines(), 1) if webmail.search(line)]
             self.assertEqual(lines, [], f'{path.relative_to(ROOT)}: use you@example.com')
 
 class DocsTests(unittest.TestCase):
     """Guides drift when files move. These fail when a link, a script, a command or a pointer from code stops being true."""
-    GUIDES = [*ROOT.glob('*.md'), *ROOT.glob('docs/**/*.md')]
+    GUIDES = GUIDES
     # Dated records keep the names of their day.
     LIVE = [path for path in GUIDES if not re.search(r'CHANGELOG|project-review|remediation-\d|/archive/|/superpowers/', path.as_posix())]
 

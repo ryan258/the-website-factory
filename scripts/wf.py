@@ -27,7 +27,8 @@ def backup(root):
     files.update(p.relative_to(root).as_posix() for p in (root / 'schemas').rglob('*') if p.is_file())
     files.update(p.relative_to(root).as_posix() for p in (root / 'evals').rglob('*') if p.is_file())
     files.update(p.relative_to(root).as_posix() for p in (root / '.github').rglob('*') if p.is_file())
-    files.update(p.name for p in root.glob('*.md'))
+    # Never a visitor's messages: an archive outlives the 90 days the privacy page promises.
+    files.update(p.name for p in root.glob('*.md') if not p.name.startswith('enquiries'))
     files.update(name for name in ('wf', '.wrangler-version', 'package.json', 'package-lock.json', 'requirements-dev.txt',
                                   'requirements-vertical.txt', 'ruff.toml', '.mcp.json', '.gitignore', '.gitnexusrc', 'go.sh',
                                   'care-sites.txt', 'reports/staging.json', 'reports/packages.json')
