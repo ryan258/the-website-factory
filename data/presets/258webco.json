@@ -5,9 +5,11 @@
   "description": "High-performance, accessible websites for small businesses. Handcrafted, lightweight, and engineered for speed.",
   "approved_claims": [
     "$450 website",
-    "$450 website + $50/month care plan",
-    "$450 website + 12-month care plan for $500"
+    "$450 website + $50/month care plan"
   ],
+  "strings": {
+    "explore_item": "Read: %s"
+  },
   "pages": {
     "home": {
       "title": "Home",
@@ -288,7 +290,7 @@
         },
         {
           "title": "Landing pages",
-          "text": "One page with one clear purpose. Give your next campaign a focused place to turn interest into enquiries.",
+          "text": "One page with one clear purpose. Give your next campaign a focused place to turn interest into inquiries.",
           "bullets": [
             "Campaign messaging",
             "Focused contact forms",
@@ -444,7 +446,7 @@
       "label": "Inside the studio",
       "title": "Built like a print shop, not a bloat factory.",
       "intro": "Plain HTML, crisp CSS, and WebP images sized for the screen you are using.",
-      "body": "Most small-business websites ship megabytes of tracking scripts, cookie popups, and page-builder scaffolding before a visitor reads a single headline. We build static sites by hand in Bentonville so your pages load quickly and stay easy to update.",
+      "body": "Too many small-business websites make you wait through trackers and popups before you read a word. We build lean static sites in Bentonville, so your pages load quickly.",
       "aside": "No cookie banner begging for your clicks. No chatbot asking how your Tuesday is going.",
       "image": "images/studio/studio-workbench.webp",
       "imageAlt": "Overhead illustration of a minimal web studio workbench with a laptop showing a clean wireframe, a yellow ruler, a rubber stamp, and a coffee mug."
@@ -513,7 +515,7 @@
     },
     "privacy": {
       "label": "Privacy notice",
-      "title": "How we handle your enquiry.",
+      "title": "How we handle your inquiry.",
       "intro": "Plain answers about the information you send us.",
       "items": [
         {
@@ -522,15 +524,15 @@
         },
         {
           "title": "Why we collect it",
-          "text": "Only to read your enquiry and reply to you. We do not add you to a mailing list, and we do not sell or rent your information."
+          "text": "Only to read your inquiry and reply to you. We do not add you to a mailing list, and we do not sell or rent your information."
         },
         {
           "title": "Where it is stored",
-          "text": "Your enquiry is stored with our hosting provider, Cloudflare. We may also have Cloudflare email a copy to our own inbox, or send one to a private notification service, so we see new messages quickly."
+          "text": "Your inquiry is stored with our hosting provider, Cloudflare. We may also have Cloudflare email a copy to our own inbox, or send one to a private notification service, so we see new messages quickly."
         },
         {
           "title": "How long we keep it",
-          "text": "Stored enquiries are deleted automatically after 90 days. A copy emailed to our inbox stays there until we delete it. If we start working together, we keep the project emails we need to do that work."
+          "text": "Stored inquiries are deleted automatically after 90 days. A copy emailed to our inbox stays there until we delete it. If we start working together, we keep the project emails we need to do that work."
         },
         {
           "title": "Spam protection",
@@ -563,7 +565,7 @@
         },
         {
           "title": "What does a small-business website cost?",
-          "text": "What pushes the price up, the yearly costs people forget, and the two prices on our enquiry form.",
+          "text": "What pushes the price up, the yearly costs people forget, and the two prices on our inquiry form.",
           "url": "/website-cost/"
         },
         {
@@ -599,7 +601,7 @@
     },
     "website-pages": {
       "title": "The pages that earn their place.",
-      "intro": "The handful of pages most small businesses need, what each one is for, and what you can leave out.",
+      "intro": "Give each page one job. If you cannot name the job, leave the page out.",
       "items": [
         {
           "title": "Start with what visitors came to do",
@@ -652,7 +654,7 @@
     },
     "website-cost": {
       "title": "What moves the price.",
-      "intro": "What drives the price of a small-business website, the ongoing costs people forget, and what 258 Web Co. charges.",
+      "intro": "Weigh these first. Our own prices come after.",
       "items": [
         {
           "title": "The number of pages, and who writes them",
@@ -671,8 +673,12 @@
           "text": "Budget for a yearly domain renewal, hosting, any email service, and someone to make updates and keep things working. A cheap build can become expensive if these are not planned."
         },
         {
+          "title": "$450 website",
+          "text": "The website on its own. We agree the scope in writing first, so you know what is included before you say yes. Hosting and later updates are scoped separately."
+        },
+        {
           "title": "$450 website + $50/month care plan",
-          "text": "These are the two prices on our enquiry form: the website on its own, or the website with a monthly care plan. Every project is scoped in writing before work starts, so you know what is included before you agree to anything. The Services page explains what hosting and care plans cover."
+          "text": "The website, plus a monthly care plan. The Services page explains what hosting and care plans cover. Both prices are choices on our inquiry form."
         },
         {
           "title": "How to compare quotes",
@@ -701,7 +707,7 @@
     },
     "own-your-domain": {
       "title": "Keep your address in your hands.",
-      "intro": "Why your business should hold its own domain name, how to check who holds it now, and how to keep it safe.",
+      "intro": "Sort this out while everything works. It is much harder once something breaks.",
       "items": [
         {
           "title": "Why it matters",
@@ -750,7 +756,7 @@
     },
     "builder-or-custom": {
       "title": "The trade-offs, side by side.",
-      "intro": "An honest comparison of website builders and custom-built sites for small businesses, and how to choose.",
+      "intro": "Each route is good at something, and each one costs you something. That includes ours.",
       "items": [
         {
           "title": "What a website builder does well",
@@ -762,7 +768,7 @@
         },
         {
           "title": "What a custom site does well",
-          "text": "A custom site is built around your business, not a template. It can be small and fast, with only the code it needs. At 258 Web Co. you receive the site source and a short handover guide at launch."
+          "text": "A custom site is shaped around your business. We start from layouts we’ve tested, then fit them to you. It can be small and fast, with only the code it needs. At 258 Web Co. you receive the site source and a short handover guide at launch."
         },
         {
           "title": "Where custom sites cost you",
@@ -770,7 +776,7 @@
         },
         {
           "title": "Questions that decide it",
-          "text": "Who will update the site, and how often? Do you need a large online shop, or a clear site that brings in enquiries? How much does speed on a phone matter to your customers? What will the site cost over three years, not just the first month?"
+          "text": "Who will update the site, and how often? Do you need a large online shop, or a clear site that brings in inquiries? How much does speed on a phone matter to your customers? What will the site cost over three years, not just the first month?"
         }
       ],
       "notice": "General guidance. Builder features and prices change, so check current details before you choose."
@@ -795,7 +801,7 @@
     },
     "before-your-build": {
       "title": "Your pre-build checklist.",
-      "intro": "A simple checklist of the content, files, and decisions to gather before a small-business website project starts.",
+      "intro": "Rough is fine. Notes on paper beat perfect words still in your head.",
       "items": [
         {
           "title": "Your goal and your visitor",
@@ -848,7 +854,7 @@
     },
     "static-or-cms": {
       "title": "Fewer moving parts, fewer ways in.",
-      "intro": "How static sites and database-driven CMS websites differ in security, speed, and upkeep, and when each one suits a small business.",
+      "intro": "The difference comes down to what happens when someone opens a page.",
       "items": [
         {
           "title": "What a CMS with a database is",
