@@ -230,6 +230,7 @@
 }
 
 .fm-about-figure {
+  align-self: start; // as tall as the picture, not the text beside it
   margin: 0;
   border: 1px solid var(--line);
   background: var(--mist);

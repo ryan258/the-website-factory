@@ -50,6 +50,20 @@
   margin-top: var(--s5);
 }
 
+// The main pages, listed on the 404 page.
+.page-intro__nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s4);
+  margin-top: var(--s4);
+}
+
+.page-intro__nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 @include m.breakpoint(medium) {
   .section,
   .page-intro {
