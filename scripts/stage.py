@@ -134,8 +134,13 @@ def stage(site=None, draft=False, replace=False):
                 page.write_text(re.sub(r'(<body\b[^>]*>)', lambda m: m.group(1) + DRAFT_BANNER, page.read_text(), count=1))
         # Pages hides dotfiles with functions/_middleware.js; a static Worker simply never uploads them.
         (output / '.assetsignore').write_text('.*\n!.well-known\n')
-        with (output / '_headers').open('a') as headers:
-            headers.write('\n/*\n  X-Robots-Tag: noindex, nofollow\n')
+        # Inside the existing /* rule: Cloudflare keeps only the last rule for a path, so a second one
+        # would drop every security header.
+        headers = output / '_headers'
+        text, found = re.subn(r'(?m)^/\*[ \t]*$', '/*\n  X-Robots-Tag: noindex, nofollow', headers.read_text())
+        if found != 1:
+            raise ValueError(f'static/_headers must have exactly one /* rule, not {found}.')
+        headers.write_text(text)
         config = dict(name=f'stage-{name}', compatibility_date='2026-01-01', workers_dev=False, preview_urls=False,
                       assets=dict(directory='output', not_found_handling='404-page', html_handling='auto-trailing-slash'),
                       routes=[dict(pattern=host, custom_domain=True)])

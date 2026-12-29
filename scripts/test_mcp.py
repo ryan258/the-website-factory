@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -95,6 +96,25 @@ class MCPTests(unittest.TestCase):
                             and e.get('path') == '/pages/home/sections/0/variant' for e in errors))
         self.assertNotIn('MODULE_VARIANT_UNKNOWN', {e['code'] for e in errors})
         self.assertEqual(self.session.send('ping')['result'], {})
+
+    def test_a_broken_neighbour_never_makes_a_preset_look_valid(self):
+        # factory.validate stops at a file it cannot read, before it reaches the preset that was asked about.
+        import factory
+        broken = ['/site/data/presets/other.json: not valid JSON (line 1)']
+        shaped = [factory.Issue('other: $.pages: expected object', 'PRESET_SHAPE_INVALID')]
+        for stopped in (broken, shaped):
+            with self.subTest(stopped=stopped), patch.object(factory, 'validate', return_value=stopped):
+                self.assertEqual(factory.candidate_errors('mine', {}), stopped)
+        ordinary = [factory.Issue('other: $.pages.home: missing title', 'PRESET_SHAPE_INVALID'),
+                    'data/site.yaml font.family must be a plain font name',
+                    factory.Issue('other/home: link to omitted page /x/', 'CONTENT_LINK_INVALID'),
+                    factory.Issue('mine-too/home: title and description required', 'PAGE_METADATA_MISSING')]
+        with patch.object(factory, 'validate', return_value=ordinary):
+            self.assertEqual(factory.candidate_errors('mine', {}), [], 'another preset\'s own mistakes are not this one\'s')
+        with patch.object(factory, 'validate', return_value=broken):
+            preset = json.loads((ROOT / 'data/presets/clinic.json').read_text())
+            import mcp_server
+            self.assertFalse(mcp_server.validate_preset(preset, 'clinic')['ok'])
 
     def test_validate_preset_refuses_a_bad_slug(self):
         preset = json.loads((ROOT / 'data/presets/agency.json').read_text())
@@ -261,6 +281,11 @@ class MCPTests(unittest.TestCase):
             self.assertFalse(call['config']['workers_dev'])
             self.assertNotIn('main', call['config'], 'staging is static files only')
             self.assertIn('X-Robots-Tag: noindex', call['headers'])
+            # Cloudflare keeps one rule per path, the last, so a second /* block would drop every security header.
+            self.assertEqual(re.findall(r'(?m)^/\*[ \t]*$', call['headers']), ['/*'])
+            everywhere = re.search(r'(?m)^/\*[ \t]*\n((?:[ \t]+.*\n?)+)', call['headers']).group(1)
+            for header in ('X-Robots-Tag: noindex', 'Content-Security-Policy:', 'Strict-Transport-Security:', 'X-Frame-Options:'):
+                self.assertIn(header, everywhere)
             self.assertIn('.*', call['ignore'].split())
             self.assertTrue(call['pages'])
             for page in call['pages']:

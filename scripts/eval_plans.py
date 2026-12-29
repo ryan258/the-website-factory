@@ -54,8 +54,7 @@ def grade(plan, expect, registry):
     lower = ' '.join(texts).lower()
     try:
         slug, preset = from_plan.convert_plan_to_preset(draft_plan.to_planner(plan, registry), registry)
-        errors = factory.validate(ROOT, extra_presets={slug: preset})
-        errors = [e for e in errors if e.startswith(slug)]
+        errors = factory.candidate_errors(slug, preset, ROOT)
     except ValueError as error:
         preset, errors = None, [str(error)]
     results['compiles'] = (not errors, '; '.join(errors[:3]) or 'ok')

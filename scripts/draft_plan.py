@@ -181,7 +181,7 @@ def to_planner(plan, registry, source='brief', brief=None):
     if problems:
         raise ValueError('\n'.join(problems))
     slug, preset = convert_plan_to_preset(plan, registry)
-    errors = [str(e) for e in factory.validate(ROOT, extra_presets={slug: preset}) if str(e).startswith(slug)]
+    errors = [str(e) for e in factory.candidate_errors(slug, preset, ROOT)]
     if errors:
         raise ValueError('\n'.join(errors))
     label = lambda kind: PLANNER_LABELS.get(kind, registry[kind]['name'])

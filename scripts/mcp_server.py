@@ -100,14 +100,13 @@ def validate_preset(preset, slug='candidate'):
     Type errors stop before semantic traversal, so malformed nested fields cannot
     crash the stdio session. Other schema errors retain the factory's specific
     diagnostic codes, field pointers, and repair hints alongside schema details."""
-    # Errors are filtered by the slug prefix below, so a bad slug's own error would be dropped.
+    # candidate_errors filters by the slug prefix, so a bad slug's own error would be dropped.
     if not isinstance(slug, str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]*', slug):
         return report.result([f'Invalid preset identifier {slug!r}: use lowercase letters, digits, and hyphens.'])
     shape = schemas.validate(preset, schemas.generated()['preset.schema.json'])
     if any(': expected ' in problem for problem in shape):
         return report.result(shape)
-    rules = factory.validate(ROOT, extra_presets={slug: preset})
-    return report.result(shape + [e for e in rules if e.startswith((f'{slug}:', f'{slug}/'))])
+    return report.result(shape + factory.candidate_errors(slug, preset, ROOT))
 
 def check_claims(slug=None, preset=None):
     data = preset if preset is not None else preset_file(slug or json.loads((ROOT / 'data/factory.json').read_text())['preset'])

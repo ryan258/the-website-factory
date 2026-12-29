@@ -45,6 +45,22 @@ def yaml_scalar(raw):
     return re.sub(r'\s+#.*$', '', raw)
 
 
+def candidate_errors(slug, preset, root=ROOT):
+    """The errors that concern one unsaved preset, leaving out the other presets' own mistakes.
+
+    validate stops at a file it cannot read or a preset with the wrong shape, before it reaches this one.
+    Those errors are returned too, or a preset nobody checked would look valid."""
+    errors = validate(root, extra_presets={slug: preset})
+    own = [e for e in errors if e.startswith((f'{slug}:', f'{slug}/'))]
+
+    def stopped(error):
+        if isinstance(error, Issue):
+            return error.code in ('CONFIG_SHAPE_INVALID', 'PRESET_SHAPE_INVALID') and ': expected ' in error
+        return not error.startswith('data/site.yaml')  # an unreadable file; font_errors are plain text too but never stop it
+
+    return own or [e for e in errors if stopped(e)]
+
+
 def validate(root=ROOT, workshop=None, extra_presets=None):
     errors = []
 
