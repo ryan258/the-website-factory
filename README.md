@@ -10,7 +10,7 @@ Start with [the operator guide](docs/operator-guide.md), [the delivery guide](do
 ./wf new          # guided creation, with lettered choices
 ./wf facts        # guided business details for data/site.yaml, one question at a time
 ./wf open         # build and serve the saved source locally (--watch rebuilds on edits)
-./wf backup       # source archive under reports/backups/
+./wf backup       # source archive under reports/backups/ (skips enquiries* files)
 ./wf care         # care-plan check of live sites in care-sites.txt (GET only)
 ./wf upgrade ../client   # send committed factory fixes to a client copy (dry run; add --write)
 ./wf package ../client ../site --domain example.com   # a folder the client owns and edits (--list: whose form needs a fix)
@@ -153,7 +153,7 @@ Client copies must start without inherited approvals, historical performance gua
 | Task-oriented documentation index | `docs/index.md` |
 | Cloudflare setup and deployment runbook | `docs/cloudflare-setup.md` |
 | Agency process: client's own Cloudflare account, domain, email, handover outline | `docs/guide-to-hosting-on-cloudflare-on-the-cheap.md` |
-| Final delivery: plain Hugo copy with no factory attached | `scripts/eject.py` (`./wf eject`), `scripts/test_eject.py` |
+| Final delivery: plain Hugo copy with no factory attached (run inside the client copy) | `scripts/eject.py` (`./wf eject`), `scripts/test_eject.py` |
 | Client-edited site: readable pages, contact form and Cloudflare settings | `scripts/package.py` (`./wf package`), `scripts/test_package.py`, `scripts/check_package.sh` |
 | Weekly care-plan check of live client sites (GET only) | `scripts/care.py` (`./wf care`), `scripts/test_care.py` |
 | Factory fixes into a client copy, never over the client's own changes | `scripts/upgrade.py` (`./wf upgrade`), `scripts/test_upgrade.py` |

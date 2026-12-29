@@ -141,9 +141,11 @@ Do not attach the domain until the client has approved the content.
 
 ### 4. Go live
 
-1. Content review is recorded: `./wf status`, then `./wf approve --by "<client name>"` after the
+1. Content review is recorded: `./wf review`, then `./wf approve --by "<client name>"` after the
    client has actually confirmed the facts.
-2. Turn the form on **together with** the endpoint (the build refuses an indexable release with the
+2. Set the alerts and `RATE_LIMIT_SALT` ([section 6](#6-the-contact-form)). Until someone is told about each
+   message, the form refuses every visitor and the check in step 5 fails.
+3. Turn the form on **together with** the endpoint (the build refuses an indexable release with the
    form off). Set `ENQUIRY_ENABLED = "true"` in the deploy checkout only, then:
 
 ```sh
@@ -154,9 +156,9 @@ npx wrangler pages deploy public --project-name <slug>
 ```
 
    Set `ENQUIRY_ENABLED` back to `"false"` before committing.
-3. Attach the domain: **Workers & Pages → <slug> → Custom domains → Set up a custom domain**. Add
+4. Attach the domain: **Workers & Pages → <slug> → Custom domains → Set up a custom domain**. Add
    `www` too, and redirect one to the other. The certificate issues itself in a minute or two.
-4. Check the live site: `python3 scripts/smoke.py https://<their-domain> --form on`.
+5. Check the live site: `python3 scripts/smoke.py https://<their-domain> --form on`.
 
 ### 5. Email: receive mail on their domain
 
@@ -232,7 +234,7 @@ One short document per client, in the client's own copy as `docs/handover.md`, w
 language. It extends what `./wf handover` already generates (build evidence, claims status, content
 review). The sections below are what is still missing.
 
-0. **Before writing it:** run `./wf eject ../<client>-delivery` and hand over that folder, not the factory copy,
+0. **Before writing it:** inside the client's copy, run `./wf eject ../<client>-delivery` and hand over that folder, not the factory copy,
    or `./wf package` if the client will edit pages themselves
    (see the operator guide). The ejected README and `docs/cloudflare-setup.md` already say how to build and deploy.
 1. **What you have.** One paragraph: the site address, what the pages are, what the form does.

@@ -112,9 +112,11 @@ categories; zero matches does not establish that every assertion is true.
 
 ### Final delivery without the factory
 
-When the client takes the code and may not be in touch again, hand over an ejected copy:
+When the client takes the code and may not be in touch again, hand over an ejected copy.
+Run it inside the client's copy: eject takes the folder it is run in, so from the factory it would hand over the 258 Web Co. site.
 
 ```sh
+cd ../client
 ./wf eject ../client-delivery        # --draft allows open claims; for previews only
 ```
 
@@ -181,11 +183,14 @@ separate owner-configured path. Set the `RATE_LIMIT_SALT` secret (`npx wrangler 
 middleware hides the private dotfiles. Handover fails readiness when source or
 recorded output has changed. A missing old receipt is fixed by rebuilding.
 
-After an explicitly authorized deployment, a read-only identity check is:
+After an explicitly authorized deployment from your own machine, a read-only identity check is:
 
 ```sh
 python3 scripts/smoke.py https://your-domain.example --expected-release-file public/factory-release.json
 ```
+
+The GitHub workflow makes this check itself, against its own build. Your local `public/` has different
+settings, so it never matches a workflow release.
 
 ## Care-plan check
 
@@ -333,10 +338,19 @@ Agents drive the factory through its MCP server (`scripts/mcp_server.py`, set up
 ```
 
 Backups contain source, docs, schemas and supporting project metadata, excluding
-Git history, local environments and generated sites. The lists of staging links and packaged
-sites are included. The key behind the copies' seals is not, so after a restore run
-`./wf upgrade ../client --write` once for each copy agents work in. Restore validates paths and
-requires a new destination. Keep copies off the machine when that level of recovery
+Git history, local environments, generated sites and visitors' messages (`enquiries*` files).
+The lists of staging links and packaged sites are included. Restore validates paths and
+requires a new destination.
+
+A restored folder has no Git history, and `./wf upgrade` needs it. To get a working factory back:
+
+1. Clone the repository and run `python3 scripts/setup.py` in the clone.
+2. Restore the archive beside it. Copy over anything newer than the clone, plus `care-sites.txt`,
+   `reports/staging.json` and `reports/packages.json`.
+3. The key behind the copies' seals is not backed up. In the clone, run `./wf upgrade ../client --write`
+   once for each copy agents work in.
+
+Keep copies off the machine when that level of recovery
 is needed. Previewing a saved plan creates a checked client and serves it; it does
 not make another API request. Direct preview from the browser editor remains a
 future local-bridge feature.
@@ -346,7 +360,8 @@ model text is retained under ignored `reports/drafts/` before conversion. The br
 workflow also reserves a neighboring `.draft.json` recovery file. Oversized content
 is rejected instead of silently shortened. A failed provider call may leave an
 empty reserved recovery file; inspect it before explicitly removing it or choosing
-another destination. No automatic retry or paid repair loop runs.
+another destination. A draft that cannot be built is sent back once for repair, which is a second paid
+call. It never repeats after that.
 
 ## Specialist verticals
 

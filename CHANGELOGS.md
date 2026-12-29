@@ -4,6 +4,15 @@ All completed milestones, historical fixes, and major iterations for The Website
 
 ## Milestones
 
+### Project Review Fixes (2026-12-28)
+
+- **Private messages stay out of backups.** `./wf backup` packed `enquiries-to-read.md`, the triage report, into the archive. It now skips `enquiries*` files. `npm test` no longer reads that report, which made it fail.
+- **Staging links keep their security headers.** `./wf stage` added a second `/*` rule to `_headers`, and Cloudflare keeps only the last rule for a path.
+- **A preset is not called valid because a different one is broken.** `factory.candidate_errors` serves the MCP tools, the plan drafter and the evals.
+- **`./wf eject` leaves out the owner's review record.**
+- **Layout:** the picture beside the Home studio text is no longer padded with an empty strip, and the 404 page's links are spaced.
+- **Release docs:** corrected the review, eject, restore, client deploy and smoke-check steps.
+
 ### Enquiry Triage (2026-12-26)
 
 - **`./wf inbox triage` sorts the stored enquiries.** It writes `enquiries-to-read.md`: the messages a person should read, oldest first, and one line for each address it set aside. The rule is a count, with no AI: an address that wrote three or more times under three or more names is set aside. Someone who writes three times under one name is still read. `--from enquiries.csv` sorts an export without wrangler. On the December 25 export it kept 11 of 66 and set aside 55 from 5 addresses.

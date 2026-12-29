@@ -3,7 +3,7 @@
 One file for all acceptance evidence. **Current** is what is true today. **History** keeps
 earlier records unchanged, for reference; their numbers are not current results.
 
-## Current — 2026-12-25 factory baseline verified
+## Current — 2026-12-28 factory baseline verified
 
 The 39 component families (all 117 layouts, three per family), 12 presets, 7 contrast-checked palettes, and 5 font pairings are verified by `npm run verify` (`scripts/verify.py`, on a clean copy) and by the browser checks, run in Chrome:
 
@@ -14,9 +14,9 @@ The 39 component families (all 117 layouts, three per family), 12 presets, 7 con
 | Component expansion & item contracts (`python3 scripts/test_component_expansion.py`) | Pass: all 24 added layouts compile and preserve content; structured item field requirements enforced |
 | Generated schema consistency (`python3 scripts/test_schemas.py`) | Pass: 22 tests; schemas are up to date and valid |
 | Contrast & library checks (`python3 scripts/test_library.py`) | Pass: site theme and 7 palettes reach 4.5:1 in light and dark mode |
-| MCP tool interfaces (`python3 scripts/test_mcp.py`) | Pass: 13 tests |
+| MCP tool interfaces (`python3 scripts/test_mcp.py`) | Pass: 14 tests |
 | Factory core tests (`python3 scripts/test_factory.py`) | Pass: 24 tests |
-| Site details, menu, logo, search data, fixed wording, readiness, staging links (`python3 scripts/test_ready.py`) | Pass: 72 tests |
+| Site details, menu, logo, search data, fixed wording, readiness, staging links (`python3 scripts/test_ready.py`) | Pass: 73 tests |
 | Focus rings (`check_workshop.cjs`, `browser-checks.cjs`) | Pass: every control in all 117 layouts and on every page of the 258 Web Co. site is 3:1 or better, light and dark |
 | Planner (`check_workflow.cjs`, `check_planner_fidelity.cjs`) | Pass: 11 behavior groups; 11 complete starter exports |
 | Packaged client site (`sh scripts/check_package.sh`) | Pass on Cloudflare's local runtime |

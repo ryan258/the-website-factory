@@ -21,12 +21,12 @@ owner-only step (step 5).
 ## Every release
 
 1. **Run the checks locally** — `sh scripts/check_contact.sh` should end with `Contact endpoint checks passed`.
-2. **Record the content review** (owner decision) — `./wf status` lists the fields that changed. Read them, then `./wf approve --by YOUR_NAME`. Commit `data/content-review.json`. Without it the production build is refused ("Content review is missing or stale"), and so is any edit to reviewed content after it.
+2. **Record the content review** (owner decision) — `./wf review` shows every changed field, old text and new (`./wf status` lists only the first few). Read them, then `./wf approve --by YOUR_NAME`. `./wf launch-check` then names anything still in the way. Commit `data/content-review.json`. Without it the production build is refused ("Content review is missing or stale"), and so is any edit to reviewed content after it.
 3. **Push to `main`.** The **Verify Quality Gates** job must pass.
 4. **Deploy** — in GitHub, open **Actions → CI Quality Gates & Pages Deployment → Run workflow**:
    - Tick **Authorize production release**.
    - Tick **Accept enquiries** to switch the contact form on. This turns on both the form and the endpoint together. An indexable release with the form off is refused by the build, because visitors would see a disabled form and no other way to get in touch.
-5. **Check the live site** — `python3 scripts/smoke.py https://258webco.com --form on`. It only reads (it never sends the form) and fails loudly if what is live is not the release you just built.
+5. **Check the live site** — `python3 scripts/smoke.py https://258webco.com --form on`. It only reads (it never sends the form) and fails loudly if the live site is not healthy. The workflow has already checked that what is live is the release it built.
 6. **Attach the domain** (first release only) ([guide step 9](docs/cloudflare-setup.md#step-9--put-your-real-domain-on-it)).
 7. **Send a real test enquiry** and confirm it is stored:
    ```sh
@@ -46,7 +46,7 @@ Tested end to end on a throwaway copy (2026-11-30): new → facts → approve �
 6. **Owner review** — the client reads it; you record it with `./wf approve --by NAME`.
 7. **Contact choice** (owner) — form on (needs the client's own KV, see the copy's
    `wrangler.toml`), or set `contact_mode` to `email` or `link` in the preset.
-8. **Hand over** — `./wf handover`, then choose a delivery mode in [docs/delivery.md](docs/delivery.md) (managed Pages, `./wf package` for client-owned HTML, or `./wf eject` for plain Hugo).
+8. **Hand over** — `./wf handover`, then choose a delivery mode in [docs/delivery.md](docs/delivery.md) (managed Pages, `./wf package` for client-owned HTML, or `./wf eject` for plain Hugo). Run `./wf package` from this folder. Run `./wf eject` inside the client's copy: it ejects the folder it is run in.
 9. **Go live** (owner only) — follow the copy's `docs/cloudflare-setup.md`, then add the
    live URL to `care-sites.txt` so `./wf care` watches it.
 10. **Keep it current** — after a factory change is committed, from this folder:
@@ -58,4 +58,4 @@ Tested end to end on a throwaway copy (2026-11-30): new → facts → approve �
 - The contact form stores enquiries in Cloudflare KV for 90 days and tells you about each one by email or webhook (one-time setup, step 6). `./wf inbox` shows how many are stored, how old the oldest is, and any that nobody was told about.
 - The release's own check now fails if the form is on but the endpoint refuses messages.
 - Optional Cloudflare Turnstile spam protection stays off until both `TURNSTILE_SECRET` and `turnstileSiteKey` are set ([guide step 5c](docs/cloudflare-setup.md#step-5c--turn-on-the-spam-check-turnstile)).
-- The privacy notice at `/privacy/` describes exactly this. If you change what the form collects or where it goes, update that page too.
+- The privacy notice at `/privacy/` must match what is switched on. It says Turnstile checks visitors, so turn Turnstile on or reword the notice before you approve; `./wf launch-check` stops on the difference. If you change what the form collects or where it goes, update that page too.

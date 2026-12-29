@@ -252,7 +252,8 @@ below). It does steps 7 and 8 for you. Use these two steps only to deploy from y
 machine.
 
 Up to now every build has been a private draft: the contact form is switched off, and
-every page tells search engines to ignore it. This command turns both of those off and
+every page tells search engines to ignore it. The public build is refused until the content
+review is current: read `./wf review`, then `./wf approve --by YOUR_NAME`. This command turns both of those off and
 builds the public version. Before running it with the form on, set
 `ENQUIRY_ENABLED = "true"` in `wrangler.toml` (step 4), or the live form refuses every
 message. Set it back to `"false"` after deploying.
@@ -318,7 +319,7 @@ fails, the existing report is from an earlier run. Keep output separate from
 the source and avoid opening visitor links.
 
 An export contains personal data. Keep it out of the repository (`.gitignore` covers
-`enquiries*.csv` and `enquiries*.json`) and delete it when you are done.
+`enquiries*.csv`, `enquiries*.json` and `enquiries*.md`) and delete it when you are done.
 
 When someone asks you to delete what they sent (the privacy page offers this):
 
@@ -381,7 +382,9 @@ Cloudflare Access to `*.258webco.pages.dev` if the workshop must stay private.
 
 1. Edit content and settings.
 2. `./wf check` (or `python3 scripts/build.py && python3 scripts/check_site.py`) and look at it locally.
-3. When happy, push to `main`, then run the workflow as in **Deploying from GitHub**.
+3. Read `./wf review`, record your approval with `./wf approve --by YOUR_NAME`, and commit
+   `data/content-review.json`. `./wf launch-check` names anything still in the way.
+4. Push to `main`, then run the workflow as in **Deploying from GitHub**.
 
 That is the whole loop. You never touch the Cloudflare dashboard again unless you are
 adding a domain or changing how you get notified.
@@ -400,6 +403,7 @@ adding a domain or changing how you get notified.
 | Form says "could not confirm delivery" | The endpoint refused the message | Run `sh scripts/check_contact.sh` to find out which check failed |
 | Form works but no email received | Email is off unless all four email settings are set, or the token is a placeholder | Check step 5b; the function logs "Enquiry email is off" or "An enquiry notification failed". The enquiry is still in KV (step 8) |
 | Every enquiry fails with "The spam check did not finish" | The site key and secret do not match, one is missing, or the domain is not on the widget | Check step 5c; the function logs Cloudflare's reason, such as `invalid-input-secret` |
+| `Content review is missing or stale` | The words changed since you last approved them | `./wf review`, then `./wf approve --by YOUR_NAME`, and commit `data/content-review.json` |
 | `Authentication error` from wrangler | Login expired | `npx wrangler login` again |
 
 ---
