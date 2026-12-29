@@ -145,8 +145,11 @@ After deploying, check the live endpoint answers: a form submission should retur
 
 ## Step 5 — Set up mail on the domain
 
-258webco.com's mail currently points at an unused Microsoft 365 mailbox. You are
-replacing it with Cloudflare Email Routing. Do these in order.
+This forwards mail sent to your domain into your own inbox, using Cloudflare Email Routing.
+Do these in order.
+
+258webco.com's mail records already point at Cloudflare (checked 2026-12-28), so step 3 is done
+there. The forwarding rules were not checked; step 5 proves them.
 
 > **Where Email Routing lives:** Cloudflare's docs (checked 2026-10-14) put it under
 > **Compute → Email Service → Email Routing**. Pick the domain, then use the **Routing Rules** and
@@ -157,7 +160,7 @@ replacing it with Cloudflare Email Routing. Do these in order.
 1. **Destination Addresses** → add your destination email (e.g. `you@example.com`). Open your inbox and click Cloudflare's
    verification link. Rules stay off until you do.
 2. Open **Routing Rules** for **258webco.com**.
-3. Enable Email Routing and accept the DNS records it offers. This replaces the old Outlook MX record.
+3. Enable Email Routing and accept the DNS records it offers. This replaces the domain's old mail (MX) records.
 4. Add a rule: `ryan@258webco.com` → your destination inbox. Add a **catch-all** → your destination inbox too,
    so nothing else bounces.
 5. Send a message to `ryan@258webco.com` from another account and confirm it arrives.
@@ -185,7 +188,7 @@ The full method, with DNS records, is in the Jarvis-Vault note `Methods/site-ema
    npx wrangler pages secret put EMAIL_FROM --project-name 258webco    # website@forms.258webco.com
    npx wrangler pages secret put EMAIL_TO --project-name 258webco      # your verified inbox
    ```
-5. Redeploy, send a test enquiry, and confirm the email arrives with **Reply** going to the visitor.
+5. Redeploy, send a test inquiry, and confirm the email arrives (subject `Website inquiry: ...`) with **Reply** going to the visitor. If it does not appear in your inbox, check Spam and add a filter for `website@forms.258webco.com`.
 
 The email is best-effort once the KV copy is stored: if it fails, the visitor is still told the
 enquiry arrived, and it is in KV. Without KV, the email (or webhook) must succeed or the visitor sees
@@ -198,14 +201,18 @@ Optional and free. Cloudflare Turnstile checks that a visitor is not a bot befor
 Most people see nothing; a few get one box to tick. It is off until both keys below are in place.
 
 1. In the Cloudflare dashboard, open **Turnstile** → **Add widget**. Name it `258webco contact form`,
-   add only the hostname `258webco.com`, and pick **Managed**. Make a separate widget for each site.
+   leave the region on **Rest of World** (it cannot be changed later), add only the hostname
+   `258webco.com`, and pick **Managed**. Make a separate widget for each site.
    The form accepts only a check solved on the same address as the form, and on the contact form itself.
 2. Save the **secret key** as a Pages secret. Paste it when asked; it never goes in a file:
    ```sh
    npx wrangler pages secret put TURNSTILE_SECRET --project-name 258webco
    ```
 3. Put the **site key** in `hugo.toml` as `turnstileSiteKey`. It is public, so committing it is fine.
-4. Deploy, then send a real test enquiry from the live contact page and confirm it arrives.
+4. Deploy, then send a real test enquiry from the live contact page and confirm it arrives. Use the real
+   domain: the form refuses messages sent from the `pages.dev` address.
+
+For 258webco.com, steps 1 to 3 were done on 2026-12-28. Step 4 is left.
 
 **Keep the order: secret first, then site key and deploy.** With the secret set but no site key in the
 build, every enquiry is refused. To turn the check off, delete the secret, empty the site key, and deploy.
@@ -281,7 +288,8 @@ npx wrangler pages deploy public --project-name 258webco
 `.pages.dev` address (e.g. `https://258webco.pages.dev`).
 
 Open that address in a browser. The site should be there. Go to the contact page and
-send yourself a real test enquiry. Then check it arrived:
+send yourself a real test inquiry (once Turnstile is set up in step 5c, send the test from
+your real domain in step 9 instead, because the form refuses `pages.dev`). Then check it arrived:
 
 ```sh
 npx wrangler kv key list --binding ENQUIRY --remote --prefix enquiry:

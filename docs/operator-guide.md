@@ -217,10 +217,9 @@ sends GET requests only and never submits a form. The report is plain Markdown
 saved under `reports/care/`, ready to send to the client. `care-sites.txt` stays
 out of Git and is included in `./wf backup`. Exit status 1 means a check FAILed.
 
-The check sends GET requests. It does not demonstrate form intake or send an
-enquiry. The production workflow now compares the uploaded release ID after its
-owner-authorized publish step. It still requires the owner-controlled workflow
-dispatch; no deployment occurred during remediation.
+This does not prove that the form delivers. Only a real test enquiry does. The GitHub
+deploy workflow compares the release ID itself after it publishes, and it runs only
+when you start it.
 
 ## Stage a client copy for review
 
@@ -388,4 +387,4 @@ test (`sh scripts/check_contact.sh`) are separate; see `AGENTS.md`, **Checks bef
 
 Accessibility evidence is scoped to the checks and journeys actually exercised.
 Use bounded checks for changed interactions and retain unchanged evidence. Earlier
-test counts in `docs/acceptance.md` are historical until this patch is verified.
+test counts in `docs/acceptance.md` are historical.

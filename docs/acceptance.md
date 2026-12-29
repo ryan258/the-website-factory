@@ -21,6 +21,7 @@ The 39 component families (all 117 layouts, three per family), 12 presets, 7 con
 | Planner (`check_workflow.cjs`, `check_planner_fidelity.cjs`) | Pass: 11 behavior groups; 11 complete starter exports |
 | Packaged client site (`sh scripts/check_package.sh`) | Pass on Cloudflare's local runtime |
 | Contact endpoint (`node scripts/test_contact_endpoint.mjs`, `sh scripts/check_contact.sh`) | Pass: 59 cases, and the form paths on Cloudflare's local runtime |
+| Turnstile & form error wording (`node scripts/check_turnstile.cjs`) | Pass: loads on first use, one token per send, failures keep the message, and refused-submission errors mention listed contact details only when `data/site.yaml` lists an email or phone |
 | Release rehearsal: the production build of 258 Web Co. in a throwaway copy, with a pretend approval | Pass: 13 pages, form on, only the 404 and thank-you pages hidden from search. Nothing was published |
 
 Not proven here: the changed workflows on GitHub, a real `./wf stage` or `--unstage`, and Turnstile with real keys.

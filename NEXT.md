@@ -1,15 +1,19 @@
 # NEXT
 
 **Finish line:** To be confirmed by Ryan (who gets it · the number · by when)
-**Next:** Search your inbox for "Website enquiry:" to learn whether the live form already emails you. All four email settings are on Cloudflare and were there for the 2026-12-03 deploy. Then turn on Turnstile or reword the privacy page, which says it is on. Then `./wf review`, `./wf approve`, and redeploy.
+**Next:** Commit, push and redeploy. The words are approved (Ryan, 2026-12-28). `./wf launch-check` says READY. Any edit to the words needs a new `./wf approve`. After that deploy the subject reads "Website inquiry:". Turnstile is set up (widget, secret and site key, 2026-12-28) and starts with that deploy. Send the test message from 258webco.com, not the `pages.dev` address.
 **Done when:** the live site matches `main` and a test message reaches Ryan. *(proposed 2026-12-26; Ryan confirms)*
 **Updated:** 2026-12-28
 
-Decided 2026-12-26 (Ryan): no replies needed for any of the 66 messages in `enquiries.csv`. 52 came from four lead-generation sellers, 3 were form tests, and 11 were pitches, job seekers and empty messages (`enquiries-to-read.md`). No customer has written through the form since it opened on 2026-09-22. All 32 messages since 2026-12-22 came from the four sellers, so email notices will carry that noise unless those senders are blocked first. `enquiries-2026-12-21.csv` is the old export and can be deleted; that is Ryan's to do.
+Decided 2026-12-26 (Ryan): no replies needed for any of the 66 messages exported on December 25. 52 came from four lead-generation sellers, 3 were form tests, and 11 were pitches, job seekers and empty messages. No customer has written through the form since it opened on 2026-09-22. All 32 messages since 2026-12-22 came from the four sellers, so email notices will carry that noise unless those senders are blocked first. The three export files were deleted 2026-12-28 at his request.
 
-Found 2026-12-28 (project review): the live store held 92 messages, 29 of them newer than the December 25 export and not sorted yet. One from 2026-09-22 has no expiry date, so it stays until you delete it. Six bugs and the release docs are fixed (see the changelog, "Project Review Fixes"). Still open: the form's error message says "use the listed contact details" and the site lists none, and the price is hard to find on the site.
+Found 2026-12-28 (project review): the live store held 92 messages, 29 of them newer than the December 25 export and not sorted yet. One from 2026-09-22 has no expiry date, so it stays until you delete it. Six bugs and the release docs are fixed (see the changelog, "Project Review Fixes"). The form's error message no longer points to contact details the site does not list. Still open: the site has no email or phone to fall back on, the price is hard to find, no page says what $450 includes, and "Handcrafted" still appears in the site description and on Services.
 
-Added 2026-12-26: `./wf inbox triage` flagged possible repeats on the December 25 export (11 to read and 55 set aside). The matching totals alone do not confirm individual classifications. The December 27 revision keeps uncertain senders in review. Check shared addresses against the original export.
+Settled 2026-12-28: the live form does email Ryan, but Gmail was filing it as spam (67 messages). A Gmail filter on `website@forms.258webco.com` now says "Never send it to Spam". The 37 spam messages since December 25 were read by Ryan's browser assistant: all were sales pitches from the same four sellers, about nine a day. They will reach the inbox until Turnstile is live, and maybe after.
+
+Check in Cloudflare (found 2026-12-28 from the live pages; the settings themselves were not read): Email Address Obfuscation hides the example address under the form's email box, so turn it off. Browser Cache TTL lets visitors see old pages for up to four hours after a deploy, so set it to "Respect Existing Headers".
+
+Added 2026-12-26: `./wf inbox triage` flagged possible repeats on the December 25 export (11 to read and 55 set aside). The matching totals alone do not confirm individual classifications. The December 27 revision keeps uncertain senders in review. That export is gone, so run `./wf inbox export` again to check shared addresses.
 
 Committed 2026-12-23 (`ece6506`): `./wf package` makes a site a client can own and edit. Try it with the first real client.
 

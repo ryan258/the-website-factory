@@ -12,6 +12,11 @@ All completed milestones, historical fixes, and major iterations for The Website
 - **`./wf eject` leaves out the owner's review record.**
 - **Layout:** the picture beside the Home studio text is no longer padded with an empty strip, and the 404 page's links are spaced.
 - **Release docs:** corrected the review, eject, restore, client deploy and smoke-check steps.
+- **The form's error message names contact details only when the site has some.** It told visitors to use the listed details on sites that list no email or phone.
+- **The spam check is ready for 258webco.com.** `hugo.toml` has the site key of its own Turnstile widget. It starts with the next deploy.
+- **Plainer, truer wording on 258webco.com.** Home no longer makes an unsourced claim about other websites or says the sites are built by hand. The builder guide says we start from tested layouts. The cost guide lists the two prices separately. Each guide has its own opening line, and the Guides links say "Read:".
+- **Visitors see "inquiry", not "enquiry".** This covers the pages, the form, its errors and the email subject. The stored keys, settings and commands keep the old spelling, so existing messages still load.
+- **Small cleanups:** one approved claim that no page used is gone, and two guides no longer describe finished work as pending.
 
 ### Enquiry Triage (2026-12-26)
 

@@ -28,7 +28,7 @@ owner-only step (step 5).
    - Tick **Accept enquiries** to switch the contact form on. This turns on both the form and the endpoint together. An indexable release with the form off is refused by the build, because visitors would see a disabled form and no other way to get in touch.
 5. **Check the live site** — `python3 scripts/smoke.py https://258webco.com --form on`. It only reads (it never sends the form) and fails loudly if the live site is not healthy. The workflow has already checked that what is live is the release it built.
 6. **Attach the domain** (first release only) ([guide step 9](docs/cloudflare-setup.md#step-9--put-your-real-domain-on-it)).
-7. **Send a real test enquiry** and confirm it is stored:
+7. **Send a real test inquiry** from `https://258webco.com` (not the `pages.dev` address, which Turnstile refuses) and confirm it is stored:
    ```sh
    npx wrangler kv key list --binding ENQUIRY --remote --prefix enquiry:
    ```
