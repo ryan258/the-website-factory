@@ -9,7 +9,7 @@ disableKinds = ['taxonomy', 'term', 'RSS']
   formAction = ''
   # Optional Cloudflare Turnstile SITE key (public) for the contact form's spam check. Empty turns it
   # off. The SECRET key never goes here: it is the TURNSTILE_SECRET Pages secret.
-  turnstileSiteKey = ''
+  turnstileSiteKey = '0x4AAAAAAHGvvMRdAULjMnko'
   # Set false only for a real public domain: it lets search engines index the site.
   noindex = true
 # llms.txt: a plain-text map of the site for AI tools (layouts/index.llms.txt).
