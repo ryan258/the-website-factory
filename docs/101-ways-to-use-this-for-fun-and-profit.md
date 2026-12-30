@@ -32,7 +32,7 @@ Plays marked ★ are the strongest earners. They solve a problem that costs the 
 
 | Tool | Version | Why |
 | --- | --- | --- |
-| Python | 3.9 or newer | Runs the helper scripts |
+| Python | 3.11 or newer | Runs the helper scripts |
 | Hugo **Extended** | 0.166.0 | Builds the site. Must be the Extended build |
 | Dart Sass | 1.104.1 | Builds the styles. `python3 scripts/setup.py` installs it |
 | Node | 22 (optional) | Only for browser and speed checks (`npm ci`) |

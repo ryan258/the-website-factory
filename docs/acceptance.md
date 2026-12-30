@@ -24,6 +24,8 @@ The 39 component families (all 117 layouts, three per family), 12 presets, 7 con
 | Turnstile & form error wording (`node scripts/check_turnstile.cjs`) | Pass: loads on first use, one token per send, failures keep the message, and refused-submission errors mention listed contact details only when `data/site.yaml` lists an email or phone |
 | Release rehearsal: the production build of 258 Web Co. in a throwaway copy, with a pretend approval | Pass: 13 pages, form on, only the 404 and thank-you pages hidden from search. Nothing was published |
 
+Run again on 2026-12-29 after the finishing pass (see the changelog): every check above passed, with `test_evals.py` now at 6 tests.
+
 Not proven here: the changed workflows on GitHub, a real `./wf stage` or `--unstage`, and Turnstile with real keys.
 
 Evidence is recorded in `reports/component-expansion.json`. No Git submodules exist in this repository (`git submodule status` is clean, no `.gitmodules`).

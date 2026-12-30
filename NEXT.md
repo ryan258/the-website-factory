@@ -3,7 +3,9 @@
 **Finish line:** To be confirmed by Ryan (who gets it · the number · by when)
 **Next:** Commit, push and redeploy. The words are approved (Ryan, 2026-12-28). `./wf launch-check` says READY. Any edit to the words needs a new `./wf approve`. After that deploy the subject reads "Website inquiry:". Turnstile is set up (widget, secret and site key, 2026-12-28) and starts with that deploy. Send the test message from 258webco.com, not the `pages.dev` address.
 **Done when:** the live site matches `main` and a test message reaches Ryan. *(proposed 2026-12-26; Ryan confirms)*
-**Updated:** 2026-12-28
+**Updated:** 2026-12-29
+
+Done 2026-12-29 (finishing pass, not committed): the eval rubric grades page copy only (A9), four tests stopped writing to the real `hugo.toml` and presets (R8), and one stale Python version in the docs. Every gate passed, browser checks included. `npm ci` was run first: this checkout had no `node_modules`, so the browser checks had not run here since December 4. Nothing visitors read was changed, so the approval of 2026-12-28 still stands.
 
 Decided 2026-12-26 (Ryan): no replies needed for any of the 66 messages exported on December 25. 52 came from four lead-generation sellers, 3 were form tests, and 11 were pitches, job seekers and empty messages. No customer has written through the form since it opened on 2026-09-22. All 32 messages since 2026-12-22 came from the four sellers, so email notices will carry that noise unless those senders are blocked first. The three export files were deleted 2026-12-28 at his request.
 

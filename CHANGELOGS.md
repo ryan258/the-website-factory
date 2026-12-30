@@ -4,6 +4,13 @@ All completed milestones, historical fixes, and major iterations for The Website
 
 ## Milestones
 
+### Finishing Pass (2026-12-29)
+
+- **The eval rubric grades page copy only (review A9).** `mentions` and `no_invention` no longer read the model's own `facts`, `unknowns`, `goal` or page `purpose`. Listing a fact is not using it, and an honest "we do not know" is not an invention. The recorded baseline still waits on the first paid run.
+- **Tests no longer write to the real project (review R8).** Four tests changed the master's `hugo.toml` and presets for a moment. They now work on a throwaway copy, so a run stopped midway leaves nothing behind.
+- **Docs:** the 101-ways guide said Python 3.9. The floor is 3.11. Five long README paragraphs and six roadmap baseline bullets are now one sentence per bullet; no word was changed (review D7).
+- **Checked, nothing to fix:** build, site check, tests, lint, strict claims, clean-copy verify, the browser checks, the contact and package checks, and a look at each kind of page in both editions at desktop and phone widths.
+
 ### Project Review Fixes (2026-12-28)
 
 - **Private messages stay out of backups.** `./wf backup` packed `enquiries-to-read.md`, the triage report, into the archive. It now skips `enquiries*` files. `npm test` no longer reads that report, which made it fail.
