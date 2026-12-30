@@ -106,14 +106,10 @@ class ClaimsTests(unittest.TestCase):
         self.assertEqual(claims.main(['--strict']), 0, 'the live preset has unconfirmed claims; run scripts/claims.py')
 
     def test_client_copy_starts_without_approvals(self):
-        source = ROOT / 'data/presets/consultant.json'
-        original = source.read_text()
-        data = json.loads(original)
-        data['approved_claims'] = ['Anything']
-        source.write_text(json.dumps(data, indent=2) + '\n')
-        self.addCleanup(source.write_text, original)
+        profile = json.loads((ROOT / 'data/presets/consultant.json').read_text())
+        profile['approved_claims'] = ['Anything']
         with tempfile.TemporaryDirectory() as tmp:
-            dest = new_site.create(Path(tmp) / 'client', 'Copy Co', 'consultant')
+            dest = new_site.create(Path(tmp) / 'client', 'Copy Co', 'consultant', profile=profile)
             self.assertNotIn('approved_claims', json.loads((dest / 'data/presets/consultant.json').read_text()))
 
 if __name__ == '__main__':

@@ -3,10 +3,12 @@
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -17,6 +19,20 @@ import new_site  # noqa: E402
 def run_build(root, *args, **env):
     return subprocess.run([sys.executable, str(root / 'scripts/build.py'), *args], cwd=root,
                           env={**build.environment(), **env}, capture_output=True, text=True)
+
+def master_copy(test):
+    """A throwaway copy of the master with new_site pointed at it, so a test can change the master's settings
+    without writing to the real files (a run stopped midway would leave the edit behind)."""
+    folder = tempfile.TemporaryDirectory()
+    test.addCleanup(folder.cleanup)
+    master = Path(folder.name) / 'master'
+    master.mkdir()
+    for name in (*new_site.FOLDERS, *new_site.FILES, '.github', 'wrangler.toml'):
+        (shutil.copytree if (ROOT / name).is_dir() else shutil.copy2)(ROOT / name, master / name)
+    moved = patch.object(new_site, 'ROOT', master)
+    moved.start()
+    test.addCleanup(moved.stop)
+    return master
 
 class PaletteTests(unittest.TestCase):
     def test_site_theme_and_every_palette_pass(self):
@@ -57,10 +73,10 @@ class FormServiceTests(unittest.TestCase):
                 self.assertIn('formAction must be', result.stderr)
 
     def test_copy_does_not_inherit_a_form_service(self):
-        hugo = ROOT / 'hugo.toml'
+        hugo = master_copy(self) / 'hugo.toml'
         original = hugo.read_text()
+        self.assertIn("formAction = ''", original)
         hugo.write_text(original.replace("formAction = ''", "formAction = 'https://forms.example.com/f/master'"))
-        self.addCleanup(hugo.write_text, original)
         with tempfile.TemporaryDirectory() as tmp:
             dest = new_site.create(Path(tmp) / 'c', 'Form Co', 'consultant')
             self.assertIn("formAction = ''", (dest / 'hugo.toml').read_text())
@@ -105,11 +121,10 @@ class TurnstileTests(unittest.TestCase):
             self.assertNotIn('1x0000000000000000000000000000000AA', result.stderr)
 
     def test_copy_does_not_inherit_the_site_key(self):
-        hugo = ROOT / 'hugo.toml'
+        hugo = master_copy(self) / 'hugo.toml'
         original = hugo.read_text()
         self.assertRegex(original, r'(?m)^  turnstileSiteKey = ')
         hugo.write_text(re.sub(r'(?m)^  turnstileSiteKey = .*$', f"  turnstileSiteKey = '{self.KEY}'", original))
-        self.addCleanup(hugo.write_text, original)
         with tempfile.TemporaryDirectory() as tmp:
             dest = new_site.create(Path(tmp) / 'c', 'Key Co', 'consultant')
             self.assertIn("turnstileSiteKey = ''", (dest / 'hugo.toml').read_text())
