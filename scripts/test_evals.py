@@ -32,6 +32,15 @@ class EvalTests(unittest.TestCase):
         bad['unknowns'] = []
         self.assertEqual(self.failed(bad), ['claims', 'no_invention', 'unknowns'])
 
+    def test_only_page_copy_is_graded(self):
+        # Listing a fact is not using it, and an honest "we do not know" is not an invention.
+        echoed = json.loads(json.dumps(GOOD).replace('3 days', 'a few days'))
+        echoed['facts'].append('Cakes must be ordered at least 3 days ahead')
+        self.assertEqual(self.failed(echoed), ['mentions'])
+        honest = copy.deepcopy(GOOD)
+        honest['unknowns'].append('Whether the bakery has won an award')
+        self.assertEqual(self.failed(honest), [])
+
     def test_off_schema_draft_fails_fast(self):
         self.assertEqual(self.failed({'name': 'X'}), ['schema'])
 

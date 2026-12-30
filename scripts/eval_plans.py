@@ -11,8 +11,8 @@ Each evals/briefs/<name>.md has a <name>.expect.json. Grading is plain code, no 
   compiles      scripts/from_plan.py turns it into a preset that passes scripts/factory.py
   pages         page count is within min_pages..max_pages
   modules       every required_modules entry is used
-  mentions      every must_mention phrase appears (facts from the brief were used)
-  no_invention  no must_not_mention phrase appears (invented prices, credentials, stats)
+  mentions      every must_mention phrase appears in the page copy (facts from the brief were used)
+  no_invention  no must_not_mention phrase appears in the page copy (invented prices, credentials, stats)
   unknowns      every must_mark_unknown topic is marked "To be confirmed" or listed as unknown
   claims        scripts/claims.py finds nothing to confirm in the compiled preset
 A live run costs one API call per brief. Results are written to reports/evals/.
@@ -42,6 +42,11 @@ def all_text(value):
         return [t for v in value for t in all_text(v)]
     return []
 
+def page_copy(plan):
+    """Text a visitor reads. The model's own `facts`, `unknowns`, `goal` and per-page `purpose` are notes, not copy."""
+    pages = [{k: v for k, v in page.items() if k != 'purpose'} for page in plan['pages']]
+    return all_text([plan['description'], pages])
+
 def grade(plan, expect, registry):
     """Return {check: (passed, detail)} for one draft."""
     import draft_plan
@@ -51,7 +56,7 @@ def grade(plan, expect, registry):
     if problems:
         return results
     texts = all_text(plan)
-    lower = ' '.join(texts).lower()
+    lower = ' '.join(page_copy(plan)).lower()
     try:
         slug, preset = from_plan.convert_plan_to_preset(draft_plan.to_planner(plan, registry), registry)
         errors = factory.candidate_errors(slug, preset, ROOT)
